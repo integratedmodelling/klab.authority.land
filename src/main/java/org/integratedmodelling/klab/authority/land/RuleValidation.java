@@ -30,19 +30,21 @@ public record RuleValidation(
       pending.add("Host has no typed rule semantic validation");
       return new RuleValidation(rule, pending, dependencies);
     }
-    var predicates = new HashMap<String, List<String>>();
+    var predicates = new HashMap<Qualification, String>();
     for (var p : rule.participants()) {
-      var node = node(rule.composition(), p.path());
-      if (!node.isConfiguration()) predicates.put(p.id(), new ArrayList<>(List.of(node.concept())));
       if (p.bearer() == null) pending.add("Infer bearer for participant " + p.id());
       else dependencies.put("bearer:" + p.id(), typed.validateTyped(p.bearer(), "SUBSTANTIAL"));
     }
     visit(rule.criteria(), typed, participants, predicates, pending, dependencies, false);
     for (var p : rule.participants())
       if (p.bearer() != null) {
-        var assertions = predicates.getOrDefault(p.id(), List.of());
-        if (!typed.validateAttribution(p.bearer(), assertions))
-          pending.add("Validate combined attribution on " + p.id());
+        var component = node(rule.composition(), p.path());
+        for (var branch : attributionBranches(rule.criteria(), p.id(), predicates)) {
+          var assertions = new ArrayList<>(branch);
+          if (!component.isConfiguration()) assertions.add(component.concept());
+          if (!typed.validateAttribution(p.bearer(), assertions))
+            pending.add("Validate combined attribution on " + p.id());
+        }
       }
     for (var profile : rule.profiles())
       pending.add("Bind evaluator for configuration profile " + profile.interpretation());
@@ -51,6 +53,38 @@ public record RuleValidation(
     checkProfiles(
         PatternParser.parse(rule.composition()), new ArrayList<>(), rule.profiles(), pending);
     return new RuleValidation(rule, pending, dependencies);
+  }
+
+  /** Check each ANY alternative together with the ALL assertions that apply in that branch. */
+  private static Set<List<String>> attributionBranches(
+      Clause clause, String participant, Map<Qualification, String> predicates) {
+    if (clause instanceof Qualification q && participant.equals(q.participant()) && predicates.containsKey(q))
+      return Set.of(List.of(predicates.get(q)));
+    if (!(clause instanceof Group g) || g.operator() == Logic.AT_LEAST) return Set.of(List.of());
+    Set<List<String>> branches = new LinkedHashSet<>();
+    if (g.operator() == Logic.ALL) branches.add(List.of());
+    for (var child : g.children()) {
+      var options = attributionBranches(child, participant, predicates);
+      if (g.operator() == Logic.ANY) branches.addAll(options);
+      else {
+        Set<List<String>> combined = new LinkedHashSet<>();
+        for (var prefix : branches)
+          for (var option : options) {
+            var joint = new ArrayList<>(prefix);
+            joint.addAll(option);
+            combined.add(joint);
+            checkBranchCount(combined);
+          }
+        branches = combined;
+      }
+      checkBranchCount(branches);
+    }
+    return branches;
+  }
+
+  private static void checkBranchCount(Set<List<String>> branches) {
+    if (branches.size() > 64)
+      throw new IllegalArgumentException("Rule exceeds 64 attribution branches on one participant");
   }
 
   private static void checkProfiles(
@@ -69,7 +103,7 @@ public record RuleValidation(
       Clause c,
       RuleSemantics s,
       Map<String, Participant> ps,
-      Map<String, List<String>> predicates,
+      Map<Qualification, String> predicates,
       List<String> pending,
       Map<String, String> dependencies,
       boolean conditional) {
@@ -84,14 +118,17 @@ public record RuleValidation(
                       predicates,
                       pending,
                       dependencies,
-                      conditional || g.operator() != Logic.ALL));
+                      conditional || g.operator() == Logic.AT_LEAST));
     } else if (c instanceof Typical t)
       visit(t.criterion(), s, ps, predicates, pending, dependencies, true);
     else if (c instanceof Qualification q) {
       String predicate = s.validateTyped(q.predicate(), q.type().name());
       dependencies.put(q.predicate(), predicate);
-      if (!conditional && q.present())
-        predicates.computeIfAbsent(q.participant(), k -> new ArrayList<>()).add(predicate);
+      String assertion = predicate;
+      if (!q.present())
+        assertion = q.type() == PredicateType.ATTRIBUTE ? s.negatedAttribute(predicate) : null;
+      if (!conditional && assertion != null)
+        predicates.put(q, assertion);
       else
         pending.add(
             "Validate conditional/negative attribution jointly with its branch on "
@@ -99,6 +136,8 @@ public record RuleValidation(
                 + ": "
                 + q.predicate());
       if (q.type() == PredicateType.ROLE) pending.add("Bind role context for " + q.predicate());
+    } else if (c instanceof DurationWhere d) {
+      visit(d.condition(), s, ps, predicates, pending, dependencies, conditional);
     } else if (c instanceof Constraint q) {
       dependencies.put(q.observable(), s.validateObservable(q.observable()));
       var bearer = ps.get(q.participant()).bearer();

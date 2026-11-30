@@ -1,0 +1,10 @@
+ontology imod "Minimal root for LAND integration tests." in domain root version 1.0.0;
+
+abstract thing Subject is core odo:Subject;
+abstract configuration Configuration is core odo:Configuration;
+domain Knowledge is core odo:KnowledgeDomain;
+abstract quantity Quantity is core odo:QuantifiableQuality;
+abstract quantity Proportion is core odo:Proportion;
+abstract length Length is core odo:Length;
+abstract area Area is core odo:Area;
+abstract duration Duration is core odo:Duration;

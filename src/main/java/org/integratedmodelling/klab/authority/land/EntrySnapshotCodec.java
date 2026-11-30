@@ -9,9 +9,10 @@ import java.util.*;
 import org.integratedmodelling.klab.api.services.Authority;
 import org.integratedmodelling.klab.api.services.ConfiguredAuthoritySnapshot;
 
-/** Data-only entry snapshots. Optional definitions remain annotations, never executable grants. */
+/** Frozen catalog data. A restored RULES binding requires validation in its owning actor. */
 final class EntrySnapshotCodec {
   static final String FORMAT = "land.catalog-entries.v2";
+  static final String RULE_FORMAT = "land.catalog-rules.v1";
   static final int MAX_BYTES = 8 * 1024 * 1024;
   private static final ObjectMapper JSON =
       new ObjectMapper(
@@ -103,7 +104,7 @@ final class EntrySnapshotCodec {
       Authority.ConfigurationRequest request, List<PatternCatalog> catalogs) {
     var result =
         new ConfiguredAuthoritySnapshot(
-            FORMAT,
+            "RULES".equals(request.parameters().get("mode")) ? RULE_FORMAT : FORMAT,
             LandAuthority.URN,
             request,
             encode(new State(request, catalogs.stream().map(Catalog::new).toList())));
@@ -114,16 +115,18 @@ final class EntrySnapshotCodec {
 
   static List<PatternCatalog> restore(
       Authority.ConfigurationRequest request, ConfiguredAuthoritySnapshot snapshot) {
+    boolean rules = "RULES".equals(request.parameters().get("mode"));
     if (snapshot == null
-        || !FORMAT.equals(snapshot.format())
+        || !(rules ? RULE_FORMAT : FORMAT).equals(snapshot.format())
         || !LandAuthority.URN.equals(snapshot.providerUrn())
         || !request.equals(snapshot.request())
         || !LandAuthority.URN.equals(request.parameters().get("urn"))
-        || !"ENTRY_ONLY".equals(request.parameters().get("mode")))
+        || !rules && !"ENTRY_ONLY".equals(request.parameters().get("mode")))
       throw new IllegalArgumentException(
-          "LAND snapshot format, provider, exact binding and ENTRY_ONLY mode must match");
-    if (!Set.of("urn", "domain", "catalogs", "semanticBoundaries", "mode")
-        .containsAll(request.parameters().keySet()))
+          "LAND snapshot format, provider, mode and exact binding must match");
+    var parameters = new HashSet<>(Set.of("urn", "domain", "catalogs", "semanticBoundaries", "mode"));
+    if (rules) parameters.add("mediation");
+    if (!parameters.containsAll(request.parameters().keySet()))
       throw new IllegalArgumentException("Unsupported entry snapshot parameter");
     request.requireSupportedBoundaries(Set.of());
     byte[] bytes = snapshot.state();

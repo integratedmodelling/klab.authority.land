@@ -109,13 +109,14 @@ public record PatternRule(
   @JsonSubTypes({
     @JsonSubTypes.Type(value = Qualification.class, name = "qualification"),
     @JsonSubTypes.Type(value = Constraint.class, name = "constraint"),
+    @JsonSubTypes.Type(value = DurationWhere.class, name = "durationWhere"),
     @JsonSubTypes.Type(value = Relationship.class, name = "relationship"),
     @JsonSubTypes.Type(value = Occurrent.class, name = "occurrent"),
     @JsonSubTypes.Type(value = Group.class, name = "group"),
     @JsonSubTypes.Type(value = Typical.class, name = "typical")
   })
   public sealed interface Clause
-      permits Qualification, Constraint, Relationship, Occurrent, Group, Typical {}
+      permits Qualification, Constraint, DurationWhere, Relationship, Occurrent, Group, Typical {}
 
   public record Qualification(
       String participant, PredicateType type, String predicate, boolean present, Support support)
@@ -125,6 +126,23 @@ public record PatternRule(
       Objects.requireNonNull(type);
       reference(predicate);
       Objects.requireNonNull(support);
+    }
+  }
+
+  /** Elapsed time for which the nested measured condition holds within one reference window. */
+  public record DurationWhere(Constraint condition, String unit, BigDecimal windowLength,
+      BigDecimal minimum, boolean minimumInclusive, Support support) implements Clause {
+    public DurationWhere {
+      Objects.requireNonNull(condition);
+      Objects.requireNonNull(support);
+      windowLength = decimal(Objects.requireNonNull(windowLength));
+      minimum = decimal(Objects.requireNonNull(minimum));
+      if (!Set.of("s", "d", "month").contains(unit) || minimum.signum() <= 0
+          || !support.space().equals(condition.support().space()))
+        throw new IllegalArgumentException("Expected positive elapsed time on the condition's spatial support");
+      int comparison = minimum.compareTo(windowLength);
+      if (comparison > 0 || comparison == 0 && !minimumInclusive)
+        throw new IllegalArgumentException("Required elapsed time exceeds the reference window");
     }
   }
 
@@ -243,6 +261,7 @@ public record PatternRule(
       throw new IllegalArgumentException("Rule criteria exceed limits");
     if (c instanceof Group g) g.children().forEach(n -> check(n, ids, depth + 1, count));
     else if (c instanceof Typical t) check(t.criterion(), ids, depth + 1, count);
+    else if (c instanceof DurationWhere d) check(d.condition(), ids, depth + 1, count);
     else if (c instanceof Relationship r) {
       require(ids, r.source());
       require(ids, r.target());

@@ -10,6 +10,10 @@ APIs. The initial implementation is documented in [typed rules](TYPED_RULES.md),
 on validation, entailment and observation evaluation. The composition parser still accepts only
 configurations, identity leaves and relative quantity marks; catalog schema 2 adds a typed rule envelope.
 
+The [land-cover prototype](landcover/README.md) applies these elements to three complete legends.
+It implements elapsed time under a numeric condition, bounded joint validation of alternatives,
+and comparison of unary configurations with a shared, worldview-declared argument contract.
+
 ## Recommended elements
 
 Configurations and identities remain the core composition language. Ecosystem definitions also need

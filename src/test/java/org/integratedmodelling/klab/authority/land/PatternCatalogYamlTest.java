@@ -58,7 +58,8 @@ class PatternCatalogYamlTest {
   @Test void bundlesTheTwoCompletePinnedCodeSetsWithoutNoData() {
     var catalogs = new LandAuthority().getCatalogs();
     assertEquals(Set.of("corine_entry_hierarchy_example", CORINE, IGBP, "get21_ecosystem_pilot", "eunis2021_terrestrial_pilot",
-        "eunis2022_marine_pilot", "eunis2012_inland_pilot", "ecosystem_rules_pilot"), catalogs.keySet());
+        "eunis2022_marine_pilot", "eunis2012_inland_pilot", "ecosystem_rules_pilot",
+        "corine_2018_rules_v1", "igbp_modis61_rules_v1", "worldcover_2021_rules_v1"), catalogs.keySet());
     assertEquals(44, catalogs.get(CORINE).entries().size());
     assertEquals(17, catalogs.get(IGBP).entries().size());
     assertEquals(Set.of("111", "112", "121", "122", "123", "124", "131", "132", "133", "141", "142",
@@ -186,6 +187,16 @@ class PatternCatalogYamlTest {
     assertEquals("001", catalog.entries().getFirst().sourceCode());
     assertEquals(catalog.source(), catalog.entries().getFirst().source());
     assertThrows(UnsupportedOperationException.class, () -> catalog.entries().getFirst().notes().clear());
+  }
+
+  @Test void inlineRulesPreserveDecimalEndpointsBeforeCanonicalization() throws Exception {
+    try (var stream = getClass().getResourceAsStream("/catalogs/igbp_modis61_rules_v1.yaml")) {
+      var yaml = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+      String exact = "0.60000000000000000000000000001";
+      var catalog = load(yaml.replace("minimum: 0.6,", "minimum: " + exact + ","));
+      var threshold = (PatternRule.Constraint) entry(catalog, "12").rule().criteria();
+      assertEquals(new java.math.BigDecimal(exact), threshold.minimum());
+    }
   }
   @Test void schemaFourRetainsExplicitParentsAndRejectsMalformedHierarchy() throws Exception {
     var resource = "/catalogs/corine_entry_hierarchy_example.yaml";

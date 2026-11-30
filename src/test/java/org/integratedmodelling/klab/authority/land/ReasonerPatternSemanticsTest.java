@@ -2,6 +2,7 @@ package org.integratedmodelling.klab.authority.land;
 
 import java.lang.reflect.Proxy;
 import java.util.Map;
+import org.integratedmodelling.klab.api.data.Metadata;
 import java.util.concurrent.atomic.AtomicLong;
 import org.integratedmodelling.klab.api.knowledge.Concept;
 import org.integratedmodelling.klab.api.knowledge.SemanticType;
@@ -41,6 +42,26 @@ class ReasonerPatternSemanticsTest {
     });
   }
 
+  @Test void onlyCatalogReferencesReuseSatisfiabilityInTheirOwningActor() {
+    var checks = new AtomicLong();
+    var host = proxy(Reasoner.class, (object, method, args) -> switch (method.getName()) {
+      case "resolveConcept" -> concept((String) args[0], SemanticType.IDENTITY);
+      case "satisfiable" -> { checks.incrementAndGet(); yield true; }
+      default -> throw new UnsupportedOperationException(method.getName());
+    });
+    var actor = new ReasonerPatternSemantics(host, "imod");
+    var role = PatternSemantics.Role.IDENTITY;
+    actor.validate("landcover:Tree", role);
+    actor.sealCatalog();
+    actor.validate("landcover:Tree", role);
+    assertEquals(1, checks.get());
+    actor.validate("landcover:Other", role);
+    actor.validate("landcover:Other", role);
+    assertEquals(3, checks.get());
+    new ReasonerPatternSemantics(host, "imod").validate("landcover:Tree", role);
+    assertEquals(4, checks.get());
+  }
+
   @Test void validatesRolesAndCanonicalizesAliasesThroughReasoner() {
     var semantics = new ReasonerPatternSemantics(reasoner(new AtomicLong(1)));
     assertEquals("test.worldview", semantics.worldview());
@@ -60,6 +81,29 @@ class ReasonerPatternSemanticsTest {
     assertThrows(IllegalStateException.class, () -> semantics.validate("taxonomy:Alias", PatternSemantics.Role.IDENTITY));
   }
 
+  @Test void usesDeclaredWorldviewSlotContractsAndDeniability() {
+    var shared = Metadata.create(PatternSemantics.UNARY_ARGUMENT_CONTRACT, "urn:test:material:1");
+    var names = Map.of("test:Cover", shared, "test:Continuous", shared,
+        "test:Tide", Metadata.create(), "test:Mangrove", Metadata.create());
+    var negative = concept("test:NonMangrove", SemanticType.ATTRIBUTE);
+    var delegate = reasoner(new AtomicLong(1));
+    var host = proxy(Reasoner.class, (o,m,args) -> switch (m.getName()) {
+      case "resolveConcept" -> proxy(Concept.class, (c,method,a) -> switch (method.getName()) {
+        case "getUrn" -> args[0];
+        case "getMetadata" -> names.get(args[0]);
+        case "is" -> args[0].equals("test:Mangrove") && a[0] == SemanticType.DENIABLE;
+        default -> throw new UnsupportedOperationException(method.getName());
+      });
+      case "negated" -> negative;
+      default -> m.invoke(delegate, args);
+    });
+    var semantics = new ReasonerPatternSemantics(host);
+    assertTrue(semantics.sameUnaryArgumentContract("test:Cover", "test:Continuous"));
+    assertFalse(semantics.sameUnaryArgumentContract("test:Tide", "test:Tide"));
+    assertEquals("test:NonMangrove", semantics.negatedAttribute("test:Mangrove"));
+    assertNull(semantics.negatedAttribute("test:Cover"));
+  }
+
   @Test void typedValidationBuildsCombinedAttributionUnitsAndRelationshipEndpoints() {
     var revision = new AtomicLong(1);
     var seen = new java.util.ArrayList<String>();
@@ -71,11 +115,24 @@ class ReasonerPatternSemanticsTest {
     var concepts = Map.of("test:Soil",concept("test:Soil",SemanticType.SUBJECT),
         "test:Acid",concept("test:Acid",SemanticType.ATTRIBUTE),
         "test:Linked",concept("test:Linked",SemanticType.RELATIONSHIP));
+    var unit = proxy(org.integratedmodelling.klab.api.data.mediation.Unit.class,(o,m,a)->m.getName().equals("isCompatible"));
     var numeric = proxy(org.integratedmodelling.klab.api.knowledge.Observable.class,(o,m,a)->switch(m.getName()) {
       case "getUrn" -> "test:PH";
       case "is" -> a[0] == SemanticType.QUALITY;
       case "getArtifactType" -> org.integratedmodelling.klab.api.knowledge.Artifact.Type.NUMBER;
-      case "getUnit" -> proxy(org.integratedmodelling.klab.api.data.mediation.Unit.class,(u,v,w)->null);
+      case "getUnit" -> unit;
+      case "builder" -> proxy(org.integratedmodelling.klab.api.knowledge.Observable.Builder.class,
+          (builder, call, arguments) -> switch (call.getName()) {
+            case "withUnit" -> {
+              String definition = ((org.integratedmodelling.klab.api.data.mediation.impl.UnitImpl)
+                  arguments[0]).getDefinition();
+              seen.add(definition);
+              if ("bad".equals(definition)) throw new IllegalArgumentException("Invalid unit");
+              yield builder;
+            }
+            case "buildObservable" -> o;
+            default -> throw new UnsupportedOperationException(call.getName());
+          });
       default -> throw new UnsupportedOperationException(m.getName());
     });
     var reasoner = proxy(Reasoner.class,(o,m,a)->switch(m.getName()) {
@@ -90,7 +147,7 @@ class ReasonerPatternSemanticsTest {
     assertTrue(s.validateAttribution("test:Soil",java.util.List.of("test:Acid")));
     assertTrue(s.validateObservableBinding("test:PH","test:Soil","1"));
     assertTrue(s.validateRelationship("test:Linked","test:Soil","test:Soil"));
-    assertEquals(java.util.List.of("test:Acid test:Soil","(test:PH) of test:Soil in 1","test:Linked linking test:Soil to test:Soil"),seen);
+    assertEquals(java.util.List.of("test:Acid test:Soil","(test:PH) of test:Soil","1","test:Linked linking test:Soil to test:Soil"),seen);
     assertThrows(IllegalArgumentException.class,()->s.validateObservableBinding("test:PH","test:Soil","bad"));
     revision.incrementAndGet();
     assertThrows(IllegalStateException.class,()->s.validateObservable("test:PH"));

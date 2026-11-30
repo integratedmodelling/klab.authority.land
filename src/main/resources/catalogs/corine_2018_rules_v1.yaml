@@ -1,0 +1,1250 @@
+schemaVersion: 3
+id: corine_2018_rules_v1
+title: "CORINE Land Cover 2018 — prototype interpretations"
+domain: LULC
+version: prototype-1
+sourceVersion: "CLC 1990–2018 nomenclature, illustrated guidelines v10 (2019)"
+source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/docs/pdf/CLC2018_Nomenclature_illustrated_guide_20190510.pdf"
+tentative: true
+acceptsProposals: false
+notes:
+  - "Source-grounded prototype rules for comparison on the same reference patch and period. Native map units require explicit alignment."
+entries:
+  - code: "111"
+    alias: ContinuousUrbanFabric
+    label: "Continuous urban fabric"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-111.html"
+    notes:
+      - "Joined-up residential fabric with a sealed ground fraction above 80%."
+      - "Use the headline strict boundary at 80%. Sealing is measured beneath street trees. Residential use distinguishes a settlement from a paved industrial complex."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:ContinuousCoverage(landcover:ImperviousSurface)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ALL
+        minimum: 0
+        children:
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:ResidentialFabric", present: true,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+          - {kind: constraint, participant: patch, observable: "landcover:ImperviousFraction", unit: "1", minimum: 0.8, minimumInclusive: false, maximum: null, maximumInclusive: false,
+             support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-111.html"
+        sourceCode: "111"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "112"
+    alias: DiscontinuousUrbanFabric
+    label: "Discontinuous urban fabric"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-112.html"
+    notes:
+      - "Residential fabric broken up by gardens, other vegetation or open ground, with 30–80% sealed ground."
+      - "The gaps are structural. They can contain bare soil, so vegetation is not a compulsory second component. The shared boundary at 80% belongs here in this prototype."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:DiscontinuousCoverage(landcover:ImperviousSurface)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ALL
+        minimum: 0
+        children:
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:ResidentialFabric", present: true,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+          - {kind: constraint, participant: patch, observable: "landcover:ImperviousFraction", unit: "1", minimum: 0.3, minimumInclusive: true, maximum: 0.8, maximumInclusive: true,
+             support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-112.html"
+        sourceCode: "112"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "121"
+    alias: IndustrialOrCommercialUnits
+    label: "Industrial or commercial units and public facilities"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-121.html"
+    notes:
+      - "A developed unit used for industry, commerce or public services."
+      - "Function separates three admissible uses from housing. The surfaces can include stabilized yards, so no minimum sealed fraction is imposed."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:DominantCover(landcover:ArtificialSurface)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ANY
+        minimum: 0
+        children:
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:IndustrialUse", present: true,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:CommercialUse", present: true,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:PublicServiceUse", present: true,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-121.html"
+        sourceCode: "121"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "122"
+    alias: RoadAndRailNetworks
+    label: "Road and rail networks and associated land"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-122.html"
+    notes:
+      - "Road or rail corridors with associated land, mapped at a minimum width of 100 m."
+      - "The bound is on the delineated corridor including ancillary strips. The guide allows width exaggeration in production, so a measured carriageway width cannot substitute."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:LinearNetwork(landcover:TransportInfrastructure)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ALL
+        minimum: 0
+        children:
+          - kind: group
+            operator: ANY
+            minimum: 0
+            children:
+              - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:RoadTransport", present: true,
+                 support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+              - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:RailTransport", present: true,
+                 support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+          - {kind: constraint, participant: patch, observable: "landcover:MappedCorridorWidth", unit: "m", minimum: 100, minimumInclusive: true, maximum: null, maximumInclusive: false,
+             support: {space: reference-patch, time: reference-year, aggregation: mapped-corridor-width}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-122.html"
+        sourceCode: "122"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "123"
+    alias: PortAreas
+    label: "Port areas"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-123.html"
+    notes:
+      - "Harbour infrastructure serving vessels, including working ports and marinas."
+      - "Water transport identifies the facility. A dockyard within a port can qualify without open water inside the individual patch."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:ArealCoverage(landcover:TransportInfrastructure)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:WaterTransport", present: true,
+         support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-123.html"
+        sourceCode: "123"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "124"
+    alias: Airports
+    label: "Airports"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-124.html"
+    notes:
+      - "Ground installations for air transport, with runways and associated airport land."
+      - "Operational purpose also covers recognizable retained installations. The prototype leaves the special routing of unsealed sports airstrips to the mapper."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:ArealCoverage(landcover:TransportInfrastructure)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:AirTransport", present: true,
+         support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-124.html"
+        sourceCode: "124"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "131"
+    alias: MineralExtractionSites
+    label: "Mineral extraction sites"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-131.html"
+    notes:
+      - "Surface workings for quarrying or open-pit mining, including workings that have flooded."
+      - "The excavated form and extraction use distinguish a quarry from a natural exposure. Water can obscure the cut. Deep workings without a surface pit need separate evidence."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:ExcavatedCoverage(landcover:EarthMaterial)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:MineralExtraction", present: true,
+         support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-131.html"
+        sourceCode: "131"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "132"
+    alias: DumpSites
+    label: "Dump sites"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-132.html"
+    notes:
+      - "Land where municipal, industrial or mining waste has been deposited."
+      - "An accumulation with disposal use can include mine spoil. No individual waste substance is required, and reclaimed sites require evidence of the current use."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:DepositedCoverage(landcover:DiscardedMaterial)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:WasteDisposal", present: true,
+         support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-132.html"
+        sourceCode: "132"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "133"
+    alias: ConstructionSites
+    label: "Construction sites"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-133.html"
+    notes:
+      - "Ground being converted through construction, excavation or earthworks."
+      - "The argument identifies the developing artificial surface. The change is observed during the reference period, before it is necessary to know the eventual use."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:ChangingCoverage(landcover:ArtificialSurface)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:UnderConstruction", present: true,
+         support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-133.html"
+        sourceCode: "133"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "141"
+    alias: GreenUrbanAreas
+    label: "Green urban areas"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-141.html"
+    notes:
+      - "Vegetated open space within or partly enclosed by settlement."
+      - "Urban enclosure and green-space use distinguish a park from agriculture. The rule accepts sites with restricted access."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:DominantCover(landcover:Vegetation)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:UrbanGreenSpace", present: true,
+         support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-141.html"
+        sourceCode: "141"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "142"
+    alias: SportAndLeisureFacilities
+    label: "Sport and leisure facilities"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-142.html"
+    notes:
+      - "Land devoted to sport or recreation, including grounds with grass, buildings or bare surfaces."
+      - "The broad material slot is intentional. The bounds of a golf course or campsite follow its use, so a grass-only test would drop valid sites."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:ArealCoverage(landcover:SurfaceComponent)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ANY
+        minimum: 0
+        children:
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:SportUse", present: true,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:LeisureUse", present: true,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-142.html"
+        sourceCode: "142"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "211"
+    alias: NonIrrigatedArableLand
+    label: "Non-irrigated arable land"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-211.html"
+    notes:
+      - "Arable parcels under principally rainfed cultivation, including rotational fallow."
+      - "The arable land identity persists during fallow. Occasional portable sprinklers are compatible with the rainfed regime. Greenhouse exceptions need local review."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:ManagedParcels(landcover:ArableLand)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:RainfedCultivation", present: true,
+         support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-211.html"
+        sourceCode: "211"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "212"
+    alias: PermanentlyIrrigatedLand
+    label: "Permanently irrigated arable land"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-212.html"
+    notes:
+      - "Arable land regularly supplied with irrigation through permanent works."
+      - "A water application and maintained infrastructure are separate requirements. The rule covers the principal case and leaves detailed delivery-method exceptions to the guide."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:ManagedParcels(landcover:ArableLand)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ALL
+        minimum: 0
+        children:
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:RegularIrrigation", present: true,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:FixedIrrigationWorks", present: true,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-212.html"
+        sourceCode: "212"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "213"
+    alias: RiceFields
+    label: "Rice fields"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-213.html"
+    notes:
+      - "Rice paddies prepared for cultivation with recurring flooded and exposed phases."
+      - "The cycle applies to the managed field across growing seasons. A wet image alone is insufficient. The prototype covers active rotations, with historical evidence needed during fallow."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:SeasonalAlternation(landcover:InundatedGround,landcover:ExposedGround)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:PaddyRiceCultivation", present: true,
+         support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-213.html"
+        sourceCode: "213"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "221"
+    alias: Vineyards
+    label: "Vineyards"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-221.html"
+    notes:
+      - "Managed land in which vineyard parcels occupy the majority of the area."
+      - "The denominator is parcel area including the inter-row space. The guide also uses inclusive wording for mosaics at 50%. Here the headline strict bound is used."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:PlantedStand(landcover:Grapevine)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        {kind: constraint, participant: patch, observable: "landcover:VineParcelFraction", unit: "1", minimum: 0.5, minimumInclusive: false, maximum: null, maximumInclusive: false,
+         support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-221.html"
+        sourceCode: "221"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "222"
+    alias: FruitTreesAndBerryPlantations
+    label: "Fruit tree and berry plantations"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-222.html"
+    notes:
+      - "Orchards and berry plantations for harvest, including nut orchards."
+      - "Parcel share handles the mosaic case. FruitCrop covers the orchard and berry group in this legend. Grapevines and olives have their own management classes."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:PlantedStand(landcover:FruitCrop)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ALL
+        minimum: 0
+        children:
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:FruitProduction", present: true,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+          - {kind: constraint, participant: patch, observable: "landcover:FruitParcelFraction", unit: "1", minimum: 0.5, minimumInclusive: true, maximum: null, maximumInclusive: false,
+             support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-222.html"
+        sourceCode: "222"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "223"
+    alias: OliveGroves
+    label: "Olive groves"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-223.html"
+    notes:
+      - "Cultivated olive groves, including mixed planting where olives occupy a majority."
+      - "The share refers to occupied cultivation area, including spacing between trees. The management context excludes wild olive stands."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:PlantedStand(landcover:CultivatedOlive)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        {kind: constraint, participant: patch, observable: "landcover:OliveParcelFraction", unit: "1", minimum: 0.5, minimumInclusive: false, maximum: null, maximumInclusive: false,
+         support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-223.html"
+        sourceCode: "223"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "231"
+    alias: Pastures
+    label: "Pastures, meadows and other permanent grasslands under agricultural use"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-231.html"
+    notes:
+      - "Long-lived grass swards used for grazing or mowing, and grasslands shaped by strong human disturbance."
+      - "Alternative use evidence distinguishes hay meadows from grazing land. Some abandoned and reclaimed areas require local interpretation."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:PersistentCoverage(landcover:Graminoid)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ANY
+        minimum: 0
+        children:
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:GrazingUse", present: true,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:ForageMowing", present: true,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:StrongHumanDisturbance", present: true,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-231.html"
+        sourceCode: "231"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "241"
+    alias: AnnualCropsWithPermanentCrops
+    label: "Annual crops associated with permanent crops"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-241.html"
+    notes:
+      - "Annual crops occupy a majority of a parcel that also carries permanent crops."
+      - "The two uses coexist in the same parcel. Separate neighbouring fields belong to the mosaic case. Their proportions need not be equal."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:WithinParcelMixture(landcover:AnnualCrop,landcover:PerennialCrop)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        {kind: constraint, participant: patch, observable: "landcover:AnnualCropFraction", unit: "1", minimum: 0.5, minimumInclusive: false, maximum: null, maximumInclusive: false,
+         support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-241.html"
+        sourceCode: "241"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "242"
+    alias: ComplexCultivationPatterns
+    label: "Complex cultivation patterns"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-242.html"
+    notes:
+      - "A fine-grained patchwork of cultivated parcels with different agricultural uses."
+      - "A mosaic can contain two broad cultivation types or several permanent crop types. Natural patches can occupy up to 25%, including rock and water. The prototype assigns exactly 50% fruit to 222 and accepts 50% vine or olive in a mosaic. Household gardens, market gardens and nurseries require separate use evidence."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:ParcelMosaic(landcover:AgriculturalLand)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ALL
+        minimum: 0
+        children:
+          - kind: group
+            operator: ANY
+            minimum: 0
+            children:
+              - kind: group
+                operator: ALL
+                minimum: 0
+                children:
+                  - kind: group
+                    operator: AT_LEAST
+                    minimum: 2
+                    children:
+                      - {kind: constraint, participant: patch, observable: "landcover:ArableParcelFraction", unit: "1", minimum: 0, minimumInclusive: false, maximum: null, maximumInclusive: false,
+                         support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
+                      - {kind: constraint, participant: patch, observable: "landcover:PastureParcelFraction", unit: "1", minimum: 0, minimumInclusive: false, maximum: null, maximumInclusive: false,
+                         support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
+                      - {kind: constraint, participant: patch, observable: "landcover:PermanentCropParcelFraction", unit: "1", minimum: 0, minimumInclusive: false, maximum: null, maximumInclusive: false,
+                         support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
+                  - {kind: constraint, participant: patch, observable: "landcover:LargestCultivationTypeFraction", unit: "1", minimum: null, minimumInclusive: false, maximum: 0.75, maximumInclusive: true,
+                     support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
+              - kind: group
+                operator: ALL
+                minimum: 0
+                children:
+                  - {kind: constraint, participant: patch, observable: "landcover:ArableParcelFraction", unit: "1", minimum: 0, minimumInclusive: true, maximum: 0, maximumInclusive: true,
+                     support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
+                  - {kind: constraint, participant: patch, observable: "landcover:PastureParcelFraction", unit: "1", minimum: 0, minimumInclusive: true, maximum: 0, maximumInclusive: true,
+                     support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
+                  - kind: group
+                    operator: AT_LEAST
+                    minimum: 2
+                    children:
+                      - {kind: constraint, participant: patch, observable: "landcover:VineParcelFraction", unit: "1", minimum: 0, minimumInclusive: false, maximum: null, maximumInclusive: false,
+                         support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
+                      - {kind: constraint, participant: patch, observable: "landcover:FruitParcelFraction", unit: "1", minimum: 0, minimumInclusive: false, maximum: null, maximumInclusive: false,
+                         support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
+                      - {kind: constraint, participant: patch, observable: "landcover:OliveParcelFraction", unit: "1", minimum: 0, minimumInclusive: false, maximum: null, maximumInclusive: false,
+                         support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
+          - {kind: constraint, participant: patch, observable: "landcover:NaturalPatchFraction", unit: "1", minimum: null, minimumInclusive: false, maximum: 0.25, maximumInclusive: true,
+             support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
+          - {kind: constraint, participant: patch, observable: "landcover:HouseAndHutFraction", unit: "1", minimum: null, minimumInclusive: false, maximum: 0.3, maximumInclusive: false,
+             support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
+          - {kind: constraint, participant: patch, observable: "landcover:VineParcelFraction", unit: "1", minimum: null, minimumInclusive: false, maximum: 0.5, maximumInclusive: true,
+             support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
+          - {kind: constraint, participant: patch, observable: "landcover:FruitParcelFraction", unit: "1", minimum: null, minimumInclusive: false, maximum: 0.5, maximumInclusive: false,
+             support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
+          - {kind: constraint, participant: patch, observable: "landcover:OliveParcelFraction", unit: "1", minimum: null, minimumInclusive: false, maximum: 0.5, maximumInclusive: true,
+             support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
+          - {kind: constraint, participant: patch, observable: "landcover:LargestComponentParcelArea", unit: "ha", minimum: null, minimumInclusive: false, maximum: 25, maximumInclusive: false,
+             support: {space: reference-patch, time: reference-year, aggregation: maximum-parcel-area}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-242.html"
+        sourceCode: "242"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "243"
+    alias: AgricultureWithNaturalVegetation
+    label: "Land principally occupied by agriculture, with significant areas of natural vegetation"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-243.html"
+    notes:
+      - "Agricultural parcels intermixed with substantial natural or seminatural patches."
+      - "NaturalCover includes woodland, wetland, water and rock. Its share lies strictly between 25% and 75% in the principal mosaic case. A fixed agricultural-to-natural ratio would lose this range."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:ParcelMosaic(landcover:AgriculturalLand,landcover:NaturalCover)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ALL
+        minimum: 0
+        children:
+          - {kind: constraint, participant: patch, observable: "landcover:NaturalPatchFraction", unit: "1", minimum: 0.25, minimumInclusive: false, maximum: 0.75, maximumInclusive: false,
+             support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
+          - {kind: constraint, participant: patch, observable: "landcover:LargestComponentParcelArea", unit: "ha", minimum: null, minimumInclusive: false, maximum: 25, maximumInclusive: false,
+             support: {space: reference-patch, time: reference-year, aggregation: maximum-parcel-area}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-243.html"
+        sourceCode: "243"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "244"
+    alias: AgroForestryAreas
+    label: "Agro-forestry areas"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-244.html"
+    notes:
+      - "Forestry trees over cultivated ground or pasture managed as agroforestry."
+      - "Joint management distinguishes a dehesa from a meadow with incidental trees. CORINE sends tree cover above 30% to forest. Its typical 10% lower value for dehesas supplies no minimum. Mixed forestry and orchard stands require local interpretation."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:OverstoreyAbove(landcover:ForestryTree,landcover:AgriculturalLand)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ALL
+        minimum: 0
+        children:
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:AgroforestryManagement", present: true,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+          - kind: group
+            operator: ANY
+            minimum: 0
+            children:
+              - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:ArableCultivation", present: true,
+                 support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+              - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:GrazingUse", present: true,
+                 support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+          - {kind: constraint, participant: patch, observable: "landcover:TreeFraction", unit: "1", minimum: null, minimumInclusive: false, maximum: 0.3, maximumInclusive: true,
+             support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-244.html"
+        sourceCode: "244"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "311"
+    alias: BroadLeavedForest
+    label: "Broad-leaved forest"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-311.html"
+    notes:
+      - "Forest in which broadleaved trees account for over three quarters of the tree canopy."
+      - "Use stand height and the crown-cover or planted-density route. The share is within the canopy. Leaf persistence is independent. The sparse boreal exception is outside this rule."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:DominantCover(landcover:BroadleavedTree)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ALL
+        minimum: 0
+        children:
+          - kind: group
+            operator: ALL
+            minimum: 0
+            children:
+              - kind: group
+                operator: ANY
+                minimum: 0
+                children:
+                  - {kind: constraint, participant: patch, observable: "landcover:TreeFraction", unit: "1", minimum: 0.3, minimumInclusive: false, maximum: null, maximumInclusive: false,
+                     support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
+                  - kind: group
+                    operator: ALL
+                    minimum: 0
+                    children:
+                      - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:Plantation", present: true,
+                         support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+                      - {kind: constraint, participant: patch, observable: "landcover:TreeStemDensity", unit: "ha^-1", minimum: 500, minimumInclusive: true, maximum: null, maximumInclusive: false,
+                         support: {space: reference-patch, time: reference-year, aggregation: stems-per-area}}
+              - {kind: constraint, participant: patch, observable: "landcover:CanopyHeight", unit: "m", minimum: 5, minimumInclusive: true, maximum: null, maximumInclusive: false,
+                 support: {space: reference-patch, time: reference-year, aggregation: tree-stratum-height}}
+          - {kind: constraint, participant: patch, observable: "landcover:BroadleafCrownShare", unit: "1", minimum: 0.75, minimumInclusive: false, maximum: null, maximumInclusive: false,
+             support: {space: reference-patch, time: reference-year, aggregation: share-of-tree-canopy}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-311.html"
+        sourceCode: "311"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "312"
+    alias: ConiferousForest
+    label: "Coniferous forest"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-312.html"
+    notes:
+      - "Forest in which conifers account for over three quarters of the tree canopy."
+      - "Deciduous conifers qualify. This prototype models the ordinary stand and plantation density criteria. It omits the short Christmas-tree and sparse boreal exceptions."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:DominantCover(landcover:ConiferTree)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ALL
+        minimum: 0
+        children:
+          - kind: group
+            operator: ALL
+            minimum: 0
+            children:
+              - kind: group
+                operator: ANY
+                minimum: 0
+                children:
+                  - {kind: constraint, participant: patch, observable: "landcover:TreeFraction", unit: "1", minimum: 0.3, minimumInclusive: false, maximum: null, maximumInclusive: false,
+                     support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
+                  - kind: group
+                    operator: ALL
+                    minimum: 0
+                    children:
+                      - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:Plantation", present: true,
+                         support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+                      - {kind: constraint, participant: patch, observable: "landcover:TreeStemDensity", unit: "ha^-1", minimum: 500, minimumInclusive: true, maximum: null, maximumInclusive: false,
+                         support: {space: reference-patch, time: reference-year, aggregation: stems-per-area}}
+              - {kind: constraint, participant: patch, observable: "landcover:CanopyHeight", unit: "m", minimum: 5, minimumInclusive: true, maximum: null, maximumInclusive: false,
+                 support: {space: reference-patch, time: reference-year, aggregation: tree-stratum-height}}
+          - {kind: constraint, participant: patch, observable: "landcover:ConiferCrownShare", unit: "1", minimum: 0.75, minimumInclusive: false, maximum: null, maximumInclusive: false,
+             support: {space: reference-patch, time: reference-year, aggregation: share-of-tree-canopy}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-312.html"
+        sourceCode: "312"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "313"
+    alias: MixedForest
+    label: "Mixed forest"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-313.html"
+    notes:
+      - "Forest with appreciable broadleaved and coniferous components and neither group exceeding three quarters of the canopy."
+      - "The inclusive shares follow the applicability list. Mixing can occur within stands or in small adjacent stands. The pair of shares describes leaf form, independent of leaf persistence."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:ArealCoverage(landcover:BroadleavedTree,landcover:ConiferTree)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ALL
+        minimum: 0
+        children:
+          - kind: group
+            operator: ALL
+            minimum: 0
+            children:
+              - kind: group
+                operator: ANY
+                minimum: 0
+                children:
+                  - {kind: constraint, participant: patch, observable: "landcover:TreeFraction", unit: "1", minimum: 0.3, minimumInclusive: false, maximum: null, maximumInclusive: false,
+                     support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
+                  - kind: group
+                    operator: ALL
+                    minimum: 0
+                    children:
+                      - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:Plantation", present: true,
+                         support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+                      - {kind: constraint, participant: patch, observable: "landcover:TreeStemDensity", unit: "ha^-1", minimum: 500, minimumInclusive: true, maximum: null, maximumInclusive: false,
+                         support: {space: reference-patch, time: reference-year, aggregation: stems-per-area}}
+              - {kind: constraint, participant: patch, observable: "landcover:CanopyHeight", unit: "m", minimum: 5, minimumInclusive: true, maximum: null, maximumInclusive: false,
+                 support: {space: reference-patch, time: reference-year, aggregation: tree-stratum-height}}
+          - {kind: constraint, participant: patch, observable: "landcover:BroadleafCrownShare", unit: "1", minimum: 0.25, minimumInclusive: true, maximum: 0.75, maximumInclusive: true,
+             support: {space: reference-patch, time: reference-year, aggregation: share-of-tree-canopy}}
+          - {kind: constraint, participant: patch, observable: "landcover:ConiferCrownShare", unit: "1", minimum: 0.25, minimumInclusive: true, maximum: 0.75, maximumInclusive: true,
+             support: {space: reference-patch, time: reference-year, aggregation: share-of-tree-canopy}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-313.html"
+        sourceCode: "313"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "321"
+    alias: NaturalGrassland
+    label: "Natural grassland"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-321.html"
+    notes:
+      - "Low-productivity, largely natural grassland with herbs covering at least half the area and at most 1.5 m tall."
+      - "The management and productivity criteria distinguish this case from improved pasture. Local exceptions for wet or extensively grazed meadows require contextual evidence."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:DominantCover(landcover:NaturalHerb)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ALL
+        minimum: 0
+        children:
+          - {kind: constraint, participant: patch, observable: "landcover:HerbFraction", unit: "1", minimum: 0.5, minimumInclusive: true, maximum: null, maximumInclusive: false,
+             support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
+          - {kind: constraint, participant: patch, observable: "landcover:HerbHeight", unit: "m", minimum: null, minimumInclusive: false, maximum: 1.5, maximumInclusive: true,
+             support: {space: reference-patch, time: reference-year, aggregation: herb-stratum-height}}
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:LowHumanInfluence", present: true,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:LowProductivity", present: true,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-321.html"
+        sourceCode: "321"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "322"
+    alias: MoorsAndHeathland
+    label: "Moors and heathland"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-322.html"
+    notes:
+      - "Low, closed heath or moor vegetation maintained as a mature shrub formation."
+      - "The continuous low stratum and mature state represent the main heath case. Icelandic moss pioneers and tundra variants need further branches."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:ContinuousCoverage(landcover:DwarfShrub)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:ClimaxScrub", present: true,
+         support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-322.html"
+        sourceCode: "322"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "323"
+    alias: SclerophyllousVegetation
+    label: "Sclerophyllous vegetation"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-323.html"
+    notes:
+      - "Mature scrub with hard-leaved woody plants, including maquis and garrigue."
+      - "The functional leaf trait identifies this vegetation across species. Openness varies between forms, so the arrangement allows both open and dense scrub."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:DominantCover(landcover:SclerophyllousShrub)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:ClimaxScrub", present: true,
+         support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-323.html"
+        sourceCode: "323"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "324"
+    alias: TransitionalWoodlandShrub
+    label: "Transitional woodland/shrub"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-324.html"
+    notes:
+      - "Shrubby or herbaceous ground in transition to or from woodland."
+      - "A time series or stand history distinguishes development from stable scrub. Both recovery and degradation qualify, with no assumed time to canopy closure."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:ChangingCoverage(landcover:WoodyVegetation)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ANY
+        minimum: 0
+        children:
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:WoodlandRecovery", present: true,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:WoodlandDegradation", present: true,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-324.html"
+        sourceCode: "324"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "331"
+    alias: BeachesDunesSands
+    label: "Beaches, dunes, and sand plains"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-331.html"
+    notes:
+      - "Beaches, dunes and flats of sand or gravel with at most one tenth vegetation."
+      - "The landform qualifier includes inland sediment fields and torrential channel beds. No sea adjacency is required."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:ArealCoverage(landcover:LooseMineral)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ALL
+        minimum: 0
+        children:
+          - {kind: constraint, participant: patch, observable: "landcover:VegetationFraction", unit: "1", minimum: null, minimumInclusive: false, maximum: 0.1, maximumInclusive: true,
+             support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:NaturalSedimentLandform", present: true,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-331.html"
+        sourceCode: "331"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "332"
+    alias: BareRock
+    label: "Bare rock"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-332.html"
+    notes:
+      - "Predominantly exposed rock with little or no vegetation."
+      - "The ordinary rock-outcrop and scree case uses both source bounds. Salt pans and volcanic ash in the broader guide need their own substrate interpretations."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:ArealCoverage(landcover:Rock)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ALL
+        minimum: 0
+        children:
+          - {kind: constraint, participant: patch, observable: "landcover:RockFraction", unit: "1", minimum: 0.9, minimumInclusive: true, maximum: null, maximumInclusive: false,
+             support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
+          - {kind: constraint, participant: patch, observable: "landcover:VegetationFraction", unit: "1", minimum: null, minimumInclusive: false, maximum: 0.1, maximumInclusive: false,
+             support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-332.html"
+        sourceCode: "332"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "333"
+    alias: SparselyVegetatedAreas
+    label: "Sparsely vegetated areas"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-333.html"
+    notes:
+      - "Open ground with scattered vegetation covering 10–50% of the surface."
+      - "The rest of the patch is naturally bare. Use growing-season evidence for ephemeral vegetation. Exactly 10% can also satisfy a substrate-specific class."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:DiscontinuousCoverage(landcover:Vegetation)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ALL
+        minimum: 0
+        children:
+          - {kind: constraint, participant: patch, observable: "landcover:VegetationFraction", unit: "1", minimum: 0.1, minimumInclusive: true, maximum: 0.5, maximumInclusive: true,
+             support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:NaturallyExposedGround", present: true,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-333.html"
+        sourceCode: "333"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "334"
+    alias: BurntAreas
+    label: "Burnt areas"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-334.html"
+    notes:
+      - "Recently burned natural woody cover with a recognizable burn scar."
+      - "The prior woody cover and visible fire effect distinguish burns from dark soil. The one-year window follows the guide. Later regeneration requires reassessment."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:ChangingCoverage(landcover:WoodyVegetation)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ALL
+        minimum: 0
+        children:
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:VisibleBurnScar", present: true,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+          - {kind: constraint, participant: patch, observable: "landcover:TimeSinceFire", unit: "year", minimum: null, minimumInclusive: false, maximum: 1, maximumInclusive: true,
+             support: {space: reference-patch, time: reference-year, aggregation: time-since-last-fire}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-334.html"
+        sourceCode: "334"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "335"
+    alias: GlaciersAndPerpetualSnow
+    label: "Glaciers and perpetual snow"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-335.html"
+    notes:
+      - "Perennial snowfields and glaciers, delineated around their seasonal minimum."
+      - "The half-area tie is assigned to snow or ice for the illustrated mixed-rock case. The threshold is a prototype extension of that delineation case. Debris-covered glaciers need geomorphological evidence."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:DominantCover(landcover:SnowOrIce)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ALL
+        minimum: 0
+        children:
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:Perennial", present: true,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+          - {kind: constraint, participant: patch, observable: "landcover:PerennialSnowIceFraction", unit: "1", minimum: 0.5, minimumInclusive: true, maximum: null, maximumInclusive: false,
+             support: {space: reference-patch, time: reference-year, aggregation: annual-minimum-area-fraction}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-335.html"
+        sourceCode: "335"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "411"
+    alias: InlandMarshes
+    label: "Inland marshes"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-411.html"
+    notes:
+      - "Herbaceous inland marsh in low ground subject to flooding and prolonged saturation."
+      - "The hydrological regime and inland setting distinguish marsh from dry grassland. No single salinity value is forced because inland saline marshes are included."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:DominantCover(landcover:WetlandHerb)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ALL
+        minimum: 0
+        children:
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:InlandSetting", present: true,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:Waterlogged", present: true,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:FloodProne", present: true,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-411.html"
+        sourceCode: "411"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "412"
+    alias: Peatbogs
+    label: "Peatbogs"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-412.html"
+    notes:
+      - "Wetland in which peat has accumulated, including bogs affected by peat cutting."
+      - "Mire origin distinguishes peat in place from deposited peat products. Active peat-forming vegetation and a fixed thickness would exclude some exploited sites."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:ArealCoverage(landcover:Peat)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:MireOrigin", present: true,
+         support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-412.html"
+        sourceCode: "412"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "421"
+    alias: SaltMarshes
+    label: "Coastal salt marshes"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-421.html"
+    notes:
+      - "Low coastal vegetation adapted to salt and liable to inundation by seawater."
+      - "Susceptibility to marine flooding distinguishes this from inland saline marsh. The guide allows sites above the usual high tide."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:ArealCoverage(landcover:SaltTolerantVegetation)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ALL
+        minimum: 0
+        children:
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:CoastalSetting", present: true,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:SeaFloodProne", present: true,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-421.html"
+        sourceCode: "421"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "422"
+    alias: Salines
+    label: "Salines"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-422.html"
+    notes:
+      - "Embanked pans used, or still recognizably arranged, for evaporative salt production."
+      - "The impoundment and use distinguish a saltworks from natural salt marsh. Later abandonment followed by vegetation recovery changes the interpretation."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:ImpoundedBasins(landcover:SalineWater)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:SaltEvaporationUse", present: true,
+         support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-422.html"
+        sourceCode: "422"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "423"
+    alias: IntertidalFlats
+    label: "Intertidal flats"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-423.html"
+    notes:
+      - "A shore flat exposed at low water and covered again by the tide."
+      - "The tide supplies evidence of recurrence. The substrate can be mud, sand or rock. Site-specific tide periods are left open."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:TidalAlternation(landcover:InundatedGround,landcover:ExposedGround)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:IntertidalFlat", present: true,
+         support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-423.html"
+        sourceCode: "423"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "511"
+    alias: WaterCourses
+    label: "Water courses"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-511.html"
+    notes:
+      - "River or canal occupying a mapped drainage corridor at least 100 m wide."
+      - "The width can include the seasonal channel bed. The prototype omits detailed rules for dry channels and generalization."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:LinearChannel(landcover:FlowingWater)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        {kind: constraint, participant: patch, observable: "landcover:MappedCorridorWidth", unit: "m", minimum: 100, minimumInclusive: true, maximum: null, maximumInclusive: false,
+         support: {space: reference-patch, time: reference-year, aggregation: mapped-corridor-width}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-511.html"
+        sourceCode: "511"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "512"
+    alias: InlandWaterBodies
+    label: "Water bodies"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-512.html"
+    notes:
+      - "Inland standing water present through most of the year in a lake, pond or reservoir."
+      - "Standing water and inland setting carry the distinction. The source gives no nine-month cut-off here. Salt lakes and artificial impoundments can qualify."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:ArealCoverage(landcover:StandingWater)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ALL
+        minimum: 0
+        children:
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:InlandSetting", present: true,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:WaterPresentMostOfYear", present: true,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-512.html"
+        sourceCode: "512"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "521"
+    alias: CoastalLagoons
+    label: "Coastal lagoons"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-521.html"
+    notes:
+      - "Coastal brackish or saline water held behind a barrier with restricted sea exchange."
+      - "The configuration records the barrier and restricted exchange even when an inlet opens only seasonally. No fixed salinity is inferred."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:BarrierEnclosedWater(landcover:SalineWater)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:CoastalSetting", present: true,
+         support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-521.html"
+        sourceCode: "521"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "522"
+    alias: Estuaries
+    label: "Estuaries"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-522.html"
+    notes:
+      - "River-mouth water within the reach of the rising and falling tide."
+      - "River discharge and tidal influence are defining. A prescribed salinity would exclude parts of the tidal reach."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:TidalChannel(landcover:FlowingWater)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:RiverMouth", present: true,
+         support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-522.html"
+        sourceCode: "522"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "523"
+    alias: SeaAndOcean
+    label: "Sea and ocean"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-523.html"
+    notes:
+      - "Marine surface seaward of the low-tide limit, including coastal inlets open to the sea."
+      - "The tidal datum separates the sea from exposed intertidal shore. Local delineation of estuary mouths remains a mapping decision."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:ArealCoverage(landcover:MarineWater)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:SeawardOfLowWater", present: true,
+         support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+      provenance:
+        source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-523.html"
+        sourceCode: "523"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."

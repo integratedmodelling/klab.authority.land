@@ -35,6 +35,31 @@ public record RuleEvaluation(Truth truth, List<Step> explanation) {
     }
   }
 
+  /** Half-open elapsed offsets. The measurement holds throughout the interval. */
+  public record TimeSlice(BigDecimal start, BigDecimal end, NumericObservation measurement) {
+    public TimeSlice {
+      if (start.signum() < 0 || end.compareTo(start) <= 0)
+        throw new IllegalArgumentException("Expected an increasing nonnegative time interval");
+      Objects.requireNonNull(measurement);
+    }
+  }
+
+  /** Sorted, nonoverlapping observations in one window. Gaps are unobserved time. */
+  public record TimeSeries(BigDecimal length, String unit, Support support, List<TimeSlice> slices) {
+    public TimeSeries {
+      if (length.signum() <= 0) throw new IllegalArgumentException("Expected positive window length");
+      text(unit);
+      Objects.requireNonNull(support);
+      slices = List.copyOf(slices);
+      BigDecimal previous = BigDecimal.ZERO;
+      for (var slice : slices) {
+        if (slice.start().compareTo(previous) < 0 || slice.end().compareTo(length) > 0)
+          throw new IllegalArgumentException("Overlapping, unordered or out-of-window measurements");
+        previous = slice.end();
+      }
+    }
+  }
+
   /** Evidence must concern the supplied rule, participant occurrence and exact stated support. */
   public interface Evidence {
     default Truth composition(PatternRule rule) {
@@ -46,6 +71,10 @@ public record RuleEvaluation(Truth truth, List<Step> explanation) {
     }
 
     default Optional<NumericObservation> measurement(PatternRule rule, Constraint criterion) {
+      return Optional.empty();
+    }
+
+    default Optional<TimeSeries> series(PatternRule rule, DurationWhere criterion) {
       return Optional.empty();
     }
   }
@@ -89,26 +118,13 @@ public record RuleEvaluation(Truth truth, List<Step> explanation) {
       result =
           yes >= required ? Truth.TRUE : yes + unknown < required ? Truth.FALSE : Truth.UNKNOWN;
       reason = "Logical " + g.operator() + ": " + yes + " true, " + unknown + " unknown";
+    } else if (c instanceof DurationWhere d) {
+      result = e.series(rule, d).map(series -> duration(d, series)).orElse(Truth.UNKNOWN);
+      reason = "Elapsed time satisfying the scoped measurement; gaps have unknown membership";
     } else if (c instanceof Constraint q) {
-      var observation = e.measurement(rule, q);
-      if (observation.isEmpty()
-          || !observation.get().unit().equals(q.unit())
-          || !observation.get().support().equals(q.support())) {
-        result = Truth.UNKNOWN;
-        reason = "Missing measurement or unmatched unit/support; no implicit conversion";
-      } else {
-        BigDecimal v = observation.get().value();
-        boolean lower =
-            q.minimum() == null
-                || v.compareTo(q.minimum()) > 0
-                || v.compareTo(q.minimum()) == 0 && q.minimumInclusive();
-        boolean upper =
-            q.maximum() == null
-                || v.compareTo(q.maximum()) < 0
-                || v.compareTo(q.maximum()) == 0 && q.maximumInclusive();
-        result = lower && upper ? Truth.TRUE : Truth.FALSE;
-        reason = "Exact decimal interval comparison in " + q.unit();
-      }
+      result = e.measurement(rule, q).map(v -> measured(q, v)).orElse(Truth.UNKNOWN);
+      reason = result == Truth.UNKNOWN ? "Missing measurement or unmatched unit/support"
+          : "Exact decimal interval comparison in " + q.unit();
     } else {
       Finding f = Objects.requireNonNull(e.finding(rule, c));
       boolean expected =
@@ -122,6 +138,33 @@ public record RuleEvaluation(Truth truth, List<Step> explanation) {
     }
     steps.add(new Step(c, result, advisory, reason));
     return result;
+  }
+
+  private static Truth measured(Constraint q, NumericObservation v) {
+    if (!v.unit().equals(q.unit()) || !v.support().equals(q.support())) return Truth.UNKNOWN;
+    boolean lower = q.minimum() == null || above(v.value(), q.minimum(), q.minimumInclusive());
+    boolean upper = q.maximum() == null || above(q.maximum(), v.value(), q.maximumInclusive());
+    return lower && upper ? Truth.TRUE : Truth.FALSE;
+  }
+
+  private static boolean above(BigDecimal value, BigDecimal bound, boolean inclusive) {
+    return inclusive ? value.compareTo(bound) >= 0 : value.compareTo(bound) > 0;
+  }
+
+  private static Truth duration(DurationWhere d, TimeSeries series) {
+    if (!d.unit().equals(series.unit()) || !d.support().equals(series.support())
+        || d.windowLength().compareTo(series.length()) != 0) return Truth.UNKNOWN;
+    BigDecimal certain = BigDecimal.ZERO, possible = series.length();
+    for (var slice : series.slices()) {
+      var elapsed = slice.end().subtract(slice.start());
+      switch (measured(d.condition(), slice.measurement())) {
+        case TRUE -> certain = certain.add(elapsed);
+        case FALSE -> possible = possible.subtract(elapsed);
+        case UNKNOWN -> { }
+      }
+    }
+    if (above(certain, d.minimum(), d.minimumInclusive())) return Truth.TRUE;
+    return above(possible, d.minimum(), d.minimumInclusive()) ? Truth.UNKNOWN : Truth.FALSE;
   }
 
   private static Truth all(List<Truth> values) {

@@ -1,4 +1,5 @@
 target/
+__pycache__/
 
 # Maven release and build metadata
 pom.xml.tag

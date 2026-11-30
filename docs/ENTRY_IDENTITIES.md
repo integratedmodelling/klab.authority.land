@@ -122,7 +122,9 @@ Missing or invalid definitions yield an UNKNOWN audit result.
 
 ## Migration and integration boundary
 
-Old codelist values were direct pattern/rule identities; new codelist values identify source entries.
+Old codelist values were direct pattern/rule identities. The default codelist values identify source entries.
+The [explicit RULES binding](landcover/README.md) publishes the validated rule as an alias value
+when a host requests executable interpretations. A pinned source-entry envelope always denotes its source.
 Existing saved direct definitions remain valid on their separate route. They cannot be automatically
 migrated to a source entry because multiple source records may have collapsed into the old code.
 Pin a reviewed source catalog/revision/code when migrating annotations. The provider cache-policy

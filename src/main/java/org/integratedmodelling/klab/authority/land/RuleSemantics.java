@@ -7,6 +7,11 @@ public interface RuleSemantics extends PatternSemantics {
   /** Resolve a numeric quality, retaining any derived-observable operators. */
   String validateObservable(String expression);
 
+  /** A worldview-proven negation for a deniable attribute, or null if unavailable. */
+  default String negatedAttribute(String attribute) {
+    return null;
+  }
+
   /** Validate all required attributions together with the participant's composition identity. */
   default boolean validateAttribution(String bearer, java.util.List<String> predicates) {
     return false;

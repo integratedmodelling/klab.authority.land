@@ -5,8 +5,7 @@ import java.util.List;
 import static org.integratedmodelling.klab.authority.land.PatternRule.*;
 
 /**
- * Sound but deliberately incomplete implication rules. No fuzzy distance or incompatibility
- * inferred.
+ * Conservative implications and exclusions for typed patch criteria.
  */
 public final class RuleComparison {
   private RuleComparison() {}
@@ -31,7 +30,24 @@ public final class RuleComparison {
         (composition == PatternComparison.Status.EQUIVALENT
                 || composition == PatternComparison.Status.RIGHT_REFINES_LEFT)
             && entails(b.criteria(), a.criteria(), semantics, 0);
-    if (!ab && !ba) return unknown();
+    if (!ab && !ba) {
+      for (var p : a.participants()) {
+        if (!p.path().isEmpty() || p.bearer() == null) continue;
+        var rightFacts = requiredFacts(b.criteria(), p.id());
+        for (var leftFact : requiredFacts(a.criteria(), p.id()))
+          for (var rightFact : rightFacts) {
+            if (leftFact instanceof Constraint x && rightFact instanceof Constraint y
+                && x.observable().equals(y.observable()) && x.unit().equals(y.unit())
+                && x.support().equals(y.support()) && (endsBefore(x, y) || endsBefore(y, x)))
+              return disjoint("Disjoint required intervals for " + x.observable() + " in " + x.unit(), x.support());
+            if (leftFact instanceof Qualification x && rightFact instanceof Qualification y
+                && x.predicate().equals(y.predicate()) && x.type() == y.type()
+                && x.present() != y.present() && x.support().equals(y.support()))
+              return disjoint("Opposite required findings for " + x.predicate(), x.support());
+          }
+      }
+      return unknown();
+    }
     return new PatternComparison(
         ab && ba
             ? PatternComparison.Status.EQUIVALENT
@@ -40,6 +56,27 @@ public final class RuleComparison {
                 : PatternComparison.Status.RIGHT_REFINES_LEFT,
         List.of(
             "Proven directional entailment of composition, bindings, profiles and required criteria; typical descriptions are advisory"));
+  }
+
+  private static PatternComparison disjoint(String reason, Support support) {
+    return new PatternComparison(PatternComparison.Status.DISJOINT,
+        List.of(reason + " on the same root bearer and support " + support));
+  }
+
+  // A class can exclude another by a required finding on the classified patch itself.
+  // Two constituent occurrences, alternative branches or typical values cannot establish that.
+  private static List<Clause> requiredFacts(Clause clause, String participant) {
+    if (clause instanceof Constraint c && c.participant().equals(participant)) return List.of(c);
+    if (clause instanceof Qualification q && q.participant().equals(participant)) return List.of(q);
+    if (clause instanceof Group g && g.operator() == Logic.ALL)
+      return g.children().stream().flatMap(c -> requiredFacts(c, participant).stream()).toList();
+    return List.of();
+  }
+
+  private static boolean endsBefore(Constraint a, Constraint b) {
+    if (a.maximum() == null || b.minimum() == null) return false;
+    int comparison = a.maximum().compareTo(b.minimum());
+    return comparison < 0 || comparison == 0 && !(a.maximumInclusive() && b.minimumInclusive());
   }
 
   private static PatternComparison unknown() {
@@ -62,6 +99,11 @@ public final class RuleComparison {
       return g.children().stream().anyMatch(c -> entails(c, b, s, depth + 1));
     if (b instanceof Group g && g.operator() == Logic.ANY)
       return g.children().stream().anyMatch(c -> entails(a, c, s, depth + 1));
+    if (a instanceof DurationWhere x && b instanceof DurationWhere y)
+      return x.unit().equals(y.unit()) && x.support().equals(y.support())
+          && x.windowLength().compareTo(y.windowLength()) == 0
+          && lower(x.minimum(), x.minimumInclusive(), y.minimum(), y.minimumInclusive())
+          && entails(x.condition(), y.condition(), s, depth + 1);
     if (a instanceof Constraint x && b instanceof Constraint y)
       return x.participant().equals(y.participant())
           && x.observable().equals(y.observable())

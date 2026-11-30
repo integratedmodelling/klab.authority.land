@@ -90,7 +90,11 @@ general monotonic tolerance control; calibrate it separately from the possibilit
 Normal distance preserves exact equivalence/refinement as 0/1. Otherwise full fuzzy equivalence
 returns 0; an admitted candidate receives ceil(100*(1-Pi_lower)), clamped to 1..100. Using the lower
 bound makes rounding conservative. These are provider ranking units, not ontology edge counts.
-Unsupported/unadmitted cases return UNKNOWN/-1. This engine does not claim INCOMPATIBLE.
+Unsupported comparisons return UNKNOWN/-1. Two typed definitions can establish INCOMPATIBLE/-1
+when required intervals on the same root bearer, observable, unit and support exclude each other,
+or when both require opposite findings for the same typed predicate on that bearer and support.
+An enabled mediation policy then reports overlap [0,0]. An overlap below a policy threshold alone
+supplies no proof of exclusion. The [land-cover examples](landcover/README.md) exercise both outcomes.
 
 ## Scope, lifecycle and numerical limits
 

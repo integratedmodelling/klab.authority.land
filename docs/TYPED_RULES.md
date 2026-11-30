@@ -72,6 +72,7 @@ Every criterion has an explicit `kind`:
 | --- | --- |
 | `qualification` | Participant, declared predicate type (IDENTITY/ATTRIBUTE/REALM/ROLE), predicate reference, expected presence and support. |
 | `constraint` | Participant, numeric quality observable, unit, nullable lower/upper decimal bounds, explicit inclusivity and support. At least one bound is required. |
+| `durationWhere` | A numeric `condition`, outer `support`, elapsed-time `unit` (s, d or month), `windowLength`, positive `minimum` and `minimumInclusive`. The inner and outer spatial support must agree. Evidence must span the declared window, which may contain gaps. |
 | `relationship` | Source and target participants, SEMANTIC/SPATIAL/TEMPORAL type, relation concept or pinned evaluator identifier and support. |
 | `occurrent` | Participant, EVENT/PROCESS type, concept, expected presence and support. This is occurrence evidence, not a complete recurrence/regime model. |
 | `group` | ALL, ANY or AT_LEAST; AT_LEAST alone takes `minimum` in 1..child count. |
@@ -123,7 +124,10 @@ identifies an identity leaf. Configurations remain distinct from their constitue
 
 `RuleValidation` returns the checked rule, resolved dependency references and outstanding obligations.
 Wrong types, inconsistent required attributions, invalid units/bindings and unresolved concepts fail
-validation when the host reports them. A missing bearer, conditional/negative branch attribution,
+validation when the host reports them. Required ALL/ANY attribution combinations are checked
+jointly per participant (up to 64 alternatives). An excluded deniable attribute supplies its
+worldview negation for that check. A missing bearer, unevaluated cardinality/advisory attribution,
+unsupported negation,
 role context, occurrent contextual binding or profile/relation evaluator remains an explicit obligation.
 Automatic least-generic-bearer inference, full branch satisfiability and evaluator discovery are not
 implemented. An individually valid predicate is not proof that every branch is jointly satisfiable.
@@ -179,7 +183,8 @@ The [shared distance contract](../../klab-services/docs/AUTHORITY_DISTANCE.md) d
 dispatch for identity heads, traits and modifiers, bridge isolation, fail-closed errors and capture
 restrictions. The typed shared result preserves UNKNOWN versus INCOMPATIBLE; normal integer Reasoner
 matching maps both to a rejected candidate. Existing providers' UNSUPPORTED default retains hierarchy
-matching. LAND's current solver does not claim INCOMPATIBLE.
+matching. Disjoint required intervals or opposite required findings on the same root patch
+can prove INCOMPATIBLE. Alternative and advisory criteria cannot supply that proof.
 
 The initial `mediation` parameters are specified in the [README](../README.md#fuzzy-mediation)
 and [MEDIATION.md](MEDIATION.md). Tolerances and thresholds are **per authority configuration**,
@@ -201,7 +206,12 @@ asserts complete coverage for the criterion's support. Missing or incomplete neg
 UNKNOWN. A positive presence finding can disprove an exclusion without complete coverage.
 Composition evidence must cover the declared arrangements/profiles; simply supplying constraint
 values cannot establish an ecosystem occurrence. Callers own semantic validation and evidence
-admissibility. This evaluator is separate from class-definition mediation and is not yet exposed as
+admissibility. For `durationWhere`, supply a `RuleEvaluation.TimeSeries` with elapsed coordinates in the
+declared unit and measurements valid throughout sorted, nonoverlapping slices of the reference
+window. The evaluator sums known qualifying time and bounds the contribution of gaps or unmatched
+measurements. It returns UNKNOWN when the possible and certain durations straddle the bound.
+The MODIS [snow and ice rule](landcover/IGBP.md#15--permanent-snow-and-ice) exercises this operator.
+This evaluator is separate from class-definition mediation and is not yet exposed as
 a k.LAB `@Library`, observation service or generated model.
 
 Remaining extensions include reviewed observation/profile evaluators, bearer inference, contextual unit/aggregation

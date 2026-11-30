@@ -1,0 +1,309 @@
+schemaVersion: 3
+id: worldcover_2021_rules_v1
+title: "ESA WorldCover 2021 v200 — prototype interpretations"
+domain: LULC
+version: prototype-1
+sourceVersion: "WorldCover 2021 v200, Product User Manual v2.0, Table 3"
+source: "https://worldcover2021.esa.int/data/docs/WorldCover_PUM_V2.0.pdf#page=15"
+tentative: true
+acceptsProposals: false
+notes:
+  - "Source-grounded prototype rules for comparison on the same reference patch and period. Native map units require explicit alignment."
+entries:
+  - code: "10"
+    alias: TreeCover
+    label: "Tree cover"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    notes:
+      - "Tree-led cover with crowns over at least 10% of the patch, including tree plantations and freshwater-flooded stands."
+      - "Dominance refers to the upper tree layer even where the understory covers more ground. A separate negative mangrove finding implements the routing to code 95."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:DominantCover(landcover:Tree)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ALL
+        minimum: 0
+        children:
+          - {kind: constraint, participant: patch, observable: "landcover:TreeFraction", unit: "1", minimum: 0.1, minimumInclusive: true, maximum: null, maximumInclusive: false,
+             support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:MangroveStand", present: false,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+      provenance:
+        source: "https://worldcover2021.esa.int/data/docs/WorldCover_PUM_V2.0.pdf#page=15"
+        sourceCode: "10"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "20"
+    alias: Shrubland
+    label: "Shrubland"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    notes:
+      - "Natural woody shrubs below 5 m occupy at least 10%. Scattered trees cover less than 10%."
+      - "Herbs may occupy any fraction below the shrubs. NaturalShrub denotes multi-stemmed woody perennials in this legend. The strict tree bound is independent of shrub cover."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:DominantCover(landcover:NaturalShrub)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ALL
+        minimum: 0
+        children:
+          - {kind: constraint, participant: patch, observable: "landcover:NaturalShrubFraction", unit: "1", minimum: 0.1, minimumInclusive: true, maximum: null, maximumInclusive: false,
+             support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
+          - {kind: constraint, participant: patch, observable: "landcover:ShrubHeight", unit: "m", minimum: null, minimumInclusive: false, maximum: 5, maximumInclusive: false,
+             support: {space: reference-patch, time: reference-year, aggregation: shrub-stratum-height}}
+          - {kind: constraint, participant: patch, observable: "landcover:TreeFraction", unit: "1", minimum: null, minimumInclusive: false, maximum: 0.1, maximumInclusive: false,
+             support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
+      provenance:
+        source: "https://worldcover2021.esa.int/data/docs/WorldCover_PUM_V2.0.pdf#page=15"
+        sourceCode: "20"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "30"
+    alias: Grassland
+    label: "Grassland"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    notes:
+      - "Natural herbaceous vegetation occupies at least 10% and woody vegetation occupies less than 10%."
+      - "WoodyFraction measures the combined footprint of trees and shrubs. Pasture use is admissible. Unharvested fallow can qualify when the herb-cover conditions are met."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:DominantCover(landcover:NaturalHerb)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ALL
+        minimum: 0
+        children:
+          - {kind: constraint, participant: patch, observable: "landcover:NaturalHerbFraction", unit: "1", minimum: 0.1, minimumInclusive: true, maximum: null, maximumInclusive: false,
+             support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
+          - {kind: constraint, participant: patch, observable: "landcover:WoodyFraction", unit: "1", minimum: null, minimumInclusive: false, maximum: 0.1, maximumInclusive: false,
+             support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
+      provenance:
+        source: "https://worldcover2021.esa.int/data/docs/WorldCover_PUM_V2.0.pdf#page=15"
+        sourceCode: "30"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "40"
+    alias: Cropland
+    label: "Cropland"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    notes:
+      - "Annual herbaceous crops can be harvested within twelve months of sowing or planting."
+      - "Use the crop cycle even when it crosses New Year. A harvest need not have taken place. Woody plantations and greenhouses follow other WorldCover classes."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:ManagedParcels(landcover:AnnualCrop)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ALL
+        minimum: 0
+        children:
+          - {kind: constraint, participant: patch, observable: "landcover:TimeToHarvestability", unit: "month", minimum: null, minimumInclusive: false, maximum: 12, maximumInclusive: true,
+             support: {space: reference-patch, time: crop-cycle, aggregation: planting-to-harvestability}}
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:GreenhouseCultivation", present: false,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+      provenance:
+        source: "https://worldcover2021.esa.int/data/docs/WorldCover_PUM_V2.0.pdf#page=15"
+        sourceCode: "40"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "50"
+    alias: BuiltUp
+    label: "Built-up"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    notes:
+      - "Buildings, roads, railways and similar structures cover the ground."
+      - "The prototype tests the principal exclusions for green space, dumps and workings. Structures include greenhouse roofs. The manual gives no numeric sealing threshold."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:DominantCover(landcover:BuiltStructure)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ALL
+        minimum: 0
+        children:
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:UrbanGreenSpace", present: false,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:WasteDisposal", present: false,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:MineralExtraction", present: false,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+      provenance:
+        source: "https://worldcover2021.esa.int/data/docs/WorldCover_PUM_V2.0.pdf#page=15"
+        sourceCode: "50"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "60"
+    alias: BareSparseVegetation
+    label: "Bare / sparse vegetation"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    notes:
+      - "Soil, sand or rock is exposed and vegetation never exceeds 10% during the reference year."
+      - "An annual maximum makes even a short green season relevant. A single dry-season measurement cannot establish the class."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:DominantCover(landcover:ExposedMineral)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        {kind: constraint, participant: patch, observable: "landcover:VegetationFraction", unit: "1", minimum: null, minimumInclusive: false, maximum: 0.1, maximumInclusive: true,
+         support: {space: reference-patch, time: reference-year, aggregation: annual-maximum-area-fraction}}
+      provenance:
+        source: "https://worldcover2021.esa.int/data/docs/WorldCover_PUM_V2.0.pdf#page=15"
+        sourceCode: "60"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "70"
+    alias: SnowAndIce
+    label: "Snow and ice"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    notes:
+      - "Persistent snow cover or glacier ice occupies the area."
+      - "Persistence needs evidence across the melt season. The source gives no fraction or duration in months. This leaves room for a narrower CORINE mixed-rock rule."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:DominantCover(landcover:SnowOrIce)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:Perennial", present: true,
+         support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+      provenance:
+        source: "https://worldcover2021.esa.int/data/docs/WorldCover_PUM_V2.0.pdf#page=15"
+        sourceCode: "70"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "80"
+    alias: PermanentWaterBodies
+    label: "Permanent water bodies"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    notes:
+      - "A lake, reservoir or river occupies the area for more than nine months in the year. Frozen conditions may last less than nine months."
+      - "Fresh and saline inland waters qualify. The water-body clock can continue while the surface is frozen. Both endpoints at nine months are strict."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:ArealCoverage(landcover:SurfaceWater)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ALL
+        minimum: 0
+        children:
+          - {kind: constraint, participant: patch, observable: "landcover:WaterBodyDuration", unit: "month", minimum: 9, minimumInclusive: false, maximum: null, maximumInclusive: false,
+             support: {space: reference-patch, time: reference-year, aggregation: total-water-body-time}}
+          - {kind: constraint, participant: patch, observable: "landcover:FrozenWaterDuration", unit: "month", minimum: null, minimumInclusive: false, maximum: 9, maximumInclusive: false,
+             support: {space: reference-patch, time: reference-year, aggregation: total-ice-covered-water-time}}
+      provenance:
+        source: "https://worldcover2021.esa.int/data/docs/WorldCover_PUM_V2.0.pdf#page=15"
+        sourceCode: "80"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "90"
+    alias: HerbaceousWetland
+    label: "Herbaceous wetland"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    notes:
+      - "Natural herbs cover at least 10% of a wetland subject to persistent or recurrent flooding."
+      - "Either hydrological regime suffices. Herb-layer dominance rules out swamp forest as the defining layer, and the explicit exclusion routes mangrove stands to 95."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:DominantCover(landcover:NaturalHerb)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ALL
+        minimum: 0
+        children:
+          - {kind: constraint, participant: patch, observable: "landcover:NaturalHerbFraction", unit: "1", minimum: 0.1, minimumInclusive: true, maximum: null, maximumInclusive: false,
+             support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
+          - kind: group
+            operator: ANY
+            minimum: 0
+            children:
+              - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:PermanentlyInundated", present: true,
+                 support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+              - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:RegularlyFlooded", present: true,
+                 support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:MangroveStand", present: false,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+      provenance:
+        source: "https://worldcover2021.esa.int/data/docs/WorldCover_PUM_V2.0.pdf#page=15"
+        sourceCode: "90"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "95"
+    alias: Mangroves
+    label: "Mangroves"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    notes:
+      - "A salt-tolerant mangrove community occupies a sheltered tropical intertidal shore or estuary."
+      - "The tidal arrangement concerns the substrate. Mangroves can contain numerous unrelated taxa, so rooting the definition in a single tree genus would be misleading."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:TidalAlternation(landcover:InundatedGround,landcover:ExposedGround)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ALL
+        minimum: 0
+        children:
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:MangroveStand", present: true,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:ShelteredTropicalCoast", present: true,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+      provenance:
+        source: "https://worldcover2021.esa.int/data/docs/WorldCover_PUM_V2.0.pdf#page=15"
+        sourceCode: "95"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."
+  - code: "100"
+    alias: MossAndLichen
+    label: "Moss and lichen"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    notes:
+      - "Mosses, lichens or both form the surface cover."
+      - "The alternatives allow either component to establish cover with the composition. The source assigns no numeric cutoff and does not require moss and lichen to occur together."
+    rule:
+      schemaVersion: 2
+      composition: "landcover:DominantCover(landcover:Cryptogam)"
+      participants:
+        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ANY
+        minimum: 0
+        children:
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:MossCover", present: true,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:LichenCover", present: true,
+             support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
+      provenance:
+        source: "https://worldcover2021.esa.int/data/docs/WorldCover_PUM_V2.0.pdf#page=15"
+        sourceCode: "100"
+        note: "Prototype interpretation. The entry notes record its scope and decisions."

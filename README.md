@@ -1,5 +1,12 @@
 # Earth cover authority
 
+For land-cover mediation, start with the [72-class prototype and runnable examples](docs/landcover/README.md).
+It covers every [CORINE level-3](docs/landcover/CORINE.md), [MODIS IGBP LC_Type1](docs/landcover/IGBP.md)
+and [ESA WorldCover 2021](docs/landcover/WORLDCOVER.md) class. Each guide gives the class description,
+executable expression and interpretation choices. The opt-in `RULES` binding exposes the typed
+definitions through codelist aliases. The [live Reasoner test and recorded mediation results](docs/landcover/LIVE_REASONER.md)
+use the [proposed worldview vocabulary](src/main/resources/vocabularies/landcover.kwv).
+
 For exact catalog entries hosted without pattern reasoning, see
 [Entry-only hosting and offline replay](docs/ENTRY_ONLY_HOSTING.md). This explicit mode retains
 the Reasoner's root and authority checks and supports deterministic configured snapshots.
@@ -18,7 +25,7 @@ The [mediation specification](docs/MEDIATION.md) gives the mathematics and remai
 Catalog annotation identities now preserve catalog ID, pinned revision, source edition and exact
 source code independently of optional patterns/rules. See [entry identities and notation](docs/ENTRY_IDENTITIES.md)
 for verification/review status, schema 4 explicit parent lists, conservative matching and migration from old pattern-valued
-codelists. Two tentative classpath YAML catalogs now supply all 44 CORINE level-3 aliases and all 17
+codelists. The two original draft catalogs supply all 44 CORINE level-3 aliases and all 17
 MODIS MCD12Q1 IGBP aliases. These are deliberately incomplete semantic translations for testing,
 not official implementations. See [Seed catalogs and maintenance](docs/SEED_CATALOGS.md) for their
 sources, vocabulary proposal, known collisions, YAML schema and Reasoner UI working-list workflow.
@@ -31,13 +38,14 @@ Four additional ECOSYSTEM-domain pilots now cover 29 GET, 18 EUNIS revised-terre
 distinct source editions and prototype facet/temporal semantics. Complete reference inventories
 are separate from runtime definitions. No LCCS or national-class translations are bundled yet.
 
-A seventh opt-in catalog, `ecosystem_rules_pilot`, adds six invented typed-rule examples based on
+The opt-in catalog `ecosystem_rules_pilot` adds six invented typed-rule examples based on
 GET/EUNIS review cases. The [typed rule guide](docs/TYPED_RULES.md) documents participant bindings,
 observable intervals, alternatives/cardinality, qualifications, events/processes, relationships,
 temporal profiles, validation obligations and reference evidence evaluation. LAND now implements
-the shared Authority semantic-distance hook through normal Reasoner matching; the accompanying
-[klab-services patch](docs/patches/README.md) supplies the shared contract. Exact comparison remains
-available alongside optional fuzzy mediation; no further sibling edits are needed for this engine.
+the shared Authority semantic-distance hook through normal Reasoner matching. The original
+[klab-services patch](docs/patches/README.md) documents the distance contract. The current Reasoner
+also binds LAND rules to its compiled worldview through the staged authority lifecycle.
+[Host integration and live verification](docs/landcover/LIVE_REASONER.md)
 
 ## Pattern language
 
@@ -102,17 +110,15 @@ ontologies, authority bindings or codelists. Identity bearers and full observabl
 intentionally not required: validating the components is distinct from constructing a semantically
 well-formed observation model.
 
-`PatternSemantics` is the host integration interface. It validates references and supplies proven
-concept equivalence/subsumption. `ReasonerPatternSemantics` delegates to an actual loaded Reasoner,
-checks role and satisfiability, and uses resolved concept URNs as canonical references. It guards
-worldview name, loaded-worldview ID, consistency and knowledge revision. A changed revision requires
-releasing and rebinding the context; this conservative guard may also require rebinding after
-external authority materialization. Preload required references before constructing the adapter.
+`WorldviewBoundAuthority` connects the installed LAND provider to the Reasoner. With `mode: "RULES"`,
+the provider supplies stable catalog names during ontology compilation. Once the declarations have
+been installed, the Reasoner passes its own semantic actor to LAND for validation. A restored
+candidate repeats validation against its own ontology before it can serve requests. The
+[land-cover guide](docs/landcover/README.md) includes the binding and live integration test.
 
-The current Authority contract constructs providers through a public no-argument constructor and
-passes no Scope or Reasoner in `ConfigurationRequest`. **Automatic host wiring is not implemented
-in klab-services by this component.** The hosting integration must register semantic access on the
-actual provider instance before configuring it:
+For direct API use, `PatternSemantics` validates references and supplies concept equivalence and
+subsumption. A manually constructed `ReasonerPatternSemantics` checks the published worldview name,
+instance, consistency and revision on each use. The embedding application supplies its loaded Reasoner.
 
 ```java
 var authority = new LandAuthority();
@@ -127,7 +133,7 @@ var pattern = authority.validatePattern(bridge, expression);
 worldview URN must match the request. Configuration fails without semantic access; the component
 never treats syntax-only acceptance as semantic validation. Replacing a context requires
 `unbindWorldview(worldview)`, which also releases its bridges. Individual bridges can be released
-with `releaseConfiguration(id)`. The host must invoke these lifecycle methods on reload/unload.
+with `releaseConfiguration(id)`. A manual embedding manages these lifecycle calls on reload or unload.
 Cross-authority cycles and remote authorization belong to the host Reasoner, not the parser.
 
 ## Authority and catalog API
@@ -140,6 +146,7 @@ Configuration parameters currently accepted are:
 | `urn` | Required, `klab.authority.land` |
 | `domain` | Required, `LULC` or `ECOSYSTEM` |
 | `catalogs` | Optional list of registered catalog IDs, empty by default |
+| `mode` | Omit for the standard source-entry binding. Choose `RULES` for validated rule-valued aliases or `ENTRY_ONLY` for offline source entries. |
 | `semanticBoundaries` | Only an empty mapping is supported in this first version |
 
 The Reasoner retains the standard reserved `codelists` namespace mapping and removes it before
@@ -155,9 +162,9 @@ identity root and explicitly reviewed interpretations, and rejects a catalog fro
 Draft or absent interpretations do not block source-entry annotations. Catalog IDs are immutable
 within a provider instance; revisions should use new IDs, such as `corine_2018_translation_v1`.
 Sources identify provenance; this API does not attest that a submitted translation is official.
-The no-argument constructor automatically registers `/catalogs/corine_2018_draft.yaml` and
-`/catalogs/igbp_modis61_draft.yaml`, plus the four ecosystem pilot YAMLs and `ecosystem_rules_pilot.yaml`. None is selected until
-requested through `catalogs`. See the [ecosystem assessments](docs/ECOSYSTEM_INTEROPERABILITY.md)
+The no-argument constructor registers the three land-cover rule catalogs, the original CORINE/IGBP
+drafts, the CORINE hierarchy example and the five ecosystem pilots. Select them through
+`catalogs`. See the [ecosystem assessments](docs/ECOSYSTEM_INTEROPERABILITY.md)
 for their source inventory and vocabulary proposal.
 `PatternCatalogYaml` loads schema-versioned YAML from a stream or the classpath and rejects unknown
 fields, duplicate keys/codes/primary aliases and malformed types. Schemas 1/2 retain expression syntax
@@ -220,8 +227,9 @@ This is a conservative structural helper, **not the fuzzy mediation engine**:
 | `RIGHT_REFINES_LEFT` | Reverse of the preceding relation |
 | `UNKNOWN` | Structure, semantic relationships, or abundance interpretation need further evidence |
 
-Refinement assumes ordered positive-presence requirements. Configuration functors must be equivalent;
-no covariance is assumed for arbitrary configuration types. Substitution of a species for its genus
+Refinement assumes ordered positive-presence requirements. Configuration functors must be equivalent
+or have a proven specialization in the [unary areal-coverage family](docs/landcover/README.md#worldview-configurations).
+Substitution of a species for its genus
 does not transport relative abundance constraints. Different marked ratios, including proportional
 counts such as 3:1 versus 6:2, remain unresolved by this policy-independent helper. Neither
 unknown semantic relationships nor disjoint taxa establish incompatible covers: different bearers
@@ -357,8 +365,8 @@ containment: both candidate and target cuts change, so calibrate these two contr
 The hook preserves existing exact equivalence/refinement (distance 0/1). Otherwise, full-model fuzzy
 equivalence returns 0, and an admitted candidate receives
 `max(1, ceil(100*(1-overlap.lower)))`, bounded at 100. Using the lower bound makes rounding conservative.
-Unsupported or non-admitted comparisons return `UNKNOWN/-1`; LAND does not use a low score to return
-`INCOMPATIBLE`. Explanations identify the policy and numeric enclosure. No new shared distance API or
+Unsupported comparisons return `UNKNOWN/-1`. A proven contradiction between required patch criteria
+returns `INCOMPATIBLE/-1`. Explanations identify the proof or the policy and numeric enclosure. No new shared distance API or
 LAND-specific HTTP route is required.
 
 ### Duration and nested scopes
@@ -493,7 +501,8 @@ in the [WEED assessment](docs/ECOSYSTEM_INTEROPERABILITY.md).
 
 Source-entry identity verification: the full offline test suite now includes 19 new entry-envelope,
 collision, source-code, edition/revision, annotation-only, review-gate and ambiguity tests against the
-shared API build from services `df9c92af`. No host wiring or deployed worldview acceptance is claimed.
+shared API build from services `df9c92af`. The [live integration run](docs/landcover/LIVE_REASONER.md)
+covers the subsequently added worldview-bound rule catalogs.
 The exact build/test command and dependency hashes are retained in the separate review packet.
 
 Earlier illustrative baseline, before source-entry separation: `mvn -o package` passed 80 tests and

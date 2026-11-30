@@ -11,6 +11,7 @@ public record PatternComparison(Status status, List<String> explanations) {
     EQUIVALENT,
     LEFT_REFINES_RIGHT,
     RIGHT_REFINES_LEFT,
+    DISJOINT,
     UNKNOWN
   }
 
@@ -34,6 +35,7 @@ public record PatternComparison(Status status, List<String> explanations) {
                   "Left entails the right under ordered, positive-presence pattern semantics";
               case RIGHT_REFINES_LEFT ->
                   "Right entails the left under ordered, positive-presence pattern semantics";
+              case DISJOINT -> "Required criteria cannot hold on the same support";
               case UNKNOWN ->
                   "Structure, concept relationships or relative quantities require further evidence; incompatibility is not established";
             }));
@@ -43,8 +45,10 @@ public record PatternComparison(Status status, List<String> explanations) {
     if (a.isConfiguration() != b.isConfiguration() || a.arguments().size() != b.arguments().size())
       return Status.UNKNOWN;
     var relation = semantics.relate(a.concept(), b.concept());
-    if (a.isConfiguration() && relation != PatternSemantics.Relation.EQUIVALENT)
-      return Status.UNKNOWN;
+    if (a.isConfiguration() && relation != PatternSemantics.Relation.EQUIVALENT) {
+      if (relation == PatternSemantics.Relation.UNKNOWN || a.arguments().size() != 1
+          || !semantics.sameUnaryArgumentContract(a.concept(), b.concept())) return Status.UNKNOWN;
+    }
     Status result =
         switch (relation) {
           case EQUIVALENT -> Status.EQUIVALENT;

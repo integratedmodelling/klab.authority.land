@@ -1,6 +1,9 @@
 package org.integratedmodelling.klab.authority.land;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
+import org.integratedmodelling.klab.api.data.mediation.impl.UnitImpl;
 import org.integratedmodelling.klab.api.knowledge.Concept;
 import org.integratedmodelling.klab.api.knowledge.SemanticType;
 import org.integratedmodelling.klab.api.services.Reasoner;
@@ -11,6 +14,26 @@ public final class ReasonerPatternSemantics implements RuleSemantics {
   private final String worldview;
   private final String worldviewId;
   private final long revision;
+  private Map<String, Concept> catalogConcepts = Map.of();
+  private boolean collectingCatalog;
+
+  /** The host owns the actor and replaces its bridge proofs after each ontology compilation. */
+  ReasonerPatternSemantics(Reasoner reasoner, String worldview) {
+    this.reasoner = Objects.requireNonNull(reasoner);
+    this.worldview = Objects.requireNonNull(worldview);
+    this.worldviewId = null;
+    this.revision = -1;
+    catalogConcepts = new HashMap<>();
+    collectingCatalog = true;
+  }
+
+  boolean actorOwned() { return worldviewId == null; }
+
+  /** Only catalog references validated during this actor's admission occupy the persistent map. */
+  void sealCatalog() {
+    catalogConcepts = Map.copyOf(catalogConcepts);
+    collectingCatalog = false;
+  }
 
   public ReasonerPatternSemantics(Reasoner reasoner) {
     this.reasoner = Objects.requireNonNull(reasoner);
@@ -28,6 +51,7 @@ public final class ReasonerPatternSemantics implements RuleSemantics {
   }
 
   private void checkRevision() {
+    if (actorOwned()) return;
     var capabilities = reasoner.capabilities(reasoner.serviceScope());
     if (!worldview.equals(capabilities.getWorldviewUrn())
         || !worldviewId.equals(capabilities.getWorldviewId())
@@ -38,9 +62,12 @@ public final class ReasonerPatternSemantics implements RuleSemantics {
 
   private Concept resolve(String reference) {
     checkRevision();
+    var known = catalogConcepts.get(reference);
+    if (known != null) return known;
     var concept = reasoner.resolveConcept(reference);
     if (concept == null || concept.is(SemanticType.NOTHING) || !reasoner.satisfiable(concept))
       throw new IllegalArgumentException("Unresolved or unsatisfiable concept: " + reference);
+    if (collectingCatalog) catalogConcepts.put(reference, concept);
     return concept;
   }
 
@@ -61,6 +88,13 @@ public final class ReasonerPatternSemantics implements RuleSemantics {
     return ab && ba
         ? Relation.EQUIVALENT
         : ab ? Relation.NARROWER : ba ? Relation.BROADER : Relation.UNKNOWN;
+  }
+
+  @Override
+  public boolean sameUnaryArgumentContract(String left, String right) {
+    var contract = resolve(left).getMetadata().get(UNARY_ARGUMENT_CONTRACT);
+    return contract instanceof String signature && !signature.isBlank()
+        && signature.equals(resolve(right).getMetadata().get(UNARY_ARGUMENT_CONTRACT));
   }
 
   @Override
@@ -97,6 +131,14 @@ public final class ReasonerPatternSemantics implements RuleSemantics {
   }
 
   @Override
+  public String negatedAttribute(String attribute) {
+    var concept = resolve(attribute);
+    if (!concept.is(SemanticType.DENIABLE)) return null;
+    var negative = reasoner.negated(concept);
+    return negative == null || !reasoner.satisfiable(negative) ? null : negative.getUrn();
+  }
+
+  @Override
   public boolean validateAttribution(String bearer, java.util.List<String> predicates) {
     resolve(bearer);
     if (predicates.isEmpty()) return true;
@@ -109,7 +151,12 @@ public final class ReasonerPatternSemantics implements RuleSemantics {
   @Override
   public boolean validateObservableBinding(String observable, String bearer, String unit) {
     resolve(bearer);
-    var bound = reasoner.resolveObservable("(" + observable + ") of " + bearer + " in " + unit);
+    // The observable grammar accepts named unit elements. Dimensionless "1" and reciprocal
+    // area are valid measurement units and must go through the typed builder instead.
+    var base = reasoner.resolveObservable("(" + observable + ") of " + bearer);
+    if (base == null || !base.is(SemanticType.QUALITY) || !reasoner.satisfiable(base))
+      throw new IllegalArgumentException("Invalid observable/bearer binding: " + observable);
+    var bound = base.builder(reasoner.serviceScope()).withUnit(new UnitImpl(unit)).buildObservable();
     if (bound == null
         || !bound.is(SemanticType.QUALITY)
         || bound.getArtifactType() == null
@@ -117,6 +164,16 @@ public final class ReasonerPatternSemantics implements RuleSemantics {
         || !reasoner.satisfiable(bound)
         || bound.getUnit() == null)
       throw new IllegalArgumentException("Invalid observable/bearer/unit binding: " + observable);
+    var expected = base.getUnit();
+    if (expected == null) {
+      var quality = reasoner.resolveObservable(observable);
+      if (quality == null) return false;
+      var declared = quality.asConcept().getMetadata().get("odo:unit");
+      if (!(declared instanceof String nativeUnit) || nativeUnit.isBlank()) return false;
+      expected = new UnitImpl(nativeUnit);
+    }
+    if (expected == null || !expected.isCompatible(bound.getUnit()))
+      throw new IllegalArgumentException("Incompatible unit " + unit + " for " + observable);
     return true;
   }
 

@@ -2,6 +2,7 @@ package org.integratedmodelling.klab.authority.land;
 
 /** Host-supplied, worldview-scoped semantic access. Implementations must be thread safe. */
 public interface PatternSemantics {
+  String UNARY_ARGUMENT_CONTRACT = "land:unaryArgumentContract";
   enum Role {
     CONFIGURATION,
     IDENTITY
@@ -26,5 +27,10 @@ public interface PatternSemantics {
   /** Proven semantic relation; unrelated names do not imply disjoint patterns. */
   default Relation relate(String left, String right) {
     return left.equals(right) ? Relation.EQUIVALENT : Relation.UNKNOWN;
+  }
+
+  /** Both functors explicitly promise the same positive material slot under specialization. */
+  default boolean sameUnaryArgumentContract(String left, String right) {
+    return false;
   }
 }

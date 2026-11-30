@@ -1,0 +1,14 @@
+ontology landtest "LAND integration binding." version 1.0.0 using landcover in domain imod:Knowledge;
+
+identity CoverType is landcover:CoverType requires authority LAND {
+    urn: "klab.authority.land",
+    domain: "LULC",
+    mode: "RULES",
+    catalogs: ("corine_2018_rules_v1", "igbp_modis61_rules_v1", "worldcover_2021_rules_v1"),
+    codelists: {
+        corine_2018_rules_v1: "landcover.corine",
+        igbp_modis61_rules_v1: "landcover.igbp",
+        worldcover_2021_rules_v1: "landcover.worldcover"
+    },
+    mediation: { version: "fuzzy-ratios-1", admission: "PROVEN_ONLY" }
+};

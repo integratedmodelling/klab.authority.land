@@ -64,6 +64,11 @@ final class FuzzyMediation {
           rightCode,
           scopes,
           "Fuzzy mediation is disabled for this bridge");
+    if (exact.status() == PatternComparison.Status.DISJOINT)
+      return new MediationResult(MediationResult.Status.DEFINED,
+          new MediationResult.Bounds(java.math.BigDecimal.ZERO, java.math.BigDecimal.ZERO),
+          MediationResult.OverlapDecision.LOW, false, false, false, false, exact, policy,
+          policy.fingerprint(), semantics.worldview(), leftCode, rightCode, scopes, exact.explanations());
     try {
       if (left.marks() != 0 || right.marks() != 0)
         throw new UnsupportedOperationException("Root marks have no enclosing quantity context");
@@ -71,7 +76,8 @@ final class FuzzyMediation {
           leftRule == null
               ? PatternComparison.compare(withoutMarks(left), withoutMarks(right), semantics)
               : RuleComparison.compare(withoutMarks(leftRule), withoutMarks(rightRule), semantics);
-      if (structural.status() == PatternComparison.Status.UNKNOWN)
+      if (structural.status() == PatternComparison.Status.UNKNOWN
+          || structural.status() == PatternComparison.Status.DISJOINT)
         throw new UnsupportedOperationException(
             "Ordered structure, criteria, participants or profiles lack a proven semantic direction");
       var quantities = new ArrayList<Quantities>();
