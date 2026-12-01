@@ -1,4 +1,4 @@
-# Land-cover mediation prototype
+# Land-cover rule catalogs
 
 The three opt-in catalogs supply 72 executable class interpretations. Each class guide gives the source meaning, the composition, the required criteria and the decisions that narrow or generalize the source. All entries retain their source code and edition. `VERIFIED` records a checked source entry. `DRAFT` records the status of its interpretation.
 
@@ -8,7 +8,7 @@ The three opt-in catalogs supply 72 executable class interpretations. Each class
 | MODIS MCD12Q1 Collection 6.1 | All 17 IGBP LC_Type1 classes | [IGBP](IGBP.md) | [Product guide, Table 3](https://lpdaac.usgs.gov/documents/1409/MCD12_User_Guide_V61.pdf#page=9) |
 | ESA WorldCover 2021 v200 | All 11 Map classes | [WorldCover](WORLDCOVER.md) | [Product manual, Table 3](https://worldcover2021.esa.int/data/docs/WorldCover_PUM_V2.0.pdf#page=15) |
 
-## Run the prototype
+## Run the catalogs
 
 The [live Reasoner run](LIVE_REASONER.md) gives the test worldview, build commands, HTTP distances
 and LAND explanations for five cross-classification comparisons.
@@ -71,7 +71,7 @@ All descriptions bind `patch` at path `[]` to `landcover:CoverPatch`. A comparis
 * `share-of-tree-canopy` divides by the **tree-covered** area. It is used for the form or leaf habit of trees. `tree-stratum-height`, `shrub-stratum-height` and `herb-stratum-height` refer to the locally characteristic stratum above the ground. The guides retain source height limits and disclose exceptions.
 * `annual-maximum-area-fraction` and `annual-minimum-area-fraction` require evidence across the annual cycle. `reference-year` supplies the classification period. `crop-cycle` begins at planting and can span New Year. `patch-character` is a scoped categorical finding about the site, its use or regime, which may require historical evidence.
 * Each required interval has open or closed endpoints, an explicit unit and an aggregation. Every time rule documents its clock. For MODIS 15, `durationWhere` sums the durations of intervals whose measured snow/ice fraction reaches 0.60, in a window of twelve calendar months. Missing intervals contribute only to the possible duration. A series with a different window length or support yields `UNKNOWN`.
-* The manuals supply absolute bounds and qualitative dominance. The prototypes therefore use typed intervals and unmarked arguments throughout. Changing fuzzy-policy spread cannot relax these scientific criteria. The [mediation engine](../MEDIATION.md) also supports relative weights where a future legend actually specifies proportions between participants.
+* The manuals supply absolute bounds and qualitative dominance. These rules use typed intervals and unmarked arguments throughout. The observation evaluator uses the published endpoints. A worldview may name an observable, unit and tolerance for comparing class definitions. [Threshold calibration](../../README.md#calibrating-published-thresholds)
 
 ## Worldview configurations
 
@@ -107,7 +107,9 @@ The **unary** continuous, discontinuous and general areal forms declare `land:un
 
 ### Components, attributes and observables
 
-The ontology gives each identity its proposed parents and meaning. The tree branch represents growth form, leaf form and leaf persistence, including their intersections. For example, `DeciduousNeedleleafTree` specializes both `ConiferTree` and `DeciduousTree`. A species returned by TAXA could supply evidence for a functional group after the worldview establishes its traits. The catalog requires no external authority lookups. Peat, salinity, crops, and site management use the material or functional concepts listed in the proposal. A peat substrate alone does not identify a WRB reference soil group.
+When merging the vocabulary, preserve the `has children` blocks. All surface-component identities share the lexical root `SurfaceComponent`. For example, `DeciduousNeedleleafTree` sits under `ConiferTree` and explicitly declares `is landcover:DeciduousTree` to capture leaf persistence. The other six identities with two parents follow the same convention. `CoverType` is the separate root for the authority binding. Each patch attribute heads its own predicate family and can be combined with the others when a class requires several characteristics.
+
+A species returned by TAXA could supply evidence for a functional group after the worldview establishes its traits. The catalog requires no external authority lookups. Peat, salinity, crops, and site management use the material or functional concepts listed in the proposal. A peat substrate alone does not identify a WRB reference soil group.
 
 Deniable attributes support explicit exclusions such as WorldCover’s separate mangrove class. LAND checks the worldview negation together with the required patch attributes. An evaluator needs a complete negative finding to establish an exclusion. Each positive alternative in `ANY` is checked with its surrounding conjunction. Cardinality in CORINE 242 applies to separately measured parcel types. Both the mixed-cultivation and permanent-crop alternatives require two types and share the parcel-size and land-cover bounds.
 

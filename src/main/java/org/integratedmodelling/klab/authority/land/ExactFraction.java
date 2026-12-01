@@ -55,7 +55,7 @@ record ExactFraction(BigInteger numerator, BigInteger denominator)
     return numerator.multiply(other.denominator).compareTo(other.numerator.multiply(denominator));
   }
 
-  /** Only used for dyadic bisection endpoints, whose decimal expansions terminate. */
+  /** Exact for configured decimal cuts and dyadic bisection endpoints. */
   BigDecimal decimal() {
     return new BigDecimal(numerator).divide(new BigDecimal(denominator));
   }

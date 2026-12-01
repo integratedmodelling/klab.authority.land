@@ -6,9 +6,9 @@ configurations may express temporal consequentiality and quantitative specificat
 relative time spans. It is a proposal, not a new accepted numeric grammar or an implemented evaluator.
 See also the [fuzzy mediation notes](MEDIATION.md).
 
-An initial typed-envelope implementation now exists; see [TYPED_RULES.md](TYPED_RULES.md) for the
-accepted schema, six invented GET/EUNIS examples, implemented checks and remaining obligations.
-The sections below retain the broader design rationale rather than specifying every implemented key.
+The README specifies the adopted composition and expanded rule languages. The schema reference
+includes six illustrative GET/EUNIS rules and their validation obligations.
+[LAND rule language](../README.md#pattern-language) · [Expanded rule reference](TYPED_RULES.md)
 
 The companion [pattern elements proposal](PATTERN_ELEMENTS_PROPOSAL.md) maps qualifications,
 observable constraints, participant relationships, occurrent criteria and logical groups to the

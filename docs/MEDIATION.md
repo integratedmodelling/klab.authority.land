@@ -1,17 +1,17 @@
-# Initial mediation specification: fuzzy-ratios-1
+# LAND fuzzy mediation specification (`fuzzy-ratios-1`)
 
 The [README](../README.md#fuzzy-mediation) provides configuration, parameter bounds, defaults,
-examples and API usage. This document specifies the implemented mathematical model. It replaces
-the earlier design alternatives; this remains a relative-quantity solver rather than a general
-ecosystem satisfiability or observation-classification engine.
+examples and API usage. This document specifies the alpha-cut model for relative quantities and
+calibrated absolute thresholds.
 
 ## Separate exact implication, overlap and admission
 
 `comparePatterns` and `compareIdentities` retain policy-independent structural/semantic checks.
-Typed-rule intervals remain crisp. `mediate` adds quantitative possibility, full fuzzy containment
+Exact typed-rule comparisons use the published intervals. `mediate` adds quantitative possibility, full fuzzy containment
 and operational admission. `Authority.semanticDistance` exposes admitted candidates through normal
 Reasoner matching. Overlap alone never admits a candidate. LOW overlap is not ecological disjointness;
-UNKNOWN is not a numeric zero. In the integer Reasoner result, -1 means no admitted match.
+UNKNOWN carries no numeric overlap estimate. At the Authority API an unadmitted candidate has
+distance −1. The standard Reasoner distance route scales the provider's ranking.
 
 ## Positive triangular weights and projective boxes
 
@@ -76,25 +76,61 @@ containment for all alpha in [0,1], check endpoints and, for a concave quadratic
 vertex, its exact maximum at that vertex. Sampling a finite set of alpha cuts is not used as proof.
 Cut inclusion at every alpha establishes membership inclusion for these normalized fuzzy models.
 
-Rule implication also requires a proven semantic direction after removing marks, retaining all typed
-criteria, participant/bearer declarations and profiles. Quantities cannot repair an unknown semantic
-relationship. Absolute observable intervals are not given an invented fuzzy halo.
+Rule implication also requires a proven semantic direction for the compositions, participant/bearer
+declarations, profiles and remaining criteria. Unconfigured measurements use exact interval inclusion.
 
-`PROVEN_ONLY` is the default admission policy. `ALPHA_CUT` deliberately chooses a weaker operational
-contract: the candidate's `admissionAlpha` cut must be entirely contained in the target's cut at that
-same alpha, and the possibility threshold must pass. Merely intersecting cuts is insufficient. This
+`PROVEN_ONLY` is the default admission policy. For marked ratios, `ALPHA_CUT` requires the
+candidate's `admissionAlpha` cut to be entirely contained in the target's cut at that same alpha,
+and the possibility threshold must pass. Merely intersecting cuts is insufficient. This
 may admit different central ratios without asserting full fuzzy entailment. Strict implications and
 operational admission flags are reported separately. Changing alpha changes both cuts and is not a
 general monotonic tolerance control; calibrate it separately from the possibility threshold.
 
-Normal distance preserves exact equivalence/refinement as 0/1. Otherwise full fuzzy equivalence
-returns 0; an admitted candidate receives ceil(100*(1-Pi_lower)), clamped to 1..100. Using the lower
-bound makes rounding conservative. These are provider ranking units, not ontology edge counts.
+Normal distance preserves exact equivalence/refinement as 0/1. Full fuzzy equivalence returns 0.
+Other admitted candidates receive ceil(100*(1-fit)), clamped to 1..100. The ranking uses the lower
+bound of the joint overlap and each calibrated candidate-to-target fit, taking their minimum.
+These are provider ranking units.
 Unsupported comparisons return UNKNOWN/-1. Two typed definitions can establish INCOMPATIBLE/-1
 when required intervals on the same root bearer, observable, unit and support exclude each other,
 or when both require opposite findings for the same typed predicate on that bearer and support.
-An enabled mediation policy then reports overlap [0,0]. An overlap below a policy threshold alone
+An exclusion that persists throughout the configured supports gives overlap [0,0]. An overlap below a policy threshold alone
 supplies no proof of exclusion. The [land-cover examples](landcover/README.md) exercise both outcomes.
+
+## Measured thresholds
+
+The optional `thresholdTolerances` map selects a numeric observable, a unit and a positive absolute
+half-width `w` in that unit. The width is the largest permitted displacement of a finite endpoint.
+It is independent of the spread for relative marks. A threshold of 0.80 in unit `"1"` with
+`halfWidth: 0.10` has a ten-percentage-point shoulder. The binding is validated and persisted with
+the worldview's authority configuration.
+
+For a published interval `I`, including a one-sided interval or a point, define the cut by
+moving each finite lower endpoint down and each finite upper endpoint up by
+`w × (1 − alpha)`. At alpha 1 use the published open and closed endpoints. At lower alpha the
+expanded endpoints are included. Unbounded ends stay unbounded. Both interval and marked-ratio
+comparisons use the same exact alpha decisions and bounded bisection for reporting.
+
+| Quantity | Condition tested at alpha |
+| --- | --- |
+| Symmetric interval overlap | The two expanded cuts intersect. |
+| Directional threshold fit, candidate C for target T | Every value in the published interval of C lies in the expanded cut of T. |
+| Full containment | The published candidate interval fits the published target interval. Equal half-widths on the aligned measurement preserve inclusion at all lower cuts. |
+
+The reported grade is the supremum of feasible cuts. Admission tests feasibility at the requested
+alpha directly, including alpha 1 for an open endpoint. `ALPHA_CUT` requires both directional fit
+at `admissionAlpha` and overlap at `overlapThreshold`. `PROVEN_ONLY` requires full containment.
+A candidate with a broad interval can share values with a target and still fail directional fit.
+For example, the cores [0.75, ∞) and (0.80, ∞) overlap fully in the possibility sense. With
+`w = 0.10`, the first fits the second up to alpha 0.5. In the reverse direction containment is exact.
+
+Both validated rules must bind the same participants and profiles. The engine aligns a single
+mandatory interval per observable, unit and support on the bound root patch of each rule, at the root
+of the criterion or under `ALL`. Repeated bounds on one measurement, bounds within alternatives,
+cardinality, advisory criteria, and elapsed-time conditions continue through exact comparison.
+The remaining rule must still establish the requested semantic direction. An opposite required
+finding or a disjoint uncalibrated interval on the patch can still establish incompatibility.
+An exact exclusion between the published intervals remains visible in `exactComparison` and
+`subsumption` even when policy admits a nearby class. Direct observation evaluation uses the source rule.
 
 ## Scope, lifecycle and numerical limits
 

@@ -2,6 +2,7 @@ package org.integratedmodelling.klab.authority.land;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.function.BiPredicate;
 import static org.integratedmodelling.klab.authority.land.PatternRule.*;
 
 /**
@@ -14,6 +15,12 @@ public final class RuleComparison {
       PatternRule left, PatternRule right, PatternSemantics semantics) {
     var a = PatternRuleYaml.decode(PatternRuleYaml.canonical(left));
     var b = PatternRuleYaml.decode(PatternRuleYaml.canonical(right));
+    return compareCanonical(a, b, semantics, (x, y) -> false);
+  }
+
+  /** Bounds of aligned mandatory pairs are checked separately by the fuzzy engine. */
+  static PatternComparison compareCanonical(PatternRule a, PatternRule b, PatternSemantics semantics,
+      BiPredicate<Constraint, Constraint> aligned) {
     if (!a.participants().equals(b.participants()) || !a.profiles().equals(b.profiles()))
       return unknown();
     var composition =
@@ -25,11 +32,11 @@ public final class RuleComparison {
     boolean ab =
         (composition == PatternComparison.Status.EQUIVALENT
                 || composition == PatternComparison.Status.LEFT_REFINES_RIGHT)
-            && entails(a.criteria(), b.criteria(), semantics, 0);
+            && entails(a.criteria(), b.criteria(), semantics, aligned, 0);
     boolean ba =
         (composition == PatternComparison.Status.EQUIVALENT
                 || composition == PatternComparison.Status.RIGHT_REFINES_LEFT)
-            && entails(b.criteria(), a.criteria(), semantics, 0);
+            && entails(b.criteria(), a.criteria(), semantics, aligned, 0);
     if (!ab && !ba) {
       for (var p : a.participants()) {
         if (!p.path().isEmpty() || p.bearer() == null) continue;
@@ -38,7 +45,8 @@ public final class RuleComparison {
           for (var rightFact : rightFacts) {
             if (leftFact instanceof Constraint x && rightFact instanceof Constraint y
                 && x.observable().equals(y.observable()) && x.unit().equals(y.unit())
-                && x.support().equals(y.support()) && (endsBefore(x, y) || endsBefore(y, x)))
+                && x.support().equals(y.support()) && !aligned.test(x, y)
+                && (endsBefore(x, y) || endsBefore(y, x)))
               return disjoint("Disjoint required intervals for " + x.observable() + " in " + x.unit(), x.support());
             if (leftFact instanceof Qualification x && rightFact instanceof Qualification y
                 && x.predicate().equals(y.predicate()) && x.type() == y.type()
@@ -65,7 +73,7 @@ public final class RuleComparison {
 
   // A class can exclude another by a required finding on the classified patch itself.
   // Two constituent occurrences, alternative branches or typical values cannot establish that.
-  private static List<Clause> requiredFacts(Clause clause, String participant) {
+  static List<Clause> requiredFacts(Clause clause, String participant) {
     if (clause instanceof Constraint c && c.participant().equals(participant)) return List.of(c);
     if (clause instanceof Qualification q && q.participant().equals(participant)) return List.of(q);
     if (clause instanceof Group g && g.operator() == Logic.ALL)
@@ -86,31 +94,33 @@ public final class RuleComparison {
             "No entailment proven for these bindings, profiles or criteria; this does not establish disjointness"));
   }
 
-  private static boolean entails(Clause a, Clause b, PatternSemantics s, int depth) {
+  private static boolean entails(Clause a, Clause b, PatternSemantics s,
+      BiPredicate<Constraint, Constraint> aligned, int depth) {
     if (depth > 64) return false;
     if (b instanceof Typical) return true;
     if (a.equals(b)) return true;
     if (a instanceof Typical) return false;
     if (b instanceof Group g && g.operator() == Logic.ALL)
-      return g.children().stream().allMatch(c -> entails(a, c, s, depth + 1));
+      return g.children().stream().allMatch(c -> entails(a, c, s, aligned, depth + 1));
     if (a instanceof Group g && g.operator() == Logic.ANY)
-      return g.children().stream().allMatch(c -> entails(c, b, s, depth + 1));
+      return g.children().stream().allMatch(c -> entails(c, b, s, aligned, depth + 1));
     if (a instanceof Group g && g.operator() == Logic.ALL)
-      return g.children().stream().anyMatch(c -> entails(c, b, s, depth + 1));
+      return g.children().stream().anyMatch(c -> entails(c, b, s, aligned, depth + 1));
     if (b instanceof Group g && g.operator() == Logic.ANY)
-      return g.children().stream().anyMatch(c -> entails(a, c, s, depth + 1));
+      return g.children().stream().anyMatch(c -> entails(a, c, s, aligned, depth + 1));
     if (a instanceof DurationWhere x && b instanceof DurationWhere y)
       return x.unit().equals(y.unit()) && x.support().equals(y.support())
           && x.windowLength().compareTo(y.windowLength()) == 0
           && lower(x.minimum(), x.minimumInclusive(), y.minimum(), y.minimumInclusive())
-          && entails(x.condition(), y.condition(), s, depth + 1);
+          && entails(x.condition(), y.condition(), s, aligned, depth + 1);
     if (a instanceof Constraint x && b instanceof Constraint y)
       return x.participant().equals(y.participant())
           && x.observable().equals(y.observable())
           && x.unit().equals(y.unit())
           && x.support().equals(y.support())
-          && lower(x.minimum(), x.minimumInclusive(), y.minimum(), y.minimumInclusive())
-          && upper(x.maximum(), x.maximumInclusive(), y.maximum(), y.maximumInclusive());
+          && (aligned.test(x, y)
+              || lower(x.minimum(), x.minimumInclusive(), y.minimum(), y.minimumInclusive())
+                  && upper(x.maximum(), x.maximumInclusive(), y.maximum(), y.maximumInclusive()));
     if (a instanceof Qualification x
         && b instanceof Qualification y
         && x.type() == y.type()
@@ -124,11 +134,11 @@ public final class RuleComparison {
     return false;
   }
 
-  private static boolean lower(BigDecimal a, boolean ai, BigDecimal b, boolean bi) {
+  static boolean lower(BigDecimal a, boolean ai, BigDecimal b, boolean bi) {
     return b == null || a != null && (a.compareTo(b) > 0 || a.compareTo(b) == 0 && (!ai || bi));
   }
 
-  private static boolean upper(BigDecimal a, boolean ai, BigDecimal b, boolean bi) {
+  static boolean upper(BigDecimal a, boolean ai, BigDecimal b, boolean bi) {
     return b == null || a != null && (a.compareTo(b) < 0 || a.compareTo(b) == 0 && (!ai || bi));
   }
 }

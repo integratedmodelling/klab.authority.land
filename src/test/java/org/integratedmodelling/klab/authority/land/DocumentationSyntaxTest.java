@@ -2,6 +2,8 @@ package org.integratedmodelling.klab.authority.land;
 
 import static org.junit.jupiter.api.Assertions.*;
 import java.io.StringReader;
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -54,5 +56,22 @@ class DocumentationSyntaxTest {
     assertNotEquals(snippet.declaration(), old, "Negative control must restore the original defect");
     var parser = new WorldviewStandaloneSetup().createInjectorAndDoEMFRegistration().getInstance(IParser.class);
     assertTrue(parser.parse(new StringReader(HEADER + old)).hasSyntaxErrors());
+  }
+
+  @Test void readmeExpandedRuleIsTheExecutableCorineDefinition() throws Exception {
+    String readme = Files.readString(Path.of("README.md"));
+    var block = Pattern.compile("(?ms)^```yaml\\R(schemaVersion: 2\\R.*?)^```").matcher(readme);
+    assertTrue(block.find(), "Complete schema-2 rule example");
+    var rule = PatternRuleYaml.load(new ByteArrayInputStream(block.group(1).getBytes(StandardCharsets.UTF_8)));
+    var source = PatternCatalogYaml.loadClasspath("/catalogs/corine_2018_rules_v1.yaml").entries().stream()
+        .filter(e -> "111".equals(e.sourceCode())).findFirst().orElseThrow().rule();
+    assertEquals(PatternRuleYaml.canonical(source), PatternRuleYaml.canonical(rule));
+  }
+
+  @Test void documentedThresholdPolicyIsTheLiveWorldviewPolicy() throws Exception {
+    var example = Pattern.compile("(?ms)^```kwv\\R(mediation:.*?})\\R```").matcher(Files.readString(Path.of("README.md")));
+    assertTrue(example.find(), "Worldview calibration example");
+    String binding = Files.readString(Path.of("tools", "landcover-live", "landtest.kwv"));
+    assertTrue(binding.replaceAll("\\s+", "").contains(example.group(1).replaceAll("\\s+", "")));
   }
 }

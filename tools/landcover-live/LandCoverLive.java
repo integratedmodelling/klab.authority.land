@@ -1,6 +1,7 @@
 package org.integratedmodelling.klab.services.reasoner.internal;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
@@ -18,7 +19,9 @@ import org.integratedmodelling.common.data.jackson.JacksonConfiguration;
 import org.integratedmodelling.klab.api.ServicesAPI;
 import org.integratedmodelling.klab.api.knowledge.*;
 import org.integratedmodelling.klab.api.knowledge.impl.WorldviewImpl;
+import org.integratedmodelling.klab.api.lang.kim.KimConceptStatement;
 import org.integratedmodelling.klab.api.services.Authority;
+import org.integratedmodelling.klab.api.services.reasoner.objects.AuthorityIdentitySyntax;
 import org.integratedmodelling.klab.services.resources.lang.WorldviewAuthorityValidator;
 import org.integratedmodelling.klab.api.services.runtime.Notification;
 import org.integratedmodelling.klab.runtime.language.*;
@@ -59,7 +62,7 @@ public class LandCoverLive {
         FIXTURE.resolve("landtest.kwv"))) {
       var source = Files.readString(file);
       if (removeRequiredConcept && file.endsWith("landcover.kwv")) {
-        var changed = source.replace("configuration ContinuousCoverage", "configuration EditedContinuousCoverage");
+        var changed = source.replaceAll("\\bContinuousCoverage\\b", "EditedContinuousCoverage");
         check(!source.equals(changed), "The negative test needs the original configuration declaration");
         source = changed;
       }
@@ -158,6 +161,56 @@ public class LandCoverLive {
     return Duration.ofNanos(System.nanoTime() - start).toMillis();
   }
 
+  static List<Map<String,Object>> thresholdExamples(ReasonerService actor, int port, Concept target) throws Exception {
+    var entries = new YAMLMapper().readTree(RESOURCES.resolve("catalogs/" + CATALOGS.get("corine") + ".yaml").toFile())
+        .required("entries");
+    var source = entries.findParents("alias").stream().filter(e -> "111".equals(e.path("code").asText()))
+        .findFirst().orElseThrow().required("rule");
+    var results = new ArrayList<Map<String,Object>>();
+    for (String minimum : List.of("0.75", "0.7499")) {
+      ObjectNode rule = source.deepCopy();
+      rule.remove("provenance");
+      var measured = rule.required("criteria").findParents("observable").stream()
+          .filter(c -> "landcover:ImperviousFraction".equals(c.path("observable").asText())).findFirst().orElseThrow();
+      ((ObjectNode) measured).put("minimum", new java.math.BigDecimal(minimum)).put("minimumInclusive", true);
+      var terminal = AuthorityIdentitySyntax.encode("LAND", "rule2:" + rule);
+      var candidate = JSON.readValue(post(port, ServicesAPI.REASONER.RESOLVE_CONCEPT, "text/plain", terminal), Concept.class);
+      check(candidate.is(SemanticType.AUTHORITY_IDENTITY) && !candidate.is(SemanticType.NOTHING), "Synthetic urban rule unresolved");
+      var result = actor.authoritySemanticDistance(target, candidate);
+      int http = distance(port, target, candidate);
+      boolean admitted = minimum.equals("0.75");
+      check(result.status() == (admitted ? Authority.DistanceStatus.COMPATIBLE : Authority.DistanceStatus.UNKNOWN)
+          && result.distance() == (admitted ? 50 : -1) && (admitted ? http > 0 : http < 0),
+          "Unexpected threshold admission for " + minimum + " " + result + " HTTP " + http);
+      results.add(Map.of("candidateMinimum", minimum, "target", "corine/111", "provider", result, "httpDistance", http));
+    }
+    return results;
+  }
+
+  static void checkHierarchy(ReasonerService actor, KimConceptStatement statement, Concept enclosing,
+      String root, Map<String,Integer> counts) {
+    String urn = statement.getNamespace() + ":" + statement.getUrn();
+    var concept = actor.resolveConcept(urn);
+    check(concept != null && !concept.is(SemanticType.NOTHING), "Unresolved declaration " + urn);
+    if (concept.is(SemanticType.IDENTITY) || concept.is(SemanticType.ATTRIBUTE)) {
+      var actual = actor.lexicalRoot(concept);
+      check(actual != null && root.equals(actual.getUrn()), urn + " expected lexical root " + root + ", got " + actual);
+      counts.merge("predicateRootsChecked", 1, Integer::sum);
+    }
+    if (enclosing != null) {
+      check(actor.is(concept, enclosing), urn + " should specialize " + enclosing.getUrn());
+      counts.merge("enclosingParentsChecked", 1, Integer::sum);
+      if (statement.getDeclaredParent() != null) {
+        String other = statement.getDeclaredParent().getUrn();
+        var parent = actor.resolveConcept(other);
+        check(parent != null && !parent.is(SemanticType.NOTHING) && actor.is(concept, parent),
+            urn + " should also specialize " + other);
+        counts.merge("additionalParentsChecked", 1, Integer::sum);
+      }
+    }
+    for (var child : statement.getChildren()) checkHierarchy(actor, child, concept, root, counts);
+  }
+
   static Map<String,Object> exercise(ReasonerService actor, Path root) throws Exception {
     var web = start(actor,root);
     try {
@@ -213,7 +266,8 @@ public class LandCoverLive {
       timings.sort(Long::compare);
       System.out.println("LAND_WARM fivePairMedianMs="+timings.get(2)+" owlWork="+deltas);
       return Map.of("httpPort",port,"resolved",coverage,"zeroSelfDistances",concepts.size(),
-          "pairs",report,"fivePairWarmMedianMs",timings.get(2),"warmOwlWork25Requests",deltas);
+          "pairs",report,"fivePairWarmMedianMs",timings.get(2),"warmOwlWork25Requests",deltas,
+          "thresholdCalibration", thresholdExamples(actor, port, concepts.get("corine/111")));
     } finally { web.stop(); }
   }
 
@@ -264,6 +318,11 @@ public class LandCoverLive {
       var rejected = rejectChangedWorldview(factory, world);
       System.out.println("LAND_REJECTED " + rejected);
       var report = new TreeMap<String,Object>(exercise(environment.actor(),root));
+      var hierarchy = new TreeMap<String,Integer>();
+      var landcover = world.getOntologies().stream().filter(o -> "landcover".equals(o.getUrn())).findFirst().orElseThrow();
+      for (var statement : landcover.getStatements())
+        checkHierarchy(environment.actor(), statement, null, "landcover:" + statement.getUrn(), hierarchy);
+      report.put("landcoverHierarchy", hierarchy);
       report.put("worldview",world.getUrn());
       report.put("archiveSha256",hash(Files.readAllBytes(archive)));
       report.put("producerAndCaptureMs",producerMillis);

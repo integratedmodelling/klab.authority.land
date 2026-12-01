@@ -1,5 +1,6 @@
 package org.integratedmodelling.klab.authority.land;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -22,7 +23,8 @@ public record MediationResult(
     String leftIdentity,
     String rightIdentity,
     List<Scope> scopes,
-    List<String> explanations) {
+    List<String> explanations,
+    @JsonInclude(JsonInclude.Include.NON_EMPTY) List<Threshold> thresholds) {
   public enum Status {
     DEFINED,
     UNKNOWN,
@@ -42,6 +44,10 @@ public record MediationResult(
     }
   }
 
+  /** Symmetric interval overlap and directional candidate-core fits for one patch measurement. */
+  public record Threshold(String observable, String unit, PatternRule.Support support, BigDecimal halfWidth,
+      Bounds overlap, Bounds leftForRight, Bounds rightForLeft) {}
+
   public record Scope(
       List<Integer> path,
       MediationPolicy.QuantityContext context,
@@ -58,5 +64,15 @@ public record MediationResult(
   public MediationResult {
     scopes = List.copyOf(scopes);
     explanations = List.copyOf(explanations);
+    thresholds = thresholds == null ? List.of() : List.copyOf(thresholds);
+  }
+
+  public MediationResult(Status status, Bounds overlap, OverlapDecision overlapDecision,
+      boolean leftEntailsRight, boolean rightEntailsLeft, boolean leftAdmittedForRight, boolean rightAdmittedForLeft,
+      PatternComparison exactComparison, MediationPolicy policy, String policyFingerprint, String worldview,
+      String leftIdentity, String rightIdentity, List<Scope> scopes, List<String> explanations) {
+    this(status, overlap, overlapDecision, leftEntailsRight, rightEntailsLeft, leftAdmittedForRight,
+        rightAdmittedForLeft, exactComparison, policy, policyFingerprint, worldview, leftIdentity,
+        rightIdentity, scopes, explanations, List.of());
   }
 }

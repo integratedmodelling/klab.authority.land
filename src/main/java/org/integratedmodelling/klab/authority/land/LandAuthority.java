@@ -406,7 +406,8 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
   @Override
   public SemanticDistance semanticDistance(
       String configurationId, String targetId, String candidateId) {
-    if (bridge(configurationId).semantics instanceof PendingWorldview)
+    var bound = bridge(configurationId);
+    if (bound.semantics instanceof PendingWorldview)
       return SemanticDistance.unknown("Awaiting compiled worldview validation");
     boolean entryRoute =
         CatalogEntryId.isEntryCode(targetId) || CatalogEntryId.isEntryCode(candidateId);
@@ -417,7 +418,8 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
       if (!entryRoute) throw failure;
       return SemanticDistance.unknown("Entry identity is malformed or not selected by this bridge");
     }
-    if (comparison.status() == PatternComparison.Status.DISJOINT)
+    if (comparison.status() == PatternComparison.Status.DISJOINT
+        && bound.mediation.thresholdTolerances().isEmpty())
       return new SemanticDistance(DistanceStatus.INCOMPATIBLE, -1, comparison.explanations());
     if (comparison.status() == PatternComparison.Status.EQUIVALENT)
       return new SemanticDistance(DistanceStatus.COMPATIBLE, 0, comparison.explanations());
@@ -428,15 +430,24 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
           "No reviewed mapping between these source entries or definitions");
     var result = mediate(configurationId, targetId, candidateId);
     var explanation = new ArrayList<>(result.explanations());
+    var fit = result.overlap() == null ? null : result.overlap().lower();
+    for (var criterion : result.thresholds()) {
+      fit = fit.min(criterion.rightForLeft().lower());
+      explanation.add(criterion.observable() + " candidate-to-target fit " + criterion.rightForLeft()
+          + " with half-width " + criterion.halfWidth() + " " + criterion.unit());
+    }
     explanation.add(
         "Mediation policy " + result.policyFingerprint() + "; overlap=" + result.overlap());
+    if (comparison.status() == PatternComparison.Status.DISJOINT && result.overlap() != null
+        && result.overlap().upper().signum() == 0)
+      return new SemanticDistance(DistanceStatus.INCOMPATIBLE, -1, explanation);
     if (result.status() != MediationResult.Status.DEFINED || !result.rightAdmittedForLeft())
       return new SemanticDistance(DistanceStatus.UNKNOWN, -1, explanation);
     if (result.leftEntailsRight() && result.rightEntailsLeft())
       return new SemanticDistance(DistanceStatus.COMPATIBLE, 0, explanation);
     int distance =
         java.math.BigDecimal.ONE
-            .subtract(result.overlap().lower())
+            .subtract(fit)
             .multiply(new java.math.BigDecimal("100"))
             .setScale(0, java.math.RoundingMode.CEILING)
             .intValueExact();
@@ -494,12 +505,12 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
           right,
           List.of(),
           List.of("Expression-only and typed-rule identities require an explicit semantic bridge"));
-    PatternRule ar = a ? ruleForCode(bridge, left).rule() : null;
-    PatternRule br = b ? ruleForCode(bridge, right).rule() : null;
+    RuleValidation ar = a ? ruleForCode(bridge, left) : null;
+    RuleValidation br = b ? ruleForCode(bridge, right) : null;
     CoverPattern ap =
-        a ? PatternParser.parse(ar.composition()) : validatePattern(configurationId, left);
+        a ? PatternParser.parse(ar.rule().composition()) : validatePattern(configurationId, left);
     CoverPattern bp =
-        b ? PatternParser.parse(br.composition()) : validatePattern(configurationId, right);
+        b ? PatternParser.parse(br.rule().composition()) : validatePattern(configurationId, right);
     return FuzzyMediation.compare(ap, bp, ar, br, bridge.semantics, bridge.mediation, exact);
   }
 

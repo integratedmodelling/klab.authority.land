@@ -1,9 +1,8 @@
-# Typed ecosystem rules, schema 2
+# LAND expanded rule reference, schema 2
 
-The [pattern elements proposal](PATTERN_ELEMENTS_PROPOSAL.md) now has an initial Java implementation.
-The original composition grammar remains unchanged. A versioned rule envelope adds participant-bound
-criteria, logical groups and configuration profiles. This document describes the implemented subset
-and its boundaries; the [evolution notes](ECOSYSTEM_PATTERN_EVOLUTION.md) retain the longer-term design.
+The LAND language reference introduces the composition syntax and works through a complete expanded
+rule for CORINE continuous urban fabric. This reference gives the field contracts, identity encoding
+and evaluation semantics used by the land-cover and ecosystem catalogs. [LAND rule language](../README.md#pattern-language)
 
 ## Examples and codelist
 
@@ -39,10 +38,10 @@ identity EcosystemClass requires authority ECOSYSTEM {
 };
 ```
 
-After installing the three seed vocabulary proposals in a test worldview and binding semantic
-access to the provider, an alias such as `ecosystems.rules:ChemosyntheticAlternativesRule` resolves
-through the normal Authority/codelist contract. Host wiring still needs to supply
-`ReasonerPatternSemantics`; adding this catalog does not install worldview ontologies automatically.
+In this source-entry binding an alias such as `ecosystems.rules:ChemosyntheticAlternativesRule`
+identifies the pinned catalog entry. A `RULES` binding additionally requires every selected rule
+to validate against the compiled worldview, including its bearer and evaluator obligations.
+The three land-cover catalogs exercise this binding. [Hosted rule example](landcover/LIVE_REASONER.md)
 
 ## Representation
 
@@ -132,15 +131,16 @@ role context, occurrent contextual binding or profile/relation evaluator remains
 Automatic least-generic-bearer inference, full branch satisfiability and evaluator discovery are not
 implemented. An individually valid predicate is not proof that every branch is jointly satisfiable.
 
-`ready()` means no reported validation/binding obligations. It does not attest data availability or
-generate an executable k.IM model. Ordinary Authority identities may represent provisional rules;
-their descriptions disclose outstanding obligations. A legacy semantic host can inspect a provisional
-`validateRule` result, but must supply `RuleSemantics` before materializing typed rule identities.
-The original expression-only catalogs continue to use the original semantic interface.
+`ready()` means the rule has satisfied its validation and binding obligations. In a direct
+authority binding, an identity description lists any outstanding obligations. A host can inspect
+these through `validateRule`. Materializing expanded rule identities requires `RuleSemantics`.
+Composition patterns use `PatternSemantics`.
 
 Catalog schema 2 adds an optional inline `rule` field to entries. `expression` remains required and
 must equal the envelope's composition. Schema 1 is unchanged and rejects the additional key. Catalog
-IDs/aliases stay separate from canonical identity codes. Legacy Java entry constructors remain valid.
+IDs/aliases stay separate from canonical identity codes. Catalog schema 3, used for the three land-cover
+legends, can take the composition directly from the entry's `rule`. The expanded rule uses schema 2
+in both catalog formats. Legacy Java entry constructors remain valid.
 
 ## Canonical identity and transport
 
@@ -186,9 +186,9 @@ matching maps both to a rejected candidate. Existing providers' UNSUPPORTED defa
 matching. Disjoint required intervals or opposite required findings on the same root patch
 can prove INCOMPATIBLE. Alternative and advisory criteria cannot supply that proof.
 
-The initial `mediation` parameters are specified in the [README](../README.md#fuzzy-mediation)
-and [MEDIATION.md](MEDIATION.md). Tolerances and thresholds are **per authority configuration**,
-separate from source definition intervals. No global Reasoner tolerance was introduced.
+The worldview can calibrate required numeric bounds on the root patch through the authority's
+`mediation.thresholdTolerances`. Calibrated distance compares allowed observations at an alpha cut.
+Exact subsumption and the evidence evaluator use the published endpoints. [Worldview calibration](../README.md#calibrating-published-thresholds) · [Mediation specification](MEDIATION.md#measured-thresholds)
 Distance is uncached, and the shared matcher bypasses
 aggregate distance caches while authorities are configured pending a policy-revision contract.
 

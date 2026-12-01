@@ -6,9 +6,9 @@ temporal consequentiality and relative duration. It is grounded in the sibling k
 [worldview language](../../klab-services/docs/ONTOLOGY_LANGUAGE.md), and the current
 [`Observable.Builder`](../../klab-services/klab.core.api/src/main/java/org/integratedmodelling/klab/api/knowledge/Observable.java)
 and [`SemanticType`](../../klab-services/klab.core.api/src/main/java/org/integratedmodelling/klab/api/knowledge/SemanticType.java)
-APIs. The initial implementation is documented in [typed rules](TYPED_RULES.md), with explicit limits
-on validation, entailment and observation evaluation. The composition parser still accepts only
-configurations, identity leaves and relative quantity marks; catalog schema 2 adds a typed rule envelope.
+APIs. The adopted language has two forms, composition patterns and schema-2 expanded rules.
+The README specifies both. This proposal records the design rationale and possible extensions.
+[LAND rule language](../README.md#pattern-language) · [Expanded rule reference](TYPED_RULES.md)
 
 The [land-cover prototype](landcover/README.md) applies these elements to three complete legends.
 It implements elapsed time under a numeric condition, bounded joint validation of alternatives,

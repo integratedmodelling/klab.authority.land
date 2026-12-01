@@ -1,53 +1,26 @@
 # Earth cover authority
 
-For land-cover mediation, start with the [72-class prototype and runnable examples](docs/landcover/README.md).
-It covers every [CORINE level-3](docs/landcover/CORINE.md), [MODIS IGBP LC_Type1](docs/landcover/IGBP.md)
-and [ESA WorldCover 2021](docs/landcover/WORLDCOVER.md) class. Each guide gives the class description,
-executable expression and interpretation choices. The opt-in `RULES` binding exposes the typed
-definitions through codelist aliases. The [live Reasoner test and recorded mediation results](docs/landcover/LIVE_REASONER.md)
-use the [proposed worldview vocabulary](src/main/resources/vocabularies/landcover.kwv).
+LAND describes land-cover and ecosystem classes with ordered patterns of worldview concepts. A map legend can refer to a class by its codelist name, such as `landcover.corine:ContinuousUrbanFabric`. Its definition supplies the evidence LAND uses when comparing it with a class from another legend.
 
-For exact catalog entries hosted without pattern reasoning, see
-[Entry-only hosting and offline replay](docs/ENTRY_ONLY_HOSTING.md). This explicit mode retains
-the Reasoner's root and authority checks and supports deterministic configured snapshots.
-
-`klab.authority.land` describes earth-cover and ecosystem classes through ordered patterns of
-worldview configurations and identities. Its purpose is to make verbal classification legends
-explicit enough to compare, mediate, and review. Users normally encounter curated codelist
-names rather than the expressions themselves.
-
-This is an initial implementation of the pattern language, semantic validation adapter, standard
-Authority provider, versioned catalog/codelist API, typed rule envelopes and conservative entailment.
-The initial [fuzzy mediation engine](#fuzzy-mediation) compares relative quantities using positive
-triangular weights, exact rational alpha cuts and an immutable policy for each authority bridge.
-It supports spatial cover and relative phase duration when their measure and support are defined.
-The [mediation specification](docs/MEDIATION.md) gives the mathematics and remaining limitations.
-Catalog annotation identities now preserve catalog ID, pinned revision, source edition and exact
-source code independently of optional patterns/rules. See [entry identities and notation](docs/ENTRY_IDENTITIES.md)
-for verification/review status, schema 4 explicit parent lists, conservative matching and migration from old pattern-valued
-codelists. The two original draft catalogs supply all 44 CORINE level-3 aliases and all 17
-MODIS MCD12Q1 IGBP aliases. These are deliberately incomplete semantic translations for testing,
-not official implementations. See [Seed catalogs and maintenance](docs/SEED_CATALOGS.md) for their
-sources, vocabulary proposal, known collisions, YAML schema and Reasoner UI working-list workflow.
-The separate [CORINE attempt](docs/CORINE_DRAFT.md) and [IGBP attempt](docs/IGBP_DRAFT.md)
-explain the choices and ambiguities for each classification and include full entry inventories.
-Four additional ECOSYSTEM-domain pilots now cover 29 GET, 18 EUNIS revised-terrestrial,
-14 EUNIS marine and 8 EUNIS legacy-inland classes. The [GET review](docs/GET_DRAFT.md),
-[EUNIS review](docs/EUNIS_DRAFT.md), [WEED comparison](docs/ECOSYSTEM_INTEROPERABILITY.md) and
-[pattern evolution proposal](docs/ECOSYSTEM_PATTERN_EVOLUTION.md) explain the partial coverage,
-distinct source editions and prototype facet/temporal semantics. Complete reference inventories
-are separate from runtime definitions. No LCCS or national-class translations are bundled yet.
-
-The opt-in catalog `ecosystem_rules_pilot` adds six invented typed-rule examples based on
-GET/EUNIS review cases. The [typed rule guide](docs/TYPED_RULES.md) documents participant bindings,
-observable intervals, alternatives/cardinality, qualifications, events/processes, relationships,
-temporal profiles, validation obligations and reference evidence evaluation. LAND now implements
-the shared Authority semantic-distance hook through normal Reasoner matching. The original
-[klab-services patch](docs/patches/README.md) documents the distance contract. The current Reasoner
-also binds LAND rules to its compiled worldview through the staged authority lifecycle.
-[Host integration and live verification](docs/landcover/LIVE_REASONER.md)
+LAND defines two standard forms of a rule. A **composition pattern** describes what occurs and how it is arranged. An **expanded rule** uses the same pattern and adds conditions on particular participants, such as a minimum fraction of impervious ground. Both forms resolve through the LAND authority. A worldview chooses how much uncertainty to accept when mediating between definitions.
 
 ## Pattern language
+
+Read the outer name as an arrangement and its arguments as the components occupying it. For example, the composition used for CORINE continuous urban fabric is
+
+```text
+landcover:ContinuousCoverage(landcover:ImperviousSurface)
+```
+
+This says that impervious surface forms a connected cover matrix. A pattern can nest another arrangement or mark relative quantities. In this illustrative forest pattern, broadleaved trees have three marks for every one on conifers.
+
+```text
+landcover:ArealCoverage(+++landcover:BroadleavedTree,+landcover:ConiferTree)
+```
+
+Marks compare siblings **within their immediate enclosing arrangement**. Their measure comes from the worldview. In a horizontal arrangement it can be area or volume. In an ordered succession it can be phase duration. Each nested arrangement starts its own comparison. An unmarked argument has unspecified quantity. A single marked child supplies no ratio, and a marked root has no enclosing measure. Write a measured percentage as a constraint in an expanded rule.
+
+Order can carry meaning even without marks. In the CORINE agroforestry composition, `landcover:OverstoreyAbove(landcover:ForestryTree,landcover:AgriculturalLand)` places the trees above the agricultural use. Either argument can itself be a configuration when the legend describes a more detailed arrangement.
 
 ```ebnf
 pattern       = configuration, EOF ;
@@ -57,50 +30,73 @@ marks         = { "+" } ;
 reference     = qualified-reference | authority-name, ":[", escaped-payload, "]" ;
 ```
 
-A qualified reference is a namespace or authority name followed by `:` and a local identifier.
-The implemented token forms are documented in `PatternParser`: namespaces start with an ASCII
-letter and allow letters, digits, underscores and dots; unbracketed local identifiers start with
-a letter, digit or underscore and also allow dots, colons and hyphens. Arbitrary external codes
-use the standard uppercase authority bracket form, e.g. `TAXA:[external code]`. Inside that payload,
-`\\` and `\]` escape backslash and closing bracket. Payload punctuation is opaque to this parser.
-Whitespace between tokens is ignored. Comments, negation, percentages, alternatives and general
-observable expressions are not part of this first grammar.
+The root and every nested functor resolve as worldview configurations. Each leaf resolves as an identity. Argument order is significant even in horizontal patterns. A namespace starts with an ASCII letter and admits letters, digits, underscores and dots. An unbracketed local ID starts with a letter, digit or underscore and can also contain dots, colons and hyphens. An uppercase authority can quote an opaque code, as in `TAXA:[external code]`. Within brackets, `\\` escapes a backslash and `\]` escapes a closing bracket. Whitespace between tokens is ignored. The parser accepts up to 65,536 characters, 64 levels, 2,048 nodes and 128 arguments per configuration.
 
-```text
-physical:HorizontalCover(+++taxonomy.species:FagusSylvatica,+taxonomy.genera:Pinus)
+## Expanded rules
 
-physical:VerticalCover(
-    physical:HorizontalCover(+++taxonomy.species:FagusSylvatica,+taxonomy.genera:Pinus),
-    ++physical:HorizontalCover(vegetation:GrassIdentity)
-)
+Use a schema-2 rule when the source definition depends on more than composition. CORINE 111 adds two requirements to the pattern above. The patch has residential fabric, and more than 80% of its ground area is impervious. The open lower endpoint records the wording of the published definition. [Copernicus nomenclature for class 111](https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-111.html)
+
+```yaml
+schemaVersion: 2
+composition: "landcover:ContinuousCoverage(landcover:ImperviousSurface)"
+participants:
+  - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+profiles: []
+criteria:
+  kind: group
+  operator: ALL
+  minimum: 0
+  children:
+    - kind: qualification
+      participant: patch
+      type: ATTRIBUTE
+      predicate: "landcover:ResidentialFabric"
+      present: true
+      support: {space: reference-patch, time: reference-year, aggregation: patch-character}
+    - kind: constraint
+      participant: patch
+      observable: "landcover:ImperviousFraction"
+      unit: "1"
+      minimum: 0.80
+      minimumInclusive: false
+      maximum: null
+      maximumInclusive: false
+      support: {space: reference-patch, time: reference-year, aggregation: area-fraction}
+provenance:
+  source: "https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-111.html"
+  sourceCode: "111"
+  note: "Sealing is measured on the ground, including beneath street trees."
 ```
 
-These are illustrative references, not declarations that the named concepts exist in any particular
-worldview. Arguments retain their order, including horizontal arguments. The functor's worldview
-meaning determines the spatial or temporal interpretation; the parser does not hardcode top/bottom,
-adjacency or temporal direction. Configurations always have at least one argument. A bare
-configuration reference is rejected during role validation; a bare identity is allowed only as an
-argument. The root must be a configuration.
+A schema-2 rule supplies all six fields shown above. A participant has a unique `id`, a unique zero-based `path` and a `bearer`. The empty path selects the patch, `[0]` selects its first argument, and `[0, 1]` selects that argument’s second child. A bearer specifies what can carry the measurement or predicate. A null bearer records an unresolved inference obligation.
 
-Each plus count describes a provisional relative quantity within the node's **immediate enclosing
-configuration**. Its measure depends on the functor: spatial cover may compare area or volume;
-temporal succession may compare the relative duration of its phases. In the first example, the
-intended central abundance comparison is approximately 3:1.
-Marks on a nested configuration describe its quantity under its parent's measure;
-the marks inside it describe a separate comparison, possibly using another measure. An unmarked node has **unspecified** quantity.
-It is never assigned weight one, and an unmarked list is never interpreted as equal proportions.
-A marked root is preserved but has no enclosing comparison context. A sole marked child does not
-establish a ratio to unmarked siblings. Numeric tolerance, normalization, and the aggregation of
-species into a genus remain mediation policy questions.
+Use an empty `profiles` list when the composition needs no extra interpretation. Each profile supplies a configuration `path`, a pinned `interpretation`, a `measure` (`AREA`, `VOLUME`, `DURATION`, `COUNT`, `BIOMASS` or `OTHER`), an `order` (`DECLARED`, `SEQUENCE` or `CYCLE`), a `support` and a boolean `exhaustive`. Each support declares `space`, `time` and `aggregation`. These fields distinguish, for example, an annual mean cover fraction from a fraction measured on a single date.
 
-Parsing is bounded at 65,536 characters, 64 nesting levels, 2,048 nodes and 128 arguments per node.
-Errors include the input offset. `CoverPattern` is an immutable ordered tree; `canonical()` removes
-token whitespace and preserves reference spelling, order and plus counts.
+| Criterion `kind` | Fields in addition to `kind` | Meaning |
+| --- | --- | --- |
+| `qualification` | `participant`, `type`, `predicate`, `present`, `support` | Presence or explicit absence of an `IDENTITY`, `ATTRIBUTE`, `REALM` or `ROLE`. |
+| `constraint` | `participant`, `observable`, `unit`, `minimum`, `minimumInclusive`, `maximum`, `maximumInclusive`, `support` | A measured interval. Supply at least one endpoint. An unbounded end is `null` with its inclusivity flag set to `false`. |
+| `durationWhere` | `condition`, `unit`, `windowLength`, `minimum`, `minimumInclusive`, `support` | Accumulated time for which a nested `constraint` holds on the same spatial support. Window and minimum use `s`, `d` or `month`. Qualifying periods can be separate. |
+| `relationship` | `source`, `target`, `type`, `relation`, `support` | A `SEMANTIC`, `SPATIAL` or `TEMPORAL` relation between two participant IDs. A semantic relation names a worldview concept. Other relations name an evaluator. |
+| `occurrent` | `participant`, `type`, `concept`, `present`, `support` | Presence or absence of an `EVENT` or `PROCESS`. |
+| `group` | `operator`, `minimum`, `children` | `ALL` requires every child and `ANY` requires one. For both, write `minimum: 0`. `AT_LEAST` takes a minimum from 1 to the number of children. |
+| `typical` | `criterion`, `note` | An advisory characteristic. It may stand alone or appear under `ALL`. |
 
-The parser is a small recursive descent implementation with its grammar next to the code. Direct parsing currently gives this small grammar bounded recursion,
-precise offsets and no dynamic compiler/classloader dependency in a hosted component. The immutable
-syntax tree and semantic APIs allow replacing the parser if the grammar grows. No parser-generator
-dependency has been added.
+Canonical codes use `rule2:` followed by normalized JSON. Composition order, measurements, supports and required criteria contribute to identity. Source provenance and explanatory note text are retained in the catalog. Direct evaluation gives `TRUE`, `FALSE` or `UNKNOWN` against evidence. Missing measurements and incomplete evidence of absence can leave membership unknown. [Field contracts and evidence evaluation](docs/TYPED_RULES.md)
+
+To publish this definition in a catalog, place the mapping under the entry’s `rule` field. The three land-cover catalogs use catalog schema 3 and rule schema 2. The catalog version describes the entry and its review metadata. The rule version describes the executable definition.
+
+### Catalog definitions
+
+The three land-cover rule catalogs contain 72 executable interpretations. Every class guide gives the source description, rule and rationale. The entries record `VERIFIED` for their source and `DRAFT` for their interpretation pending review. [Catalog configuration and worldview vocabulary](docs/landcover/README.md)
+
+| Classification | Coverage | Class guide |
+| --- | --- | --- |
+| CORINE Land Cover 2018 | 44 level-3 classes | [CORINE](docs/landcover/CORINE.md) |
+| MODIS MCD12Q1 Collection 6.1 | 17 IGBP LC_Type1 classes | [IGBP](docs/landcover/IGBP.md) |
+| ESA WorldCover 2021 v200 | 11 Map classes | [WorldCover](docs/landcover/WORLDCOVER.md) |
+
+Use the `RULES` binding to expose these rules through codelist aliases. Use `ENTRY_ONLY` to identify a pinned source entry and its explicit catalog hierarchy. The GET and EUNIS ecosystem catalogs include composition patterns and a separate catalog of six illustrative expanded rules. [Entry identities](docs/ENTRY_IDENTITIES.md) · [Entry-only hosting](docs/ENTRY_ONLY_HOSTING.md) · [Seed catalogs and maintenance](docs/SEED_CATALOGS.md) · [Ecosystem catalog assessment](docs/ECOSYSTEM_INTEROPERABILITY.md)
 
 ## Semantic validation and host integration
 
@@ -147,11 +143,10 @@ Configuration parameters currently accepted are:
 | `domain` | Required, `LULC` or `ECOSYSTEM` |
 | `catalogs` | Optional list of registered catalog IDs, empty by default |
 | `mode` | Omit for the standard source-entry binding. Choose `RULES` for validated rule-valued aliases or `ENTRY_ONLY` for offline source entries. |
-| `semanticBoundaries` | Only an empty mapping is supported in this first version |
+| `semanticBoundaries` | Accepts an empty mapping |
 
 The Reasoner retains the standard reserved `codelists` namespace mapping and removes it before
-provider configuration. Unknown provider parameters are rejected. The optional `mediation` parameter
-is documented below; it is parsed into an immutable policy rather than retaining mutable input maps.
+provider configuration. Unknown provider parameters are rejected. The optional `mediation` parameter supplies the immutable policy for this binding.
 
 `registerCatalog(PatternCatalog)` accepts immutable legend translations with a provider-local ID,
 domain, pinned version, source URI and entries containing an alias, label and pattern expression.
@@ -170,8 +165,7 @@ for their source inventory and vocabulary proposal.
 fields, duplicate keys/codes/primary aliases and malformed types. Schemas 1/2 retain expression syntax
 checks; schema 3 permits annotation-only entries and unparsed draft definitions. Loading is bounded
 at 1 MiB. Reviewed definitions undergo semantic validation at bridge configuration.
-`getCatalogs()` exposes immutable data and provenance for inspection. Remote registry loading remains
-a future extension.
+`getCatalogs()` exposes immutable data and provenance for inspection. Catalogs load from registered data and packaged resources.
 
 ```java
 authority.registerCatalog(new PatternCatalog(
@@ -182,7 +176,7 @@ authority.registerCatalog(new PatternCatalog(
 ```
 
 This example is synthetic, not a translation of an official class. Select its ID through `catalogs`
-and bind its namespace through the worldview, after adding the host wiring above:
+and bind its namespace through the worldview, with the following declaration.
 
 ```text
 identity CoverIdentity requires authority LAND {
@@ -206,8 +200,7 @@ Unknown or released configuration handles throw. Caches remain disabled.
 
 `search` retains distinct source entries, including entries sharing one draft pattern. `reconcile`
 accepts an exact alias/name/code with optional catalog/revision/sourceEdition qualifiers, or one direct
-`expression` / opaque `entry` selector. Ambiguous exact names are rejected. Codelists map concept
-aliases to catalog-entry envelopes rather than proposed definitions. See the [entry contract](docs/ENTRY_IDENTITIES.md).
+`expression` / opaque `entry` selector. Ambiguous exact names are rejected. In source-entry bindings, aliases resolve to catalog-entry envelopes. In `RULES` bindings, each alias resolves to its validated expanded rule. See the [entry contract](docs/ENTRY_IDENTITIES.md).
 Provider catalogs reject proposals by default; YAML metadata explicitly records the policy. The
 worldview may separately bind community lists under the standard codelist contract. Provider seeds
 are read-only in the existing Reasoner UI, even when proposals are allowed. Editable managed copies
@@ -218,9 +211,9 @@ Descriptions are inline Markdown; retrievable documentation resources are not ad
 ## Comparison and audit
 
 `comparePatterns(bridge, left, right)` validates both expressions and returns a `PatternComparison`.
-This is a conservative structural helper, **not the fuzzy mediation engine**:
+It reports policy-independent structural evidence.
 
-| Result | Current evidence |
+| Result | Evidence |
 | --- | --- |
 | `EQUIVALENT` | Same ordered tree, proven equivalent concepts, identical local marks |
 | `LEFT_REFINES_RIGHT` | Proven leaf specialization in an unweighted context, or added abundance constraints where all corresponding right siblings are unmarked |
@@ -237,18 +230,43 @@ can coexist. This helper does not claim quantitative incompatibility.
 
 `auditCatalog` compares optional definitions diagnostically (quadratic cost). Equivalent definitions
 are proposals worth reviewing, not equivalent source entries; strict refinement can flag potential overlap for review.
-`UNKNOWN` is not evidence of inconsistency, ambiguity or compatibility. This first audit is not an
-internal satisfiability proof for a whole classification. Cross-catalog pairs can be submitted through
-`comparePatterns`; an indexed, provenance-rich classification mediation API remains future work.
+`UNKNOWN` is not evidence of inconsistency, ambiguity or compatibility. The audit evaluates pairs of declarations. Cross-catalog pairs can be submitted through
+`comparePatterns` for compositions or `mediate` for policy-aware comparison of definitions.
 The standard Authority name-reconciliation API is separate from pattern comparison. Configured
 pattern distance delegates through the shared Authority hook and normal Reasoner matching routes.
 
 ## Fuzzy mediation
 
-Fuzzy comparison is **opt-in for each authority configuration**. Omitting `mediation` preserves the
-previous exact behavior; `mediate()` then reports `DISABLED` with no numeric overlap score. Existing
-direct-definition codes do not change. Source-entry codes never enter fuzzy mediation. These are initial mathematical defaults for testing,
-not thresholds calibrated against CORINE, GET, EUNIS or a particular ecosystem community.
+Configure `mediation` on a worldview's authority binding to compare quantitative definitions. Each binding has its own policy. Without a policy, LAND uses exact comparison and `mediate()` reports `DISABLED`. A policy can interpret the `+` marks on sibling components, calibrate named numeric thresholds, or do both.
+
+### Calibrating published thresholds
+
+Suppose a second legend defines the same continuous residential fabric as CORINE 111 but admits patches from **75%** impervious cover. The CORINE rule requires **more than 80%**. The stricter rule fits the broader class exactly. In the other direction the worldview can choose how much of the five-percentage-point difference to accept.
+
+The following `mediation` field belongs inside a `RULES` authority declaration. Both definitions measure `landcover:ImperviousFraction` in unit `"1"` on the same patch, time window and area aggregation. The 75% definition and the settings here illustrate calibration.
+
+```kwv
+mediation: {
+    version: "fuzzy-ratios-1",
+    admission: "ALPHA_CUT",
+    admissionAlpha: 0.5,
+    thresholdTolerances: {
+        "landcover:ImperviousFraction": { unit: "1", halfWidth: 0.10 }
+    }
+}
+```
+
+The nominal interval has full membership. Its linear shoulder has half-width `w` in the declared unit. At alpha `a`, the target accepts endpoints up to `w × (1 − a)` outside the nominal interval. Here the half-width is **ten percentage points**. At alpha 0.5 the allowance is five points. At alpha 0.75 it is 2.5 points.
+
+| Policy for the 80% target | Candidate requiring at least 75% |
+| --- | --- |
+| Exact comparison or `PROVEN_ONLY` | No directional admission. A patch at 75% satisfies only the candidate. |
+| `ALPHA_CUT`, alpha 0.5 | Admitted. The entire candidate interval fits the target cut, including its 75% edge. |
+| `ALPHA_CUT`, alpha 0.75 | Unadmitted. The target cut starts at 77.5%. |
+
+The two intervals share values above 80%, so their symmetric overlap is 1. Their candidate-to-target threshold fit is 0.5. LAND reports both values, and uses the directional fit to rank a tolerance-based match. The published endpoint and its inclusivity still decide observation membership, exact subsumption and canonical rule identity.
+
+Tolerance applies to a required `constraint` on the bound root patch, either alone or within `ALL`. The two rules must validate and must each have one such constraint for the same observable, unit and support. Other required conditions, such as residential use, still have to match in the requested direction. Bounds under alternatives, cardinality, advisory clauses and `durationWhere` retain their exact semantics. Each additional observable needs its own explicit width. Omitting `thresholdTolerances` gives every absolute threshold its published precision. [Alpha cuts, endpoint treatment and scoring](docs/MEDIATION.md#measured-thresholds)
 
 ### Configure a bridge
 
@@ -303,7 +321,8 @@ automatically. Both are exercised by the numerical tests.
 | `overlapThreshold` | `0.5` | Decimal in (0,1], inclusive. Tests the quantitative possibility exactly, including threshold boundaries. |
 | `admission` | `PROVEN_ONLY` | `PROVEN_ONLY` requires candidate containment at every alpha. `ALPHA_CUT` opts into directional operational admission at one alpha. |
 | `admissionAlpha` | `0.5` | Decimal in (0,1], used only by `ALPHA_CUT`. It is separate from the overlap threshold. |
-| `configurations` | Empty mapping | Up to 64 quantity-functor bindings. An empty mapping permits no quantified scope. Keys resolve as worldview configurations. |
+| `configurations` | Empty mapping | Up to 64 worldview configurations for interpreting relative marks. |
+| `thresholdTolerances` | Empty mapping | Up to 64 numeric observables, each with a literal criterion `unit` and positive decimal `halfWidth` in that unit. An omitted observable uses exact bounds. |
 | Binding `interpretation` | Required | Pinned identifier for the quantity interpretation. Typed-rule profiles must match it exactly. |
 | Binding `measure` | Required | `AREA`, `VOLUME`, `DURATION`, `COUNT`, `BIOMASS` or `OTHER`. OTHER must be explained by the pinned interpretation. |
 | Binding `support` | Required | Nonblank `space`, `time`, `aggregation` identifiers. These identify comparison support, not observed coordinates or inferred units. |
@@ -337,13 +356,13 @@ result.leftEntailsRight();        // proof under the full configured fuzzy model
 result.rightEntailsLeft();
 result.rightAdmittedForLeft();    // candidate=right, target=left; includes the configured admission policy
 result.scopes();                  // configuration paths, context, marked positions and local results
+result.thresholds();              // measured interval overlap and candidate fit in each direction
 result.policyFingerprint();       // immutable policy provenance
 
 Authority.SemanticDistance distance = authority.semanticDistance(configurationId, left, right);
 ```
 
-The first expression is the **invented** 3:1 dominance fixture for CORINE 243, not an official class
-ratio; the 4:1 expression is another testing variant. With the policy above, their quantitative
+The first expression uses an illustrative 3:1 dominance ratio for CORINE 243. The second uses 4:1. With the policy above, their quantitative
 possibility is approximately **0.7128129211**, above 0.5. Neither entails the other, so normal
 Reasoner matching still returns `UNKNOWN/-1`. Overlap can motivate community review without
 authorizing a replacement classification. A low score is not an ecological disjointness proof.
@@ -364,7 +383,7 @@ containment: both candidate and target cuts change, so calibrate these two contr
 
 The hook preserves existing exact equivalence/refinement (distance 0/1). Otherwise, full-model fuzzy
 equivalence returns 0, and an admitted candidate receives
-`max(1, ceil(100*(1-overlap.lower)))`, bounded at 100. Using the lower bound makes rounding conservative.
+`max(1, ceil(100*(1-fit)))`, bounded at 100. Here `fit` is the minimum of the lower overlap bound and the lower directional fits for all calibrated thresholds. For marks alone it equals the lower overlap bound.
 Unsupported comparisons return `UNKNOWN/-1`. A proven contradiction between required patch criteria
 returns `INCOMPATIBLE/-1`. Explanations identify the proof or the policy and numeric enclosure. No new shared distance API or
 LAND-specific HTTP route is required.
@@ -407,58 +426,22 @@ bisection returns an enclosure, while threshold feasibility is tested directly w
 arithmetic. Full fuzzy containment is proved over **all** alpha values using exact quadratic maxima,
 not inferred from a finite sampling grid. No external fuzzy-controller library is required.
 
-The initial solver needs a proven structural/semantic direction after removing marks, identical
+The solver needs a proven structural/semantic direction after removing marks, identical
 marked-position sets when both sides specify ratios, and equivalent quantified participants. It
 rejects repeated equivalent quantities and known species/genus coupling. Unknown taxonomic overlap
 is not proof of independence: the explicit context assertion must be reviewed. A changed inner
 definition of an already quantified component requires aggregation semantics and yields UNKNOWN.
 One side may be wholly unquantified. Root marks remain unscoped and cannot receive a fuzzy score.
 
-Typed rules retain their criteria, participant/bearer declarations and profiles during comparison.
-Absolute intervals remain crisp; different units, supports or unresolved logical directions are not
-smoothed away. The overlap score concerns the relative-quantity subsystem, conditional on those
-structural checks and the declared independence assumptions. It is not a full joint satisfiability
-proof involving other observables, hidden correlations or data support. Missing/unsupported evidence
-has a null score, never zero. A 65,536-pair work budget returns UNKNOWN rather than a partial score.
-General variable matching, differing partial mark sets, aggregation across taxa, automatic unit/support
-mediation and coupled observable/ratio constraints remain future extensions.
-
-## Future model generation
-
-A later extension will inspect identity inherency, find the least generic valid bearer (or report
-ambiguity), infer dependencies from the active worldview, and generate k.IM namespaces containing
-models that discover the classes. Their classifiers will invoke services exported by an authority
-`@Library`. Neither namespace generation nor these service functions are implemented now. Future
-work must define spatial/temporal arrangement observations, abundance measurements, missing-data
-behavior and reproducible mediation policies before emitting runnable classifiers.
+Typed rules retain their participant bindings, profiles and required findings during comparison. The overlap score concerns the aligned numeric measurements and marked scopes. An unsupported semantic direction or missing comparison context gives `UNKNOWN` with a null score. LAND evaluates each documented quantity on its declared support. Unit conversion, cross-support aggregation and solving coupled absolute and relative measurements require an explicit model.
 
 ## Classification sources and design references
 
-The design adopts the descriptive legend principle, rather than asserting an implementation of
-LCCS or ISO LCML. FAO's [LCCS manual](https://www.fao.org/4/y7220e/y7220e05.htm) describes classes
-through combinations of independent classifiers; the [legend module](https://www.fao.org/4/x0596e/X0596e01i.htm)
-stores selected classes and mixed mapping units. This authority makes the vocabulary worldview-bound
-and allows arbitrary validated identities. FAO's [LCHS documentation](https://docs-lcs.fao.org/)
-provides context for the newer LCML-based tooling.
+The component uses the worldview's arrangements and identities to implement the descriptive-legend approach. The source editions and interpretation choices are recorded in the catalog guides. FAO's Land Cover Classification System supplies background on describing classes through combinations of classifiers. [FAO LCCS manual](https://www.fao.org/4/y7220e/y7220e05.htm) · [Classification sources and maintenance](docs/SEED_CATALOGS.md)
 
-Planned curated translations need pinned releases, source definitions, explicit unsupported criteria,
-and community review. Initial source families are [CORINE nomenclature](https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index.html),
-FAO LCCS, [IGBP/MODIS](https://lpdaac.usgs.gov/documents/196/wms_UserGuide_v1.3.pdf), national land-cover
-systems such as  US [NLCD](https://www.usgs.gov/ngp-standards-and-specifications/national-map-land-cover-content), [EUNIS](https://www.eea.europa.eu/en/datahub/datahubitem-view/123d0c9a-a6fa-4f2d-b887-5d8e5468faed),
-and [IUCN GET](https://global-ecosystems.org/).
-Thresholds such as absolute cover percentage, land use, climate and diagnostic ecological processes
-must not be silently approximated by plus marks when translating legends.
-
-The implementation follows the sibling klab-services references
-[Authority contract](../klab-services/docs/AUTHORITIES.md) and
-[codelist contract](../klab-services/docs/AUTHORITY_CODELISTS.md), and inspected TAXA, PubChem and UN
-providers. The existing klab-services `PatternAuthority` is an unimplemented design stub; this
-component does not install OWL pattern axioms or assume an OWL encoding solves numeric mediation.
+The host supplies authority resolution, named codelists and worldview lifecycle management. LAND supplies the parser, rule validation, mediation and reference evidence evaluator. Observation discovery and automatic k.IM model generation are outside the current provider API. [Authority contract](../klab-services/docs/AUTHORITIES.md) · [Codelist contract](../klab-services/docs/AUTHORITY_CODELISTS.md)
 
 ## Build and verification
-
-The [pattern elements proposal](docs/PATTERN_ELEMENTS_PROPOSAL.md) motivates the implemented
-[typed rule layer](docs/TYPED_RULES.md), grounded in the k.LAB observable contract.
 
 Use JDK 21 and matching current k.LAB snapshots:
 
@@ -467,7 +450,7 @@ mvn test
 mvn package
 ```
 
-The PF4J entry point is `KlabLandComponent`. Host dependencies are provided; packaging targets
+The PF4J entry point is `KlabLandComponent`. Host dependencies are provided. Packaging targets
 Reasoner and Resources and produces a component KAR under `target/`. Nothing is deployed by these
 commands. For development against a built sibling API without replacing shared Maven snapshots:
 
@@ -480,22 +463,12 @@ resolved API. Refresh matching snapshots or use the development override. The pa
 modules must still be API-compatible. The development profile uses a local system dependency and
 is not a release configuration.
 
-The initial fixture suite covers parsing, bounds, opaque external IDs, semantic roles, missing
-references, bridge isolation/release, abundance scope, unspecified abundance, conservative semantic
-refinement, catalog domain isolation, codelist resolution, alias ambiguity, search round-trips,
-duplicate auditing and resolver-output injection. These are local tests with synthetic concepts,
-not a deployed multi-service/worldview integration test.
-
-The catalog fixtures additionally check the exact 44/17 source-code sets, every alias against the
-supplied draft vocabulary, source/limitation metadata, code search, catalog-scoped reconciliation,
-known lossy collisions, opt-in selection and strict YAML errors. These checks do not validate the
-proposed `.kwv` vocabulary through an actual loaded worldview or establish faithful classification
-definitions.
+The tests cover parser bounds, validation against the proposed vocabulary, source-code identities, all 72 rule-valued aliases, threshold endpoints, policy isolation and directional mediation. The separate live runner loads the packaged component into a Reasoner and exercises resolution and distance over HTTP. [Live verification and replay instructions](docs/landcover/LIVE_REASONER.md)
 
 The ecosystem fixtures check complete source inventories (110 GET, 270 revised-terrestrial EUNIS,
 249 marine EUNIS and 21 legacy inland-water level-3 records), all 69 selected ecosystem aliases,
 separate editions, declared source levels, the 16 review-case references and temporal order/marks.
-They deliberately do not claim a quantitative duration evaluator or official GET-EUNIS crosswalk.
+The class assessments record the scope and review status of the ecosystem examples.
 The exploratory team workbook was read-only; its digest and selected review leads are documented
 in the [WEED assessment](docs/ECOSYSTEM_INTEROPERABILITY.md).
 

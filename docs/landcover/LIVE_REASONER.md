@@ -1,7 +1,7 @@
 # Land-cover mediation in a live Reasoner
 
 The test loads one LAND binding for CORINE 2018, MODIS MCD12Q1 Collection 6.1 IGBP and ESA WorldCover
-2021 v200. All three share the same reference patch, year and `PROVEN_ONLY` policy. Each scheme
+2021 v200. All three share the same reference patch, reference year and binding policy. Each scheme
 has its own codelist namespace under that binding. The class guides document the interpretations
 that produced these results. [CORINE](CORINE.md) · [IGBP](IGBP.md) · [WorldCover](WORLDCOVER.md)
 
@@ -29,6 +29,32 @@ authority identities. All 72 returned HTTP self-distance zero. The second candid
 with `Unresolved or unsatisfiable concept: landcover:ContinuousCoverage`. The five cross-scheme
 results above came from the surviving actor. The packaged component's SHA-256 was
 `5449cc782a0381f9f0c0aed40e24b9e3c81d65d928c7c21e2edaf7f7b0da1d67`.
+
+On 1 December 2026 the serving actor verified the lexical roots of all 106 landcover predicates,
+the 71 enclosing-parent relationships and the seven additional parents declared with `is`.
+All 72 aliases again returned self-distance zero, and the five cross-classification comparisons
+gave the results in the table. The runner records the hierarchy checks in `results.json` under
+`landcoverHierarchy`.
+
+### Worldview calibration of impervious cover
+
+The original five catalog comparisons gave the same decisions with both the default
+`PROVEN_ONLY` policy and the calibrated test binding. The latter sets `admission: "ALPHA_CUT"`,
+`admissionAlpha: 0.5` and a half-width of 0.10 for `landcover:ImperviousFraction` in unit `"1"`.
+The runner also submits two synthetic residential-fabric rules to the live resolution and distance
+routes. Both use the composition, residential qualification and measurement support of CORINE 111.
+Only the lower endpoint changes.
+
+| Target | Candidate minimum (inclusive) | LAND decision and distance | HTTP distance |
+| --- | ---: | --- | ---: |
+| CORINE 111, more than 80% | 75% | `COMPATIBLE`, 50 | 2500 |
+| CORINE 111, more than 80% | 74.99% | `UNKNOWN`, −1 | −50 |
+
+Both candidates share some measurements with CORINE 111, giving symmetric overlap 1. The 75%
+candidate fits down to its own lower bound at alpha 0.5. The 74.99% candidate includes values
+outside that cut. The JSON report records the two decisions under `thresholdCalibration`.
+The original catalog identities and their five cross-classification comparisons are also tested.
+Equivalent policy settings and the exact observation rule are in the [language reference](../../README.md#calibrating-published-thresholds).
 
 ## Test worldview and service boundary
 

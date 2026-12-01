@@ -1,6 +1,7 @@
 package org.integratedmodelling.klab.authority.land;
 
 import java.util.*;
+import java.util.function.Predicate;
 import static org.integratedmodelling.klab.authority.land.ExactFraction.*;
 
 /**
@@ -46,12 +47,14 @@ final class FuzzyMediation {
   static MediationResult compare(
       CoverPattern left,
       CoverPattern right,
-      PatternRule leftRule,
-      PatternRule rightRule,
+      RuleValidation leftProof,
+      RuleValidation rightProof,
       PatternSemantics semantics,
       MediationPolicy policy,
       PatternComparison exact) {
     var scopes = new ArrayList<MediationResult.Scope>();
+    var leftRule = leftProof == null ? null : leftProof.rule();
+    var rightRule = rightProof == null ? null : rightProof.rule();
     String leftCode = leftRule == null ? left.canonical() : PatternRuleYaml.canonical(leftRule);
     String rightCode = rightRule == null ? right.canonical() : PatternRuleYaml.canonical(rightRule);
     if (!policy.enabled())
@@ -64,18 +67,29 @@ final class FuzzyMediation {
           rightCode,
           scopes,
           "Fuzzy mediation is disabled for this bridge");
-    if (exact.status() == PatternComparison.Status.DISJOINT)
-      return new MediationResult(MediationResult.Status.DEFINED,
-          new MediationResult.Bounds(java.math.BigDecimal.ZERO, java.math.BigDecimal.ZERO),
-          MediationResult.OverlapDecision.LOW, false, false, false, false, exact, policy,
-          policy.fingerprint(), semantics.worldview(), leftCode, rightCode, scopes, exact.explanations());
+    if (exact.status() == PatternComparison.Status.DISJOINT && policy.thresholdTolerances().isEmpty())
+      return disjoint(exact, policy, semantics, leftCode, rightCode, exact.explanations());
+    var a = leftRule == null ? null : withoutMarks(leftRule);
+    var b = rightRule == null ? null : withoutMarks(rightRule);
+    var thresholds = new ThresholdComparison(a, b, leftProof, rightProof, policy);
+    if (exact.status() == PatternComparison.Status.DISJOINT && thresholds.pairs().isEmpty())
+      return disjoint(exact, policy, semantics, leftCode, rightCode, exact.explanations());
     try {
       if (left.marks() != 0 || right.marks() != 0)
         throw new UnsupportedOperationException("Root marks have no enclosing quantity context");
       PatternComparison structural =
           leftRule == null
               ? PatternComparison.compare(withoutMarks(left), withoutMarks(right), semantics)
-              : RuleComparison.compare(withoutMarks(leftRule), withoutMarks(rightRule), semantics);
+              : RuleComparison.compareCanonical(a, b, semantics, thresholds::aligned);
+      if (!thresholds.pairs().isEmpty()) {
+        if (structural.status() == PatternComparison.Status.DISJOINT)
+          return disjoint(exact, policy, semantics, leftCode, rightCode, structural.explanations());
+        for (var pair : thresholds.pairs())
+          if (!pair.overlaps(ZERO))
+            return disjoint(exact, policy, semantics, leftCode, rightCode, List.of(
+                "Required " + pair.left().observable() + " intervals are disjoint even at the full configured half-width "
+                    + pair.halfWidth() + " " + pair.left().unit()));
+      }
       if (structural.status() == PatternComparison.Status.UNKNOWN
           || structural.status() == PatternComparison.Status.DISJOINT)
         throw new UnsupportedOperationException(
@@ -89,7 +103,7 @@ final class FuzzyMediation {
       boolean sufficient = true;
       ExactFraction threshold = of(policy.overlapThreshold()), alpha = of(policy.admissionAlpha());
       for (var q : quantities) {
-        var bounds = possibility(q, policy.steps());
+        var bounds = possibility(cut -> feasible(q, cut), policy.steps());
         if (of(bounds.lower()).compareTo(lower) < 0) lower = of(bounds.lower());
         if (of(bounds.upper()).compareTo(upper) < 0) upper = of(bounds.upper());
         boolean ab = contained(q.left(), q.right(), null, work),
@@ -102,6 +116,22 @@ final class FuzzyMediation {
         }
         sufficient &= feasible(q, threshold);
         scopes.add(new MediationResult.Scope(q.path(), q.context(), q.positions(), bounds, ab, ba));
+      }
+      var measured = new ArrayList<MediationResult.Threshold>();
+      for (var pair : thresholds.pairs()) {
+        Predicate<ExactFraction> leftFits = cut -> pair.coreFits(pair.left(), pair.right(), cut);
+        Predicate<ExactFraction> rightFits = cut -> pair.coreFits(pair.right(), pair.left(), cut);
+        var bounds = possibility(pair::overlaps, policy.steps());
+        if (of(bounds.lower()).compareTo(lower) < 0) lower = of(bounds.lower());
+        if (of(bounds.upper()).compareTo(upper) < 0) upper = of(bounds.upper());
+        lr &= leftFits.test(ONE);
+        rl &= rightFits.test(ONE);
+        alphaLR &= leftFits.test(alpha);
+        alphaRL &= rightFits.test(alpha);
+        sufficient &= pair.overlaps(threshold);
+        var criterion = pair.left();
+        measured.add(new MediationResult.Threshold(criterion.observable(), criterion.unit(), criterion.support(),
+            pair.halfWidth(), bounds, possibility(leftFits, policy.steps()), possibility(rightFits, policy.steps())));
       }
       boolean admittedLR =
           sufficient
@@ -127,14 +157,15 @@ final class FuzzyMediation {
           rightCode,
           scopes,
           List.of(
-              "Joint projective alpha-cut feasibility; nested independent scopes aggregate by minimum",
+              measured.isEmpty()
+                  ? "Joint projective alpha-cut feasibility; nested independent scopes aggregate by minimum"
+                  : "Interval overlap uses both calibrated cuts. Directional threshold fit tests the entire published candidate interval. Independent scopes aggregate by minimum.",
               "Threshold decisions are exact; reported possibility enclosure width is at most 2^-"
                   + policy.steps(),
               policy.admission() == MediationPolicy.Admission.PROVEN_ONLY
                   ? "Admission requires containment at every alpha in [0,1]"
-                  : "Operational admission requires candidate alpha-cut containment at alpha="
-                      + policy.admissionAlpha()
-                      + "; this is not full fuzzy entailment"));
+                  : "Operational admission at alpha=" + policy.admissionAlpha()
+                      + " requires containment for every aligned quantity"), measured);
     } catch (UnsupportedOperationException e) {
       return unavailable(
           MediationResult.Status.UNKNOWN,
@@ -146,6 +177,14 @@ final class FuzzyMediation {
           scopes,
           e.getMessage());
     }
+  }
+
+  private static MediationResult disjoint(PatternComparison exact, MediationPolicy policy,
+      PatternSemantics semantics, String left, String right, List<String> explanations) {
+    return new MediationResult(MediationResult.Status.DEFINED,
+        new MediationResult.Bounds(java.math.BigDecimal.ZERO, java.math.BigDecimal.ZERO),
+        MediationResult.OverlapDecision.LOW, false, false, false, false, exact, policy,
+        policy.fingerprint(), semantics.worldview(), left, right, List.of(), explanations);
   }
 
   private static MediationResult unavailable(
@@ -191,13 +230,13 @@ final class FuzzyMediation {
   }
 
   private static PatternRule withoutMarks(PatternRule r) {
-    return new PatternRule(
+    return PatternRuleYaml.decode(PatternRuleYaml.canonical(new PatternRule(
         2,
         withoutMarks(PatternParser.parse(r.composition())).canonical(),
         r.participants(),
         r.profiles(),
         r.criteria(),
-        r.provenance());
+        r.provenance())));
   }
 
   private static CoverPattern withoutRootMarks(CoverPattern p) {
@@ -358,16 +397,16 @@ final class FuzzyMediation {
     return true;
   }
 
-  private static MediationResult.Bounds possibility(Quantities q, int steps) {
-    if (!feasible(q, ZERO))
+  private static MediationResult.Bounds possibility(Predicate<ExactFraction> feasible, int steps) {
+    if (!feasible.test(ZERO))
       return new MediationResult.Bounds(java.math.BigDecimal.ZERO, java.math.BigDecimal.ZERO);
-    if (feasible(q, ONE))
+    if (feasible.test(ONE))
       return new MediationResult.Bounds(java.math.BigDecimal.ONE, java.math.BigDecimal.ONE);
     var low = ZERO;
     var high = ONE;
     for (int i = 0; i < steps; i++) {
       var mid = low.add(high).divide(TWO);
-      if (feasible(q, mid)) low = mid;
+      if (feasible.test(mid)) low = mid;
       else high = mid;
     }
     return new MediationResult.Bounds(low.decimal(), high.decimal());

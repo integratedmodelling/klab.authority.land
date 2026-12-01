@@ -1,5 +1,6 @@
 package org.integratedmodelling.klab.authority.land;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -15,7 +16,8 @@ public record MediationPolicy(
     BigDecimal overlapThreshold,
     Admission admission,
     BigDecimal admissionAlpha,
-    Map<String, QuantityContext> configurations) {
+    Map<String, QuantityContext> configurations,
+    @JsonInclude(JsonInclude.Include.NON_EMPTY) Map<String, ThresholdTolerance> thresholdTolerances) {
   public static final String VERSION = "fuzzy-ratios-1";
 
   public enum SpreadMode {
@@ -26,6 +28,21 @@ public record MediationPolicy(
   public enum Admission {
     PROVEN_ONLY,
     ALPHA_CUT
+  }
+
+  /** Absolute half-width at alpha zero, expressed in the criterion's own unit. */
+  public record ThresholdTolerance(String unit, BigDecimal halfWidth) {
+    public ThresholdTolerance {
+      PatternRule.text(unit);
+      halfWidth = number(halfWidth);
+      if (halfWidth.signum() <= 0) throw new IllegalArgumentException("halfWidth must be positive");
+    }
+  }
+
+  public MediationPolicy(String version, SpreadMode spreadMode, BigDecimal spread, int steps,
+      BigDecimal overlapThreshold, Admission admission, BigDecimal admissionAlpha,
+      Map<String, QuantityContext> configurations) {
+    this(version, spreadMode, spread, steps, overlapThreshold, admission, admissionAlpha, configurations, Map.of());
   }
 
   public record QuantityContext(
@@ -64,6 +81,11 @@ public record MediationPolicy(
       throw new IllegalArgumentException("At most 64 quantity configurations");
     configurations.keySet().forEach(PatternRule::reference);
     configurations = Collections.unmodifiableMap(new TreeMap<>(configurations));
+    if (thresholdTolerances == null) thresholdTolerances = Map.of();
+    if (thresholdTolerances.size() > 64)
+      throw new IllegalArgumentException("At most 64 observable threshold tolerances");
+    thresholdTolerances.forEach((key, value) -> { PatternRule.text(key); Objects.requireNonNull(value); });
+    thresholdTolerances = Collections.unmodifiableMap(new TreeMap<>(thresholdTolerances));
   }
 
   public boolean enabled() {
@@ -96,7 +118,7 @@ public record MediationPolicy(
                 "overlapThreshold",
                 "admission",
                 "admissionAlpha",
-                "configurations"));
+                "configurations", "thresholdTolerances"));
     if (!VERSION.equals(string(map.get("version"))))
       throw new IllegalArgumentException("Expected mediation.version: " + VERSION);
     var contexts = new TreeMap<String, QuantityContext>();
@@ -142,7 +164,23 @@ public record MediationPolicy(
         number(map.getOrDefault("overlapThreshold", "0.5")),
         Admission.valueOf(string(map.getOrDefault("admission", "PROVEN_ONLY"))),
         number(map.getOrDefault("admissionAlpha", "0.5")),
-        contexts);
+        contexts, tolerances(map.getOrDefault("thresholdTolerances", Map.of()), semantics));
+  }
+
+  private static Map<String, ThresholdTolerance> tolerances(Object value, PatternSemantics semantics) {
+    if (!(value instanceof Map<?, ?> entries) || entries.size() > 64)
+      throw new IllegalArgumentException("thresholdTolerances must map at most 64 numeric observables");
+    var result = new TreeMap<String, ThresholdTolerance>();
+    for (var entry : entries.entrySet()) {
+      if (!(semantics instanceof RuleSemantics typed))
+        throw new IllegalArgumentException("Threshold tolerances require typed worldview validation");
+      String observable = typed.validateObservable(string(entry.getKey()));
+      var fields = mapping(entry.getValue(), Set.of("unit", "halfWidth"));
+      var tolerance = new ThresholdTolerance(string(fields.get("unit")), number(fields.get("halfWidth")));
+      if (result.putIfAbsent(observable, tolerance) != null)
+        throw new IllegalArgumentException("Duplicate tolerance for " + observable);
+    }
+    return result;
   }
 
   public String fingerprint() {
