@@ -1,0 +1,441 @@
+{
+  "title": "Land-cover interpretation",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 2
+    },
+    "composition": {
+      "type": "string"
+    },
+    "participants": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/participant"
+      }
+    },
+    "profiles": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/profile"
+      }
+    },
+    "criteria": {
+      "$ref": "#/$defs/criterion"
+    },
+    "provenance": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string"
+        },
+        "sourceCode": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "sourceCode",
+        "note"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "composition",
+    "participants",
+    "profiles",
+    "criteria",
+    "provenance"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "support": {
+      "type": "object",
+      "properties": {
+        "space": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string"
+        },
+        "aggregation": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "space",
+        "time",
+        "aggregation"
+      ],
+      "additionalProperties": false
+    },
+    "participant": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "bearer": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "path",
+        "bearer"
+      ],
+      "additionalProperties": false
+    },
+    "profile": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "interpretation": {
+          "type": "string"
+        },
+        "measure": {
+          "type": "string",
+          "enum": [
+            "AREA",
+            "VOLUME",
+            "DURATION",
+            "COUNT",
+            "BIOMASS",
+            "OTHER"
+          ]
+        },
+        "order": {
+          "type": "string",
+          "enum": [
+            "DECLARED",
+            "SEQUENCE",
+            "CYCLE"
+          ]
+        },
+        "support": {
+          "$ref": "#/$defs/support"
+        },
+        "exhaustive": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "interpretation",
+        "measure",
+        "order",
+        "support",
+        "exhaustive"
+      ],
+      "additionalProperties": false
+    },
+    "criterion": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/qualification"
+        },
+        {
+          "$ref": "#/$defs/constraint"
+        },
+        {
+          "$ref": "#/$defs/durationWhere"
+        },
+        {
+          "$ref": "#/$defs/relationship"
+        },
+        {
+          "$ref": "#/$defs/occurrent"
+        },
+        {
+          "$ref": "#/$defs/group"
+        },
+        {
+          "$ref": "#/$defs/typical"
+        }
+      ]
+    },
+    "qualification": {
+      "title": "Qualification",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "qualification"
+        },
+        "participant": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "IDENTITY",
+            "ATTRIBUTE",
+            "REALM",
+            "ROLE"
+          ]
+        },
+        "predicate": {
+          "type": "string"
+        },
+        "present": {
+          "type": "boolean"
+        },
+        "support": {
+          "$ref": "#/$defs/support"
+        }
+      },
+      "required": [
+        "kind",
+        "participant",
+        "type",
+        "predicate",
+        "present",
+        "support"
+      ],
+      "additionalProperties": false
+    },
+    "constraint": {
+      "title": "Measurement constraint",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "constraint"
+        },
+        "participant": {
+          "type": "string"
+        },
+        "observable": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "minimum": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "minimumInclusive": {
+          "type": "boolean"
+        },
+        "maximum": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "maximumInclusive": {
+          "type": "boolean"
+        },
+        "support": {
+          "$ref": "#/$defs/support"
+        }
+      },
+      "required": [
+        "kind",
+        "participant",
+        "observable",
+        "unit",
+        "minimum",
+        "minimumInclusive",
+        "maximum",
+        "maximumInclusive",
+        "support"
+      ],
+      "additionalProperties": false
+    },
+    "durationWhere": {
+      "title": "Duration above a threshold",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "durationWhere"
+        },
+        "condition": {
+          "$ref": "#/$defs/constraint"
+        },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "d",
+            "s",
+            "month"
+          ]
+        },
+        "windowLength": {
+          "type": "number"
+        },
+        "minimum": {
+          "type": "number"
+        },
+        "minimumInclusive": {
+          "type": "boolean"
+        },
+        "support": {
+          "$ref": "#/$defs/support"
+        }
+      },
+      "required": [
+        "kind",
+        "condition",
+        "unit",
+        "windowLength",
+        "minimum",
+        "minimumInclusive",
+        "support"
+      ],
+      "additionalProperties": false
+    },
+    "relationship": {
+      "title": "Relationship",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "relationship"
+        },
+        "source": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "SEMANTIC",
+            "SPATIAL",
+            "TEMPORAL"
+          ]
+        },
+        "relation": {
+          "type": "string"
+        },
+        "support": {
+          "$ref": "#/$defs/support"
+        }
+      },
+      "required": [
+        "kind",
+        "source",
+        "target",
+        "type",
+        "relation",
+        "support"
+      ],
+      "additionalProperties": false
+    },
+    "occurrent": {
+      "title": "Event or process",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "occurrent"
+        },
+        "participant": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "EVENT",
+            "PROCESS"
+          ]
+        },
+        "concept": {
+          "type": "string"
+        },
+        "present": {
+          "type": "boolean"
+        },
+        "support": {
+          "$ref": "#/$defs/support"
+        }
+      },
+      "required": [
+        "kind",
+        "participant",
+        "type",
+        "concept",
+        "present",
+        "support"
+      ],
+      "additionalProperties": false
+    },
+    "group": {
+      "title": "Criteria group",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "group"
+        },
+        "operator": {
+          "type": "string",
+          "enum": [
+            "ALL",
+            "ANY",
+            "AT_LEAST"
+          ]
+        },
+        "minimum": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/criterion"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "operator",
+        "minimum",
+        "children"
+      ],
+      "additionalProperties": false
+    },
+    "typical": {
+      "title": "Typical characteristic",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "typical"
+        },
+        "criterion": {
+          "$ref": "#/$defs/criterion"
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "criterion",
+        "note"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

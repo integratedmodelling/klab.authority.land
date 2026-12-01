@@ -65,7 +65,16 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
       PatternSemantics semantics,
       List<PatternCatalog> catalogs,
       Map<String, BoundEntry> entries,
-      MediationPolicy mediation, Map<String, RuleValidation> proofs) {}
+      MediationPolicy mediation, Map<String, RuleValidation> proofs, Map<String,List<BoundEntry>> origins) {
+    Bridge(ConfigurationRequest request, PatternSemantics semantics, List<PatternCatalog> catalogs,
+        Map<String,BoundEntry> entries, MediationPolicy mediation, Map<String,RuleValidation> proofs) {
+      this(request, semantics, catalogs, entries, mediation, proofs, entries.values().stream()
+          .filter(bound -> !CatalogEntryId.isEntryCode(bound.aliasValue()))
+          .sorted(Comparator.comparing((BoundEntry bound) -> bound.catalog().id())
+              .thenComparing(bound -> bound.entry().sourceCode(), Comparator.nullsLast(Comparator.naturalOrder())))
+          .collect(java.util.stream.Collectors.groupingBy(BoundEntry::aliasValue)));
+    }
+  }
 
   /**
    * Load syntax-checked seed data; worldview validation still occurs separately for each bridge.
@@ -161,7 +170,7 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
     if (!URN.equals(request.parameters().get("urn")))
       throw new IllegalArgumentException("Wrong LAND provider URN");
     for (var key : request.parameters().keySet())
-      if (!Set.of("urn", "domain", "catalogs", "semanticBoundaries", "mediation", "mode")
+      if (!Set.of("urn", "domain", "catalogs", "semanticBoundaries", "mediation", "mode", "repositoryEntryDefinitions")
           .contains(key)) throw new IllegalArgumentException("Unknown LAND parameter: " + key);
     request.requireSupportedBoundaries(Set.of());
     Object mode = request.parameters().get("mode");
@@ -192,6 +201,7 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
     Object selection = request.parameters().getOrDefault("catalogs", List.of());
     if (!(selection instanceof List<?> ids))
       throw new IllegalArgumentException("catalogs must be a list of registered catalog IDs");
+    CatalogRuleEditor.requireSelected(request, ids);
     var selected = new ArrayList<PatternCatalog>();
     var entries = new LinkedHashMap<String, BoundEntry>();
     var proofs = new HashMap<String, RuleValidation>();
@@ -200,6 +210,7 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
       var catalog = id instanceof String ? available.get(id) : null;
       if (catalog == null || catalog.domain() != domain || !unique.add(catalog.id()))
         throw new IllegalArgumentException("Unknown, duplicate or wrong-domain catalog: " + id);
+      catalog = CatalogRuleEditor.apply(request, catalog);
       selected.add(catalog);
       for (var entry : catalog.entries()) {
         String entryId = catalog.identityCode(entry);
@@ -247,7 +258,8 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
   public synchronized String restoreConfiguration(
       ConfigurationRequest request, ConfiguredAuthoritySnapshot snapshot) {
     requireOpen();
-    var selected = EntrySnapshotCodec.restore(request, snapshot);
+    var selected = EntrySnapshotCodec.restore(request, snapshot).stream()
+        .map(catalog -> CatalogRuleEditor.apply(request, catalog)).toList();
     if (EntrySnapshotCodec.RULE_FORMAT.equals(snapshot.format())) {
       var frozen = new LinkedHashMap<String, PatternCatalog>();
       selected.forEach(c -> frozen.put(c.id(), c));
@@ -578,7 +590,7 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
                 .toList());
       }
       boolean pending = bridge.semantics instanceof PendingWorldview;
-      if (pending && bridge.entries.values().stream().noneMatch(e -> e.aliasValue.equals(identityId)))
+      if (pending && !bridge.origins.containsKey(identityId))
         return failure(bridge, identityId, "Unknown staged catalog code");
       String canonical = pending || bridge.proofs.containsKey(identityId)
           ? identityId : validateCode(identityId, bridge.semantics);
@@ -591,27 +603,25 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
                 : "Provisional typed definition. Outstanding obligations:\n\n- "
                     + String.join("\n- ", validation.obligations()));
       }
-      String label = canonical;
-      if (canonical.startsWith(PatternRuleYaml.PREFIX) && "RULES".equals(bridge.request.parameters().get("mode"))) {
-        var origins = bridge.entries.values().stream()
-            .filter(bound -> bound.aliasValue.equals(canonical))
-            .sorted(Comparator.comparing((BoundEntry b) -> b.catalog.id())
-                .thenComparing(b -> b.entry.sourceCode()))
-            .toList();
-        if (!origins.isEmpty()) {
-          label = String.join(" / ", origins.stream().map(b -> b.entry.label()).distinct().toList());
-          origins.forEach(b -> descriptions.add(entryDescription(b.catalog, b.entry)));
-        }
+      var origins = bridge.origins.getOrDefault(canonical, List.of());
+      String label;
+      if (!origins.isEmpty()) {
+        label = String.join(" / ", origins.stream().map(b -> b.entry.label()).distinct().toList());
+        origins.forEach(b -> descriptions.add(entryDescription(b.catalog, b.entry)));
+      } else if (canonical.startsWith(PatternRuleYaml.PREFIX)) {
+        var rule = PatternRuleYaml.decode(canonical);
+        label = RuleDescription.name(PatternParser.parse(rule.composition()).concept());
+        descriptions.addFirst(RuleDescription.describe(rule));
+      } else {
+        label = RuleDescription.name(PatternParser.parse(canonical).concept());
+        descriptions.addFirst("**Cover pattern**\n\n`" + canonical + "`");
       }
       return new LandIdentity(
           canonical,
           conceptName(canonical),
           bridge.request.name(),
           bridge.request.rootIdentity(),
-          "Earth-cover pattern:\n\n```text\n"
-              + canonical
-              + "\n```\n\n"
-              + String.join("\n\n", descriptions),
+          String.join("\n\n", descriptions),
           label,
           AuthorityIdentitySyntax.encode(bridge.request.name(), canonical),
           List.of());
@@ -746,6 +756,30 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
     return Collections.unmodifiableMap(result);
   }
 
+  private BoundEntry editableEntry(Bridge bridge, String listId, String code) {
+    var entry = requireEntry(bridge, code);
+    if (!entry.catalog().id().equals(listId) || entry.entry().rule() == null)
+      throw new IllegalArgumentException("This catalog entry has no interpretation rule");
+    return entry;
+  }
+
+  @Override public EntryEditor codelistEntryEditor(String configurationId, String listId, String code) {
+    var entry = editableEntry(bridge(configurationId), listId, code).entry();
+    return new EntryEditor("Interpretation rule · " + entry.label(), CatalogRuleEditor.schema(),
+        CatalogRuleEditor.json(entry.rule()));
+  }
+
+  @Override public String validateCodelistEntry(String configurationId, String listId, String code, String json) {
+    var bridge = bridge(configurationId);
+    editableEntry(bridge, listId, code);
+    var rule = CatalogRuleEditor.parse(json);
+    if ("RULES".equals(bridge.request.parameters().get("mode"))) {
+      var checked = validateRule(rule, bridge.semantics);
+      if (!checked.ready()) throw new IllegalArgumentException("Unresolved rule obligations: " + checked.obligations());
+    }
+    return CatalogRuleEditor.json(rule);
+  }
+
   @Override
   public Map<String, CodelistDefinition> getCodelistDefinitions(String configurationId) {
     var bridge = bridge(configurationId);
@@ -845,7 +879,9 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
   }
 
   private static String entryDescription(PatternCatalog catalog, PatternCatalog.Entry entry) {
-    return (catalog.metadata().tentative() ? "**Tentative test translation.** " : "")
+    String pattern = entry.rule() != null ? RuleDescription.describe(entry.rule())
+        : entry.expression() == null ? "" : "**Cover pattern**\n\n`" + entry.expression() + "`";
+    return (pattern.isEmpty() ? "" : pattern + "\n\n") + (catalog.metadata().tentative() ? "**Tentative test translation.** " : "")
         + entry.label()
         + " ("
         + catalog.id()

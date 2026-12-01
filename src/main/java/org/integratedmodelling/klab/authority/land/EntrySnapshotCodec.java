@@ -124,7 +124,7 @@ final class EntrySnapshotCodec {
         || !rules && !"ENTRY_ONLY".equals(request.parameters().get("mode")))
       throw new IllegalArgumentException(
           "LAND snapshot format, provider, mode and exact binding must match");
-    var parameters = new HashSet<>(Set.of("urn", "domain", "catalogs", "semanticBoundaries", "mode"));
+    var parameters = new HashSet<>(Set.of("urn", "domain", "catalogs", "semanticBoundaries", "mode", "repositoryEntryDefinitions"));
     if (rules) parameters.add("mediation");
     if (!parameters.containsAll(request.parameters().keySet()))
       throw new IllegalArgumentException("Unsupported entry snapshot parameter");
