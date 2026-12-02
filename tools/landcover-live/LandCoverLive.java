@@ -15,18 +15,29 @@ import java.time.Duration;
 import java.util.*;
 import org.eclipse.emf.ecore.*;
 import org.eclipse.xtext.parser.IParser;
+import org.integratedmodelling.common.authentication.UserIdentityImpl;
 import org.integratedmodelling.common.data.jackson.JacksonConfiguration;
 import org.integratedmodelling.klab.api.ServicesAPI;
 import org.integratedmodelling.klab.api.knowledge.*;
 import org.integratedmodelling.klab.api.knowledge.impl.WorldviewImpl;
 import org.integratedmodelling.klab.api.lang.kim.KimConceptStatement;
 import org.integratedmodelling.klab.api.services.Authority;
+import org.integratedmodelling.klab.api.services.KlabService;
 import org.integratedmodelling.klab.api.services.reasoner.objects.AuthorityIdentitySyntax;
+import org.integratedmodelling.klab.api.services.reasoner.objects.AuthoritySearchRequest;
+import org.integratedmodelling.klab.api.services.reasoner.objects.AuthoritySearchResponse;
 import org.integratedmodelling.klab.services.resources.lang.WorldviewAuthorityValidator;
 import org.integratedmodelling.klab.api.services.runtime.Notification;
 import org.integratedmodelling.klab.runtime.language.*;
 import org.integratedmodelling.klab.services.reasoner.*;
 import org.integratedmodelling.klab.services.reasoner.controllers.ReasonerController;
+import org.integratedmodelling.klab.services.reasoner.controllers.AuthoritySearchController;
+import org.integratedmodelling.klab.services.reasoner.controllers.AuthorityPreviewController;
+import org.integratedmodelling.klab.services.reasoner.controllers.AuthorityCodelistController;
+import org.integratedmodelling.klab.services.application.security.EngineAuthorization;
+import org.integratedmodelling.klab.services.application.security.Role;
+import org.integratedmodelling.klab.services.application.web.WebUiConfiguration;
+import org.integratedmodelling.klab.services.scopes.ServiceUserScope;
 import org.integratedmodelling.languages.*;
 import org.integratedmodelling.languages.api.ParsedObject;
 import org.integratedmodelling.languages.worldview.Ontology;
@@ -97,7 +108,32 @@ public class LandCoverLive {
       var installed = actor.getComponentRegistry().installComponent(archive.toFile(), null);
       var component = installed.getFirst();
       check(component != null, "PF4J installation failed: " + installed.getSecond().getNotifications());
+      var dashboard = WebUiConfiguration.builder(KlabService.Type.REASONER);
+      if (Boolean.getBoolean("land.browser")) new ReasonerServer() { void describe() { configureWebUi(dashboard); } }.describe();
+      actor.getComponentRegistry().configureWebUi(dashboard);
+      var config = dashboard.build();
+      var page = config.authorityPages().stream().filter(p -> p.providerUrn().equals("klab.authority.land")
+          && p.name().equals("catalogs")).findFirst().orElseThrow();
+      var module = config.modules().get(page.component());
+      check(module != null && module.endsWith("/land-catalogs.js"), "Missing LAND dashboard module");
+      var asset = actor.getComponentRegistry().getWebUiResource(component.id(), component.version().toString(), "land-catalogs.js").orElseThrow();
+      check(Arrays.equals(asset.content(), Files.readAllBytes(RESOURCES.resolve("META-INF/klab/webui/land-catalogs.js"))),
+          "The installed archive is not serving the current Catalogs page");
+      var crossing = config.authorityPages().stream().filter(p -> p.providerUrn().equals("klab.authority.land")
+          && p.name().equals("crosswalking")).findFirst().orElseThrow();
+      var crossingModule = config.modules().get(crossing.component());
+      var crossingAsset = actor.getComponentRegistry().getWebUiResource(component.id(), component.version().toString(),
+          "land-crosswalking.js").orElseThrow();
+      check(crossingModule.endsWith("/land-crosswalking.js") && Arrays.equals(crossingAsset.content(),
+          Files.readAllBytes(RESOURCES.resolve("META-INF/klab/webui/land-crosswalking.js"))), "Outdated Crosswalking page");
       WorldviewAuthorityValidator.validate(world, List.of(component));
+      if (Boolean.getBoolean("land.browser")) {
+        Files.write(root.resolve("land-catalogs.js"), asset.content());
+        Files.write(root.resolve("land-crosswalking.js"), crossingAsset.content());
+        JSON.writeValue(root.resolve("inventory.json").toFile(), Map.of("config",config,
+            "capabilities",Map.of("authorityBindings",world.getAuthorityBindings(),"components",List.of(component),
+                "permissions",List.of("READ","ADMINISTER"))));
+      }
       check(world.getAuthorityBindings().size() == 1 && !world.isEmpty(), "Authority admission failed: " + world.getNotifications());
       actor.bootstrapDisposalBindings(world);
       var evidence = CapturedAuthorityCatalog.captureProviderEvidence(state);
@@ -122,20 +158,41 @@ public class LandCoverLive {
     }
   }
 
+  @Configuration(proxyBeanMethods=false)
+  public static class DashboardWeb {
+    @Bean AuthoritySearchController searchController() { return new AuthoritySearchController(); }
+    @Bean AuthorityCodelistController codelistController() { return new AuthorityCodelistController(); }
+    @Bean AuthorityPreviewController previewController(ReasonerServer server) { return new AuthorityPreviewController(server); }
+  }
+
   static WebServer start(ReasonerService actor, Path root) throws Exception {
+    return start(actor, root, false);
+  }
+
+  static WebServer start(ReasonerService actor, Path root, boolean dashboard) throws Exception {
     var factory = new TomcatServletWebServerFactory(0);
     factory.setAddress(InetAddress.getByName("127.0.0.1"));
     factory.setBaseDirectory(Files.createDirectories(root.resolve("tomcat")).toFile());
     var server = new ReasonerServer() { @Override public ReasonerService klabService() { return actor; } };
+    var principal = new EngineAuthorization("local", "dashboard-test", TOKEN, Map.of(), List.of(), List.of(Role.ROLE_USER));
+    var reader = new UserIdentityImpl();
+    reader.setId("dashboard-test");
+    reader.setUsername("dashboard-test");
+    principal.setScope(new ServiceUserScope(reader, actor));
     var web = factory.getWebServer(servlet -> {
       var context = new AnnotationConfigWebApplicationContext();
       context.register(Web.class);
+      if (dashboard) context.register(DashboardWeb.class);
       context.addBeanFactoryPostProcessor(b -> b.registerSingleton("reasonerServer",server));
       var dispatch = servlet.addServlet("reasoner",new DispatcherServlet(context));
       dispatch.setLoadOnStartup(1); dispatch.addMapping("/");
       servlet.addFilter("testOwner",(request,response,chain) -> {
-        if (("Bearer "+TOKEN).equals(((HttpServletRequest)request).getHeader("Authorization"))) chain.doFilter(request,response);
-        else ((HttpServletResponse)response).sendError(401);
+        var http = (HttpServletRequest) request;
+        if (("Bearer "+TOKEN).equals(http.getHeader("Authorization"))) {
+          chain.doFilter(new HttpServletRequestWrapper(http) {
+            @Override public java.security.Principal getUserPrincipal() { return principal; }
+          }, response);
+        } else ((HttpServletResponse)response).sendError(401);
       }).addMappingForUrlPatterns(EnumSet.of(DispatcherType.REQUEST),false,"/*");
     });
     web.start(); return web;
@@ -211,16 +268,60 @@ public class LandCoverLive {
     for (var child : statement.getChildren()) checkHierarchy(actor, child, concept, root, counts);
   }
 
-  static Map<String,Object> exercise(ReasonerService actor, Path root) throws Exception {
-    var web = start(actor,root);
+  static List<Map<String,Object>> crosswalkExamples(int port) throws Exception {
+    String path = ServicesAPI.REASONER.AUTHORITY_PREVIEW.replace("{authority}", "LAND").replace("{page}", "crosswalking");
+    String describe = "{\"operation\":\"describe\"}";
+    var info = JSON.readTree(post(port, path + "?refresh=true", "application/json", describe));
+    check(info.path("catalogs").size() == 3, "Missing crosswalk catalogs");
+    var report = new ArrayList<Map<String,Object>>();
+    for (var pair : List.of(List.of("corine","111","igbp","13","COMPATIBLE","UNKNOWN"),
+        List.of("corine","335","worldcover","70","COMPATIBLE","UNKNOWN"),
+        List.of("corine","131","worldcover","50","INCOMPATIBLE","INCOMPATIBLE"))) {
+      var query = JSON.createObjectNode().put("operation","matrix").put("revision",info.path("revision").asText())
+          .put("basis","binding").put("sourceCatalog",CATALOGS.get(pair.get(0))).put("targetCatalog",CATALOGS.get(pair.get(2)))
+          .put("sourceFilter",pair.get(1)).put("targetFilter",pair.get(3));
+      var matrix = JSON.readTree(post(port,path,"application/json",query.toString()));
+      var cell = matrix.at("/cells/0/0");
+      check(matrix.at("/source/classes/0/code").asText().equals(pair.get(1))
+          && matrix.at("/target/classes/0/code").asText().equals(pair.get(3)), "Wrong matrix window");
+      query.put("operation","detail").put("sourceCode",pair.get(1)).put("targetCode",pair.get(3));
+      var detail = JSON.readTree(post(port,path,"application/json",query.toString()));
+      check(cell.at("/forward/status").asText().equals(pair.get(4)) && cell.at("/reverse/status").asText().equals(pair.get(5))
+          && cell.at("/forward/status").equals(detail.at("/forward/status")) && cell.at("/reverse/status").equals(detail.at("/reverse/status"))
+          && !detail.at("/exact/explanations").isEmpty(), "Unexpected crosswalk for " + pair + ": " + cell);
+      report.add(Map.of("source",pair.get(0)+"/"+pair.get(1),"target",pair.get(2)+"/"+pair.get(3),"directions",cell,
+          "evidence",detail.at("/exact/explanations")));
+      query.set("policy", ((ObjectNode)info.get("policy")).deepCopy().put("admissionAlpha","0.625"));
+      check(!JSON.readTree(post(port,path,"application/json",query.toString())).path("policyFingerprint")
+          .equals(matrix.path("policyFingerprint")), "Local policy did not change");
+    }
+    check(info.equals(JSON.readTree(post(port,path+"?refresh=true","application/json",describe))), "Preview changed the binding");
+    System.out.println("LAND_CROSSWALK " + JSON.writeValueAsString(report));
+    return report;
+  }
+
+  static Map<String,Object> exercise(ReasonerService actor, Path root, Worldview worldview, CapturedAuthorityCatalog captured) throws Exception {
+    var web = start(actor,root,true);
     try {
       int port = web.getPort();
+      if (Boolean.getBoolean("land.browser")) {
+        try (var edits = new PublishedEditFixture(actor, root.resolve("crosswalk-edits"), worldview, captured)) {
+          var browser = new ProcessBuilder("node", FIXTURE.resolve("crosswalking.browser.cjs").toString(),
+              root.toString(), String.valueOf(port), String.valueOf(edits.port()));
+          browser.environment().put("LAND_FIXTURE_SESSION",TOKEN);
+          check(browser.inheritIO().start().waitFor() == 0, "Crosswalking browser checks failed");
+        }
+      }
       var concepts = new HashMap<String,Concept>();
       var coverage = new TreeMap<String,Integer>();
+      var searchTotals = new TreeMap<String,Integer>();
       var distinct = new HashSet<String>();
+      var codelists = JSON.readTree(post(port, ServicesAPI.REASONER.AUTHORITY_CODELISTS, "application/json",
+          JSON.writeValueAsString(Map.of("authority", "LAND", "operation", "LIST")))).path("codelists");
       for (var family : CATALOGS.keySet().stream().sorted().toList()) {
         var yaml = new YAMLMapper().readTree(RESOURCES.resolve("catalogs/"+CATALOGS.get(family)+".yaml").toFile());
         int before = distinct.size();
+        check(codelists.has("landcover." + family), "Missing published codelist for " + family);
         for (var e : yaml.path("entries")) {
           String alias = "landcover."+family+":"+e.get("alias").asText();
           var resolved = JSON.readValue(post(port,ServicesAPI.REASONER.RESOLVE_CONCEPT,"text/plain",alias),Concept.class);
@@ -230,6 +331,12 @@ public class LandCoverLive {
           concepts.put(family+"/"+e.get("code").asText(),resolved);
         }
         coverage.put(family, distinct.size() - before);
+        var query = new AuthoritySearchRequest("LAND", CATALOGS.get(family), null, 0, 20);
+        var search = JSON.readValue(post(port, ServicesAPI.REASONER.AUTHORITY_SEARCH, "application/json",
+            JSON.writeValueAsString(query)), AuthoritySearchResponse.class);
+        check(search.status() == AuthoritySearchResponse.Status.OK && search.total() == coverage.get(family),
+            "Catalog search for " + family + " returned " + search.status() + " with " + search.total() + " identities");
+        searchTotals.put(family, search.total());
         System.out.println("LAND_HTTP catalog="+family+" resolved="+coverage.get(family)+" selfDistance=0 port="+port);
       }
       check(coverage.equals(Map.of("corine",44,"igbp",17,"worldcover",11)), "Coverage: "+coverage);
@@ -265,9 +372,9 @@ public class LandCoverLive {
         deltas.put(key, after.get(key) - before.get(key));
       timings.sort(Long::compare);
       System.out.println("LAND_WARM fivePairMedianMs="+timings.get(2)+" owlWork="+deltas);
-      return Map.of("httpPort",port,"resolved",coverage,"zeroSelfDistances",concepts.size(),
+      return Map.of("httpPort",port,"resolved",coverage,"catalogSearchTotals",searchTotals,"zeroSelfDistances",concepts.size(),
           "pairs",report,"fivePairWarmMedianMs",timings.get(2),"warmOwlWork25Requests",deltas,
-          "thresholdCalibration", thresholdExamples(actor, port, concepts.get("corine/111")));
+          "thresholdCalibration", thresholdExamples(actor, port, concepts.get("corine/111")), "crosswalking", crosswalkExamples(port));
     } finally { web.stop(); }
   }
 
@@ -317,7 +424,7 @@ public class LandCoverLive {
       check(environment.actor().capabilities(environment.actor().serviceScope()).isConsistent(),"Worldview is not consistent");
       var rejected = rejectChangedWorldview(factory, world);
       System.out.println("LAND_REJECTED " + rejected);
-      var report = new TreeMap<String,Object>(exercise(environment.actor(),root));
+      var report = new TreeMap<String,Object>(exercise(environment.actor(),root,world,captured));
       var hierarchy = new TreeMap<String,Integer>();
       var landcover = world.getOntologies().stream().filter(o -> "landcover".equals(o.getUrn())).findFirst().orElseThrow();
       for (var statement : landcover.getStatements())

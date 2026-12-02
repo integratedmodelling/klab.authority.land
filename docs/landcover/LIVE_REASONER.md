@@ -75,11 +75,29 @@ The Resources validator runs in-process. Shared Resources, the Hub and external 
 outside this fixture.
 
 An authenticated loopback Tomcat instance serves the admitted actor through the production Spring
-`ReasonerController`. For each YAML entry the client posts the qualified alias as plain text to
+`ReasonerController` and `AuthoritySearchController`. The test checks that the installed component
+registers its **Catalogs** tab and serves the packaged Vue module. For each of the three catalog
+IDs it submits the same `/api/v1/authority/search` query as **Find classes** and checks the total.
+For each YAML entry the client posts the qualified alias as plain text to
 `/api/v1/resolve/concept`, deserializes the returned authority identity and posts the pair of
 identity objects as JSON to `/api/v1/distance`. A separate candidate reuses the same capture with
 `landcover:ContinuousCoverage` removed. The serving actor continues to answer the catalog requests
 after the second candidate is rejected.
+
+On 2 December 2026 a browser opened the packaged **Catalogs** page against the loopback Reasoner.
+**Find classes** returned 44 CORINE identities, 17 IGBP identities and 11 WorldCover identities
+through the common **Search** page. The second CORINE page showed matches 21–40. The read-only
+**Codelists** view used the same LAND binding.
+
+The writable browser fixture uses a disposable Git remote and an independent reader. It
+renamed the CORINE namespace to `land.cover` and the catalog to `corine-reviewed`.
+**Find classes** returned results under the published name. Two browser tabs retained CORINE
+on opposite axes and recovered the edited CORINE 111 / IGBP 13 equivalence with distance
+zero in both directions. The local mediation settings survived the rename.
+
+The authenticated `POST /api/v1/authority/LAND/preview/crosswalking` endpoint serves the matrix and its cell explanations. The runner checks CORINE 111 against IGBP 13, CORINE 335 against WorldCover 70, and CORINE 131 against WorldCover 50 in both directions. It submits a local admission alpha of 0.625 and verifies that a fresh read still returns the worldview policy. The report records both verdicts and the exact evidence under `crosswalking`.
+
+The browser edit test gives its two disposable class interpretations the same composition and impervious-cover minima of 0.80 and 0.30. Saving 0.30 for the first class in **Codelists** changes the cell from a one-way match to equivalence in both tabs. The explanation reports distance zero in both directions. The original tab retains its local admission alpha of 0.625, including when a response from before the edit arrives late.
 
 Each ontology compilation validates the selected rules once per binding. The actor retains
 the admitted catalog's satisfiable concepts for later comparisons. Before retaining these
@@ -94,7 +112,8 @@ snapshot round trip and all asserted HTTP results succeeded.
 ## Repeat the run
 
 Use JDK 21, Maven, Python 3 and sibling checkouts of this component and `klab-services` with the
-`WorldviewBoundAuthority` integration. Start in the LAND checkout. The commands below are PowerShell.
+`WorldviewBoundAuthority` integration. LAND's compile-time `klab.core.services` dependency must
+include `WebUiConfiguration.Builder.authorityPage`. Start in the LAND checkout. The commands below are PowerShell.
 Maven can run with `-o` when all dependencies are present locally.
 
 ```powershell
@@ -110,6 +129,8 @@ $classpath = Join-Path $land 'target/land-server-classpath.txt'
 mvn -f "$services/klab.services.reasoner.server/pom.xml" dependency:build-classpath "-DincludeScope=runtime" "-Dmdep.outputFile=$classpath"
 python tools/landcover-live/run.py --services "$services" --classpath "$classpath"
 ```
+
+Add `--browser` to exercise the packaged Crosswalking page in headless Edge using the sibling dashboard's Vite and Playwright dependencies. The browser test opens cells, changes the policy, pages through the matrix and exercises full-page mode at desktop and mobile widths. Its edit scenario uses the Codelists form, a disposable Git repository and separate reader and writer mirrors under the test output directory.
 
 The [runner](../../tools/landcover-live/run.py) pins local copies of the host JARs and component,
 checks the packaged catalogs and vocabulary against the source, and starts a JVM with private

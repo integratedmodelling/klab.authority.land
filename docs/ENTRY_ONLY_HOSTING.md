@@ -24,7 +24,7 @@ validation of those definitions. Direct pattern/rule resolution and validation f
 Cross-entry semantic distance is positive only for explicit class inclusion; other entry pairs and fuzzy mediation remain UNKNOWN. The default mode still requires
 explicit PatternSemantics binding and retains its existing pattern/rule validation behavior.
 
-Only successfully configured ENTRY_ONLY bridges export `land.catalog-entries.v2` snapshots.
+Successful ENTRY_ONLY bridges export `land.catalog-entries.v2` snapshots. Bindings with repository rule overrides export `land.catalog-entries.v3`, which retains the original catalog and the accepted overrides independently. Crosswalking can then preview an edit or a removed override against the same source edition. For older captures the adapter can recover an original interpretation from a registered copy of that edition. If the original is unavailable, the source class remains inspectable and the removed interpretation supplies no match evidence.
 Exports are deterministic data, bounded to 8 MiB, 256 catalogs and 100,000 entries per catalog.
 They contain the exact worldview/name/root/parameters and selected catalog revisions, metadata,
 aliases, codes, explicit classParents and optional annotations. Restore validates the envelope and payload binding,

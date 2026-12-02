@@ -88,6 +88,29 @@ To publish this definition in a catalog, place the mapping under the entry’s `
 
 ### Catalog definitions
 
+On the Reasoner dashboard, open **Authorities**, choose the worldview's LAND binding, and open **Catalogs**.
+Choose a bundled catalog and select **Find classes** to search for its identities under that binding.
+The inventory comes from the installed provider. Search results reflect the catalogs enabled in the
+worldview. **Codelists** shows the published namespaces and lets administrators edit entries and review proposals.
+
+On a writable Git-backed binding, **Rename codelist** changes the namespace used in k.IM.
+**Rename catalog** assigns a new catalog name in this binding and updates every codelist
+that uses it. Crosswalking shows the published name and retains the selected source and
+target across renames. Source editions, class codes and saved interpretations keep their
+provider identity. The Reasoner offers the same rename controls for other authorities.
+
+### Comparing catalogs in Crosswalking
+
+Open **Authorities → your LAND binding → Crosswalking**. Choose the source catalog for the rows and the target catalog for the columns. Filter either axis by class name or code, or page through the full catalogs. The expand icon gives the table the full browser window. Escape returns to the dashboard.
+
+Each cell answers two questions. The right arrow means the source class can satisfy the target definition. The left arrow means the target can satisfy the source. A double arrow means both directions were admitted, and an equals sign means proven equivalence. A cross indicates an established exclusion. A question mark means the engine has insufficient evidence. Select any cell to inspect both verdicts, the class definitions, unmet exact requirements, and the quantitative evidence available for that pair.
+
+**Mediation parameters** starts with the worldview policy. Changes rebuild the matrix, including changes to admission, spread, precision, quantity configurations and per-observable threshold tolerances. **Inspect local configuration** shows the effective JSON, and **Reset to worldview** restores the binding's settings. The browser keeps the choices for that binding in the current tab. Trying a policy here writes nothing to the worldview or its codelists.
+
+With a `RULES` binding the table evaluates the class rules. For source-entry bindings the page initially tests the available catalog interpretations against the accepted worldview. Choose **Published source identities** to inspect the binding's explicit identity and ancestry relationships. An absent interpretation or a missing worldview concept yields an unknown result with an explanation.
+
+Saving a definition in **Codelists** invalidates open comparisons for that binding. Returning to Crosswalking or bringing the browser tab back into focus reads the current published definitions, including edits made by another client, and recalculates both directions using the local parameters. A revision check keeps the matrix and its cell explanations on the same definitions. Unsaved editor text becomes available to the comparison when the edit is saved.
+
 The three land-cover rule catalogs contain 72 executable interpretations. Every class guide gives the source description, rule and rationale. The entries record `VERIFIED` for their source and `DRAFT` for their interpretation pending review. [Catalog configuration and worldview vocabulary](docs/landcover/README.md)
 
 | Classification | Coverage | Class guide |
@@ -443,7 +466,10 @@ The host supplies authority resolution, named codelists and worldview lifecycle 
 
 ## Build and verification
 
-Use JDK 21 and matching current k.LAB snapshots:
+The authored Crosswalking page lives in [LandCrosswalking.vue](src/main/webui/LandCrosswalking.vue). After editing it, run `node tools/build-crosswalking.mjs` with the sibling Reasoner dashboard's frontend dependencies installed. An optional first argument selects a different dashboard frontend directory. Maven packages the generated ES module with the component.
+
+Use JDK 21 and matching k.LAB snapshots. The dashboard contribution requires
+`WebUiConfiguration.Builder.authorityPage` in `klab.core.services` and the read-only `Authority.preview` API in the Reasoner and `klab.core.api`.
 
 ```shell
 mvn test
@@ -463,7 +489,7 @@ resolved API. Refresh matching snapshots or use the development override. The pa
 modules must still be API-compatible. The development profile uses a local system dependency and
 is not a release configuration.
 
-The tests cover parser bounds, validation against the proposed vocabulary, source-code identities, all 72 rule-valued aliases, threshold endpoints, policy isolation and directional mediation. The separate live runner loads the packaged component into a Reasoner and exercises resolution and distance over HTTP. [Live verification and replay instructions](docs/landcover/LIVE_REASONER.md)
+The tests cover parser bounds, validation against the proposed vocabulary, source-code identities, all 72 rule-valued aliases, threshold endpoints, policy isolation and directional mediation. The live runner loads the packaged component into a Reasoner, checks its dashboard contribution, and exercises catalog search, resolution and distance over HTTP. [Live verification and replay instructions](docs/landcover/LIVE_REASONER.md)
 
 The ecosystem fixtures check complete source inventories (110 GET, 270 revised-terrestrial EUNIS,
 249 marine EUNIS and 21 legacy inland-water level-3 records), all 69 selected ecosystem aliases,

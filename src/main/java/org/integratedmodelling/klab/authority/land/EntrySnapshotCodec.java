@@ -13,6 +13,7 @@ import org.integratedmodelling.klab.api.services.ConfiguredAuthoritySnapshot;
 final class EntrySnapshotCodec {
   static final String FORMAT = "land.catalog-entries.v2";
   static final String RULE_FORMAT = "land.catalog-rules.v1";
+  private static final String ENTRY_SEEDS = "land.catalog-entries.v3", RULE_SEEDS = "land.catalog-rules.v2";
   static final int MAX_BYTES = 8 * 1024 * 1024;
   private static final ObjectMapper JSON =
       new ObjectMapper(
@@ -100,11 +101,17 @@ final class EntrySnapshotCodec {
 
   private record State(Authority.ConfigurationRequest request, List<Catalog> catalogs) {}
 
+  static boolean containsOriginals(ConfiguredAuthoritySnapshot snapshot) {
+    return ENTRY_SEEDS.equals(snapshot.format()) || RULE_SEEDS.equals(snapshot.format());
+  }
+
   static ConfiguredAuthoritySnapshot capture(
       Authority.ConfigurationRequest request, List<PatternCatalog> catalogs) {
+    boolean rules = "RULES".equals(request.parameters().get("mode"));
+    boolean overrides = request.parameters().get("repositoryEntryDefinitions") instanceof Map<?,?> m && !m.isEmpty();
     var result =
         new ConfiguredAuthoritySnapshot(
-            "RULES".equals(request.parameters().get("mode")) ? RULE_FORMAT : FORMAT,
+            rules ? (overrides ? RULE_SEEDS : RULE_FORMAT) : (overrides ? ENTRY_SEEDS : FORMAT),
             LandAuthority.URN,
             request,
             encode(new State(request, catalogs.stream().map(Catalog::new).toList())));
@@ -117,7 +124,7 @@ final class EntrySnapshotCodec {
       Authority.ConfigurationRequest request, ConfiguredAuthoritySnapshot snapshot) {
     boolean rules = "RULES".equals(request.parameters().get("mode"));
     if (snapshot == null
-        || !(rules ? RULE_FORMAT : FORMAT).equals(snapshot.format())
+        || !(rules ? Set.of(RULE_FORMAT, RULE_SEEDS) : Set.of(FORMAT, ENTRY_SEEDS)).contains(snapshot.format())
         || !LandAuthority.URN.equals(snapshot.providerUrn())
         || !request.equals(snapshot.request())
         || !LandAuthority.URN.equals(request.parameters().get("urn"))

@@ -35,6 +35,7 @@ def main():
     parser.add_argument("--services", type=Path, default=Path("../klab-services"))
     parser.add_argument("--classpath", type=Path, default=Path("target/land-server-classpath.txt"))
     parser.add_argument("--jar", type=Path, default=Path("target/klab.authority.land-component-1.0.0-SNAPSHOT.jar"))
+    parser.add_argument("--browser", action="store_true", help="Exercise Crosswalking in headless Edge using the dashboard's Playwright dependencies")
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
     os.chdir(root)
@@ -49,8 +50,9 @@ def main():
             if archive.read(file.relative_to(source).as_posix()) != file.read_bytes():
                 parser.error("Repackage LAND to include the current " + file.name)
     source = root / "tools/landcover-live/LandCoverLive.java"
-    launch("javac", ["-encoding", "UTF-8", "-proc:none", "-cp", cp, "-d", output, source], output)
-    launch("java", ["-Xmx3g", "-Dklab.data.directory=" + (output/"data").as_posix(), "-cp",
+    launch("javac", ["-encoding", "UTF-8", "-proc:none", "-cp", cp, "-d", output, source,
+                     source.with_name("PublishedEditFixture.java")], output)
+    launch("java", ["-Xmx3g", "-Dland.browser=" + str(args.browser).lower(), "-Dklab.data.directory=" + (output/"data").as_posix(), "-cp",
                     str(output) + os.pathsep + cp,
                     "org.integratedmodelling.klab.services.reasoner.internal.LandCoverLive", component, output], output)
     print("Verified results", output / "results.json", flush=True)

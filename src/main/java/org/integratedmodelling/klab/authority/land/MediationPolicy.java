@@ -19,6 +19,7 @@ public record MediationPolicy(
     Map<String, QuantityContext> configurations,
     @JsonInclude(JsonInclude.Include.NON_EMPTY) Map<String, ThresholdTolerance> thresholdTolerances) {
   public static final String VERSION = "fuzzy-ratios-1";
+  private static final ObjectMapper FINGERPRINT_JSON = new ObjectMapper();
 
   public enum SpreadMode {
     RELATIVE,
@@ -186,7 +187,7 @@ public record MediationPolicy(
   public String fingerprint() {
     try {
       // Record fields and sorted context keys produce an unambiguous reproducible policy snapshot.
-      byte[] bytes = new ObjectMapper().writeValueAsString(this).getBytes(StandardCharsets.UTF_8);
+      byte[] bytes = FINGERPRINT_JSON.writeValueAsString(this).getBytes(StandardCharsets.UTF_8);
       return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
     } catch (Exception e) {
       throw new IllegalStateException("Cannot fingerprint mediation policy", e);

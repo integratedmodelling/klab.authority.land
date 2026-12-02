@@ -48,6 +48,22 @@ class CatalogRuleEditorTest {
       var updated = land.configure(next);
       var snapshot = land.captureConfiguration(updated);
       var restored = land.restoreConfiguration(next, snapshot);
+      assertTrue(EntrySnapshotCodec.containsOriginals(snapshot));
+      var oldPayload = EntrySnapshotCodec.capture(next, catalogs.stream()
+          .map(c -> CatalogRuleEditor.apply(next, land.getCatalogs().get(c))).toList());
+      var old = new org.integratedmodelling.klab.api.services.ConfiguredAuthoritySnapshot(
+          EntrySnapshotCodec.FORMAT, LandAuthority.URN, next, oldPayload.state());
+      String legacy = land.restoreConfiguration(next, old);
+      var removed = new org.integratedmodelling.klab.api.services.Authority.PreviewData("removed", Map.of());
+      for (String id : List.of(restored, legacy)) {
+        String revision = json.readTree(land.preview(id, "crosswalking", "{\"operation\":\"describe\"}", null, removed))
+            .path("revision").asText();
+        String query = json.writeValueAsString(Map.of("operation", "detail", "revision", revision, "basis", "binding",
+            "sourceCatalog", catalog, "sourceCode", "111", "targetCatalog", catalog, "targetCode", "111"));
+        var source = json.readTree(land.preview(id, "crosswalking", query, null, removed)).path("source");
+        assertTrue(source.path("criteria").asText().contains("greater than 0.8"));
+        assertEquals(changed, land.codelistEntryEditor(id, catalog, code).value());
+      }
       assertEquals(changed, land.codelistEntryEditor(restored, catalog, code).value());
       assertTrue(land.resolveIdentity(restored, code).getDescription().contains("at least 0.750000000000000000001"));
       assertTrue(land.resolveIdentity(original, code).getDescription().contains("greater than 0.8"));

@@ -33,7 +33,7 @@ def main():
                                           "klab.services.reasoner": args.baseline_reasoner})}
     source = root / "tools/landcover-live"
     launch("javac", ["-encoding", "UTF-8", "-proc:none", "-cp", classpaths[after], "-d", output,
-                     source / "LandCoverLive.java", source / "ImodAuthoritiesLive.java"], output)
+                     source / "LandCoverLive.java", source / "PublishedEditFixture.java", source / "ImodAuthoritiesLive.java"], output)
     for folder in (before, after):
         print("Testing", folder.name, flush=True)
         launch("java", ["-Xmx3g", "-Dklab.data.directory=" + (folder / "data").as_posix(),

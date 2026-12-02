@@ -139,7 +139,7 @@ implementation, rather than inferred from the dashboard layout.
 Maintainers can use the current UI without changing the seed contract:
 
 1. Bind a separate working list as in the example above, with worldview editing rights.
-2. Open **Authority codelists** (`/ui/authority-codelists`) as an administrator and select the working namespace.
+2. Open **Authorities** (`/ui/authorities`) as an administrator, choose the worldview's LAND tab, then select the working namespace under **Codelists**.
 3. Use CREATE to copy a desired source alias and its pattern from the seed into the working list.
    The alias may keep the same local name because its namespace is different.
 4. Use UPDATE to refine that managed alias and point it to the revised pattern. The Reasoner validates

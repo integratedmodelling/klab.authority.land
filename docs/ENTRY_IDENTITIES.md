@@ -163,9 +163,9 @@ entries:
 ```
 
 Unknown parents, self-links, duplicates and cycles are rejected when the catalogue loads. Parent
-locators retain the complete versioned entry key. Snapshot format `land.catalog-entries.v2` preserves
-the explicit DAG; obsolete v1 snapshots are rejected rather than silently flattened. Existing pattern
-catalogue schemas remain supported; this does not change unrelated authority interfaces.
+locators retain the complete versioned entry key. Snapshot formats `land.catalog-entries.v2` and
+`land.catalog-entries.v3` preserve the explicit DAG. Version 3 also preserves original definitions
+for bindings with repository overrides. Version 1 lacks the hierarchy required for replay.
 
 `semanticDistance(configuration, target, candidate)` returns zero for the same admitted term and
 **1 for a proven strict refinement**, including transitive ancestors. This reuses LAND's existing

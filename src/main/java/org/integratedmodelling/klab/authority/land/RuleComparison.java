@@ -94,6 +94,22 @@ public final class RuleComparison {
             "No entailment proven for these bindings, profiles or criteria; this does not establish disjointness"));
   }
 
+  /** Explain the actual exact implication tests on demand for an inspected crosswalk cell. */
+  static List<String> unprovenRequirements(PatternRule candidate, PatternRule target, PatternSemantics semantics) {
+    if (!candidate.participants().equals(target.participants()) || !candidate.profiles().equals(target.profiles()))
+      return List.of("Participant bindings or interpretation profiles differ.");
+    var missing = new java.util.ArrayList<String>();
+    var composition = PatternComparison.compare(PatternParser.parse(candidate.composition()),
+        PatternParser.parse(target.composition()), semantics).status();
+    if (composition != PatternComparison.Status.EQUIVALENT && composition != PatternComparison.Status.LEFT_REFINES_RIGHT)
+      missing.add("Required cover composition: " + target.composition());
+    var clauses = target.criteria() instanceof Group group && group.operator() == Logic.ALL
+        ? group.children() : List.of(target.criteria());
+    for (var clause : clauses)
+      if (!entails(candidate.criteria(), clause, semantics, (x, y) -> false, 0)) missing.add(RuleDescription.criterion(clause));
+    return List.copyOf(missing);
+  }
+
   private static boolean entails(Clause a, Clause b, PatternSemantics s,
       BiPredicate<Constraint, Constraint> aligned, int depth) {
     if (depth > 64) return false;

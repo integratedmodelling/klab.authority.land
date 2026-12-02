@@ -148,6 +148,53 @@ class LandCoverPrototypeTest {
     bridge = authority.configure(request(CATALOGS, "RULES"));
   }
 
+  @Test void crosswalkUsesPublishedEditsAndRejectsResultsFromAnOlderRevision() throws Exception {
+    var json = new com.fasterxml.jackson.databind.ObjectMapper();
+    var original = new Authority.PreviewData("original", Map.of());
+    var catalog = authority.getCatalogs().get(CLC);
+    var urban = catalog.entries().stream().filter(e -> e.sourceCode().equals("111")).findFirst().orElseThrow();
+    var target = authority.getCatalogs().get(IGBP).entries().stream().filter(e -> e.sourceCode().equals("13")).findFirst().orElseThrow();
+    var replacement = CatalogRuleEditor.json(target.rule());
+    var edited = new Authority.PreviewData("edited", Map.of(CLC, Map.of(catalog.identityCode(urban), replacement)));
+    var desc = json.readTree(authority.preview(bridge, "crosswalking", "{\"operation\":\"describe\"}", null, original));
+    var query = json.createObjectNode().put("operation", "matrix").put("revision", desc.path("revision").asText())
+        .put("basis", "binding").put("sourceCatalog", CLC).put("targetCatalog", IGBP)
+        .put("sourceFilter", "111").put("targetFilter", "13");
+    var initial = json.readTree(authority.preview(bridge, "crosswalking", query.toString(), null, original));
+    assertEquals("COMPATIBLE", initial.at("/cells/0/0/forward/status").asText());
+    assertEquals("UNKNOWN", initial.at("/cells/0/0/reverse/status").asText());
+    assertThrows(ConcurrentModificationException.class, () -> authority.preview(bridge, "crosswalking", query.toString(), null, edited));
+    var latest = json.readTree(authority.preview(bridge, "crosswalking", "{\"operation\":\"describe\"}", null, edited));
+    query.put("revision", latest.path("revision").asText());
+    var changed = json.readTree(authority.preview(bridge, "crosswalking", query.toString(), null, edited));
+    assertEquals(0, changed.at("/cells/0/0/forward/distance").asInt(-1));
+    assertEquals(0, changed.at("/cells/0/0/reverse/distance").asInt(-1));
+    query.put("operation","detail").put("sourceCode","111").put("targetCode","13");
+    var detail = json.readTree(authority.preview(bridge, "crosswalking", query.toString(), null, edited));
+    assertEquals("EQUIVALENT", detail.at("/exact/status").asText());
+    assertEquals(detail.at("/source/criteria"), detail.at("/target/criteria"));
+    var localPolicy = desc.withObject("/policy").deepCopy().put("spread", "0.37");
+    query.set("policy", localPolicy);
+    assertNotEquals(detail.path("policyFingerprint"), json.readTree(
+        authority.preview(bridge, "crosswalking", query.toString(), null, edited)).path("policyFingerprint"));
+    assertEquals(latest, json.readTree(authority.preview(bridge, "crosswalking", "{\"operation\":\"describe\"}", null, edited)));
+    assertEquals(Authority.DistanceStatus.UNKNOWN, authority.semanticDistance(bridge, code(CLC, "111"), code(IGBP, "13")).status());
+    query.remove("policy");
+    query.put("revision", desc.path("revision").asText()).put("operation","matrix");
+    assertEquals(initial, json.readTree(authority.preview(bridge, "crosswalking", query.toString(), null, original)));
+    var renamed = new Authority.PreviewData("renamed", edited.entryDefinitions(), Map.of(CLC, "corine", IGBP, "igbp"));
+    var named = json.readTree(authority.preview(bridge, "crosswalking", "{\"operation\":\"describe\"}", null, renamed));
+    assertTrue(java.util.stream.StreamSupport.stream(named.path("catalogs").spliterator(), false)
+        .anyMatch(c -> CLC.equals(c.path("providerId").asText()) && "corine".equals(c.path("id").asText())));
+    query.put("revision", named.path("revision").asText());
+    assertThrows(Authority.PreviewInputException.class, () -> authority.preview(bridge,"crosswalking",query.toString(),null,renamed));
+    query.put("sourceCatalog","corine").put("targetCatalog","igbp");
+    var renamedMatrix = json.readTree(authority.preview(bridge, "crosswalking", query.toString(), null, renamed));
+    assertEquals(changed.path("cells"), renamedMatrix.path("cells"));
+    query.put("operation","detail");
+    assertEquals(detail.path("exact"), json.readTree(authority.preview(bridge,"crosswalking",query.toString(),null,renamed)).path("exact"));
+  }
+
   private static String code(String catalog, String sourceCode) {
     var result = authority.reconcile(bridge, Map.of("catalog", catalog, "code", sourceCode));
     assertTrue(result.getNotifications().isEmpty(), result.getDescription());

@@ -50,12 +50,16 @@ final class CatalogRuleEditor {
       if (!pending.remove(code)) { entries.add(entry); continue; }
       if (!(overrides.get(code) instanceof String json)) throw new IllegalArgumentException("Invalid LAND rule value");
       var rule = parse(json);
-      entries.add(new PatternCatalog.Entry(entry.alias(), entry.label(), rule.composition(), entry.sourceCode(),
-          entry.source(), entry.notes(), rule, entry.entryVerification(),
-          rule.equals(entry.rule()) ? entry.definitionReview() : PatternCatalog.DefinitionReview.DRAFT,
-          entry.aliases(), entry.classParents()));
+      entries.add(withRule(entry, rule));
     }
     if (!pending.isEmpty()) throw new IllegalArgumentException("Unknown source entries in " + catalog.id());
     return new PatternCatalog(catalog.id(), catalog.domain(), catalog.version(), catalog.source(), entries, catalog.metadata());
+  }
+
+  static PatternCatalog.Entry withRule(PatternCatalog.Entry entry, PatternRule rule) {
+    if (rule.equals(entry.rule())) return entry;
+    return new PatternCatalog.Entry(entry.alias(), entry.label(), rule.composition(), entry.sourceCode(),
+        entry.source(), entry.notes(), rule, entry.entryVerification(), PatternCatalog.DefinitionReview.DRAFT,
+        entry.aliases(), entry.classParents());
   }
 }

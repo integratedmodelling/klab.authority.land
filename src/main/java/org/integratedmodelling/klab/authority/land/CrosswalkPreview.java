@@ -1,0 +1,230 @@
+package org.integratedmodelling.klab.authority.land;
+
+import com.fasterxml.jackson.core.JsonParser;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.*;
+import com.fasterxml.jackson.databind.module.SimpleModule;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
+import java.math.BigDecimal;
+import java.util.*;
+import org.integratedmodelling.klab.api.services.Authority;
+import org.integratedmodelling.klab.api.services.Reasoner;
+
+/** Request-local comparison against the catalogs and overrides admitted with one LAND binding. */
+final class CrosswalkPreview {
+  private static final int ROWS = 12, COLUMNS = 8;
+  private static final ObjectMapper JSON = new ObjectMapper()
+      .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
+      .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS, DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
+      .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT)
+      .registerModule(new SimpleModule().addSerializer(BigDecimal.class, ToStringSerializer.instance));
+
+  record Request(String operation, String revision, String basis, Map<String,Object> policy,
+      String sourceCatalog, String targetCatalog, Integer sourceOffset, Integer targetOffset,
+      String sourceFilter, String targetFilter, String sourceCode, String targetCode) {}
+  record Catalog(String id, String providerId, String title, String edition, int count) {}
+  record Item(String code, String label, String alias) {
+    Item(PatternCatalog.Entry e) { this(e.sourceCode(), e.label(), e.alias()); }
+  }
+  record Axis(int total, int offset, int limit, List<Item> classes) {}
+  record Verdict(Authority.DistanceStatus status, int distance) {
+    Verdict(Authority.SemanticDistance result) { this(result.status(), result.distance()); }
+  }
+  record Cell(Verdict forward, Verdict reverse) {}
+  record Evidence(String identity, PatternRule rule, String issue) {}
+  record Window(Axis axis, List<PatternCatalog.Entry> entries) {}
+
+  private final LandAuthority authority;
+  private final LandAuthority.Bridge binding;
+  private final String revision;
+  private final Reasoner reasoner;
+  private final Authority.PreviewData published;
+  private final Map<String,PatternCatalog.Entry> definitions = new HashMap<>();
+  private final Map<String,Evidence> prepared = new HashMap<>();
+  private LandAuthority.Bridge local;
+  private boolean interpretations;
+
+  CrosswalkPreview(LandAuthority authority, LandAuthority.Bridge binding, String revision, Reasoner reasoner, Authority.PreviewData published) {
+    this.authority = authority;
+    this.binding = binding;
+    this.revision = published == null ? revision : revision + "." + published.revision();
+    this.reasoner = reasoner;
+    this.published = published;
+  }
+
+  String execute(String json) {
+    Request request;
+    try { request = JSON.readValue(json, Request.class); }
+    catch (JsonProcessingException e) { throw invalid("Invalid crosswalking request. Check the JSON fields and numbers."); }
+    if (request == null || request.operation() == null) throw invalid("Choose a crosswalking operation.");
+    Object response;
+    if (request.operation().equals("describe")) {
+      var catalogs = binding.catalogs().stream().map(c -> new Catalog(catalogName(c), c.id(), c.metadata().title(),
+          c.metadata().sourceVersion(), c.entries().size())).toList();
+      response = Map.of("revision", revision, "worldview", binding.request().worldview(),
+          "mode", binding.request().parameters().getOrDefault("mode", "SOURCE_ENTRIES"),
+          "catalogs", catalogs, "policy", policyDocument(binding.mediation()));
+    } else {
+      if (!revision.equals(request.revision())) throw new ConcurrentModificationException("The binding changed");
+      if (!Set.of("matrix", "detail").contains(request.operation())) throw invalid("Unknown crosswalking operation.");
+      var source = catalog(request.sourceCatalog());
+      var target = catalog(request.targetCatalog());
+      if (!"binding".equals(request.basis()) && !"interpretations".equals(request.basis()))
+        throw invalid("Choose binding identities or local interpretations.");
+      interpretations = "interpretations".equals(request.basis());
+      var semantics = binding.semantics();
+      if ("ENTRY_ONLY".equals(binding.request().parameters().get("mode")) && reasoner != null)
+        semantics = new ReasonerPatternSemantics(reasoner, binding.request().worldview());
+      var policy = localPolicy(request.policy(), semantics);
+      local = new LandAuthority.Bridge(binding.request(), semantics, binding.catalogs(), binding.entries(),
+          policy, new HashMap<>(binding.proofs()), binding.origins(), binding.seeds());
+      response = request.operation().equals("matrix") ? matrix(request, source, target)
+          : detail(source, entry(source, request.sourceCode()), target, entry(target, request.targetCode()));
+    }
+    try { return JSON.writeValueAsString(response); }
+    catch (JsonProcessingException e) { throw new IllegalStateException("Cannot serialize crosswalk", e); }
+  }
+
+  private static ObjectNode policyDocument(MediationPolicy policy) {
+    ObjectNode node = JSON.valueToTree(policy);
+    if (!node.has("thresholdTolerances")) node.putObject("thresholdTolerances");
+    return node;
+  }
+
+  private MediationPolicy localPolicy(Map<String,Object> input, PatternSemantics semantics) {
+    if (input == null || policyDocument(binding.mediation()).equals(JSON.valueToTree(input))) return binding.mediation();
+    var fields = new LinkedHashMap<>(input);
+    boolean disabled = "disabled".equals(fields.get("version"));
+    if (disabled) fields.put("version", MediationPolicy.VERSION);
+    try {
+      var p = MediationPolicy.parse(fields, semantics);
+      return disabled ? new MediationPolicy("disabled", p.spreadMode(), p.spread(), p.steps(), p.overlapThreshold(),
+          p.admission(), p.admissionAlpha(), p.configurations(), p.thresholdTolerances()) : p;
+    } catch (IllegalArgumentException e) { throw invalid("Local mediation policy: " + e.getMessage()); }
+  }
+
+  private String catalogName(PatternCatalog catalog) {
+    return published == null ? catalog.id() : published.catalogName(catalog.id());
+  }
+
+  private PatternCatalog catalog(String id) {
+    return binding.catalogs().stream().filter(c -> catalogName(c).equals(id)).findFirst()
+        .orElseThrow(() -> invalid("Choose a catalog enabled in this binding."));
+  }
+  private static PatternCatalog.Entry entry(PatternCatalog catalog, String code) {
+    return catalog.entries().stream().filter(e -> e.sourceCode().equals(code)).findFirst()
+        .orElseThrow(() -> invalid("The selected class is outside this catalog."));
+  }
+  private static Window window(PatternCatalog catalog, String filter, Integer start, int limit) {
+    String term = Objects.toString(filter, "").strip().toLowerCase(Locale.ROOT);
+    if (term.length() > 256 || start != null && start < 0) throw invalid("Invalid class filter or offset.");
+    var all = catalog.entries().stream().filter(e -> term.isEmpty() ||
+        (e.sourceCode() + " " + e.label() + " " + e.alias()).toLowerCase(Locale.ROOT).contains(term)).toList();
+    int offset = Math.min(Objects.requireNonNullElse(start, 0), Math.max(0, (all.size() - 1) / limit * limit));
+    var entries = all.subList(offset, Math.min(offset + limit, all.size()));
+    return new Window(new Axis(all.size(), offset, limit, entries.stream().map(Item::new).toList()), entries);
+  }
+
+  private Object matrix(Request request, PatternCatalog source, PatternCatalog target) {
+    var rows = window(source, request.sourceFilter(), request.sourceOffset(), ROWS);
+    var columns = window(target, request.targetFilter(), request.targetOffset(), COLUMNS);
+    var targets = columns.entries().stream().map(e -> evidence(target, e)).toList();
+    var cells = new ArrayList<List<Cell>>();
+    for (var entry : rows.entries()) {
+      var left = evidence(source, entry);
+      var row = new ArrayList<Cell>();
+      for (var right : targets) {
+        var result = pair(left, right);
+        row.add(new Cell(new Verdict(result.forward()), new Verdict(result.reverse())));
+      }
+      cells.add(row);
+    }
+    return Map.of("revision", revision, "policyFingerprint", local.mediation().fingerprint(),
+        "source", rows.axis(), "target", columns.axis(), "cells", cells);
+  }
+
+  private PatternCatalog.Entry definition(PatternCatalog catalog, PatternCatalog.Entry admitted) {
+    if (published == null) return admitted;
+    String key = catalog.identityCode(admitted);
+    return definitions.computeIfAbsent(key, ignored -> {
+      var seed = entry(binding.seeds().get(catalog.id()), admitted.sourceCode());
+      var latest = published.entryDefinitions().getOrDefault(catalog.id(), Map.of()).get(key);
+      return latest == null ? seed : CatalogRuleEditor.withRule(seed, CatalogRuleEditor.parse(latest));
+    });
+  }
+
+  private Evidence evidence(PatternCatalog catalog, PatternCatalog.Entry admitted) {
+    String key = catalog.identityCode(admitted);
+    return prepared.computeIfAbsent(key, ignored -> {
+      String id = binding.entries().get(key).aliasValue();
+      if (!interpretations && CatalogEntryId.isEntryCode(id)) return new Evidence(id, null, null);
+      try {
+        var entry = definition(catalog, admitted);
+        if (entry.rule() != null) {
+          boolean changed = !Objects.equals(admitted.rule(), entry.rule());
+          var proof = changed ? null : local.proofs().get(id);
+          if (proof == null) proof = authority.validateRule(entry.rule(), local.semantics());
+          if (!proof.ready()) return new Evidence(null, null, String.join("; ", proof.obligations()));
+          if (changed || CatalogEntryId.isEntryCode(id)) id = PatternRuleYaml.canonical(proof.rule());
+          local.proofs().put(id, proof);
+          return new Evidence(id, proof.rule(), null);
+        }
+        if (entry.expression() == null) return new Evidence(null, null, "No catalog interpretation is available.");
+        return new Evidence(authority.validate(PatternParser.parse(entry.expression()), local.semantics()).canonical(), null, null);
+      } catch (IllegalArgumentException | IllegalStateException e) {
+        return new Evidence(null, null, "The interpretation could not be validated: " + e.getMessage());
+      }
+    });
+  }
+
+  private LandAuthority.CrosswalkPair pair(Evidence left, Evidence right) {
+    if (left.issue() == null && right.issue() == null) return authority.crosswalkPair(local, left.identity(), right.identity());
+    var issues = new ArrayList<String>();
+    if (left.issue() != null) issues.add("Source: " + left.issue());
+    if (right.issue() != null) issues.add("Target: " + right.issue());
+    var unknown = new Authority.SemanticDistance(Authority.DistanceStatus.UNKNOWN, -1, issues);
+    return new LandAuthority.CrosswalkPair(unknown, unknown,
+        new PatternComparison(PatternComparison.Status.UNKNOWN, issues), null);
+  }
+
+  private Object detail(PatternCatalog a, PatternCatalog.Entry source, PatternCatalog b, PatternCatalog.Entry target) {
+    var left = evidence(a, source);
+    var right = evidence(b, target);
+    var pair = pair(left, right);
+    var result = new LinkedHashMap<String,Object>();
+    result.put("revision", revision);
+    result.put("policyFingerprint", local.mediation().fingerprint());
+    result.put("forward", pair.forward());
+    result.put("reverse", pair.reverse());
+    result.put("exact", pair.exact());
+    result.put("source", describeClass(a, definition(a, source)));
+    result.put("target", describeClass(b, definition(b, target)));
+    if (left.rule() != null && right.rule() != null) {
+      var x = PatternRuleYaml.decode(left.identity());
+      var y = PatternRuleYaml.decode(right.identity());
+      result.put("forwardUnproven", RuleComparison.unprovenRequirements(x, y, local.semantics()));
+      result.put("reverseUnproven", RuleComparison.unprovenRequirements(y, x, local.semantics()));
+    }
+    var fuzzy = pair.fuzzy();
+    if (fuzzy != null) {
+      result.put("quantitativeStatus", fuzzy.status());
+      result.put("overlap", fuzzy.overlap());
+      result.put("overlapDecision", fuzzy.overlapDecision());
+      result.put("thresholds", fuzzy.thresholds());
+      result.put("scopes", fuzzy.scopes());
+      result.put("quantitativeReasons", fuzzy.explanations());
+    }
+    return result;
+  }
+
+  private static Object describeClass(PatternCatalog catalog, PatternCatalog.Entry entry) {
+    String criteria = entry.rule() == null ? "" : RuleDescription.criterion(entry.rule().criteria());
+    return Map.of("code", entry.sourceCode(), "label", entry.label(), "alias", entry.alias(),
+        "edition", catalog.metadata().sourceVersion(), "review", entry.definitionReview(),
+        "composition", Objects.toString(entry.expression(), ""), "criteria", criteria,
+        "source", Objects.toString(entry.source() == null ? catalog.source() : entry.source(), ""));
+  }
+
+  private static Authority.PreviewInputException invalid(String message) { return new Authority.PreviewInputException(message); }
+}

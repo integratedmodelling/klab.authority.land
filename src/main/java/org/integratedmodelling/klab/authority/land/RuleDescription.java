@@ -16,7 +16,7 @@ final class RuleDescription {
         .replaceAll("([a-z0-9])([A-Z])", "$1 $2");
   }
 
-  private static String criterion(PatternRule.Clause clause) {
+  static String criterion(PatternRule.Clause clause) {
     return switch (clause) {
       case PatternRule.Qualification q -> name(q.participant()) + (q.present() ? " has " : " lacks ") + name(q.predicate());
       case PatternRule.Constraint c -> {
