@@ -103,6 +103,8 @@ provider identity. The Reasoner offers the same rename controls for other author
 
 Open **Authorities → your LAND binding → Crosswalking**. Choose the source catalog for the rows and the target catalog for the columns. Filter either axis by class name or code, or page through the full catalogs. The expand icon gives the table the full browser window. Escape returns to the dashboard.
 
+The Reasoner discovers **Catalogs** and **Crosswalking** from the LAND component selected for the accepted worldview. Every binding to `klab.authority.land` uses that declaration, including bindings with another local name. To diagnose a missing tab, open `public/ui/config` relative to the Reasoner's service URL. Its `authorityPages` should list `catalogs` and `crosswalking` for `klab.authority.land`. Each corresponding URL in `modules` should return JavaScript. For a provider supplied by Resources, the URL includes the SHA-256 of the accepted component archive. The packaged component must contain both `land-catalogs.js` and `land-crosswalking.js` under `META-INF/klab/webui/`.
+
 Each cell answers two questions. The right arrow means the source class can satisfy the target definition. The left arrow means the target can satisfy the source. A double arrow means both directions were admitted, and an equals sign means proven equivalence. A cross indicates an established exclusion. A question mark means the engine has insufficient evidence. Select any cell to inspect both verdicts, the class definitions, unmet exact requirements, and the quantitative evidence available for that pair.
 
 **Mediation parameters** starts with the worldview policy. Changes rebuild the matrix, including changes to admission, spread, precision, quantity configurations and per-observable threshold tolerances. **Inspect local configuration** shows the effective JSON, and **Reset to worldview** restores the binding's settings. The browser keeps the choices for that binding in the current tab. Trying a policy here writes nothing to the worldview or its codelists.
@@ -476,9 +478,9 @@ mvn test
 mvn package
 ```
 
-The PF4J entry point is `KlabLandComponent`. Host dependencies are provided. Packaging targets
-Reasoner and Resources and produces a component KAR under `target/`. Nothing is deployed by these
-commands. For development against a built sibling API without replacing shared Maven snapshots:
+The PF4J entry point is `KlabLandComponent`. Packaging produces
+`target/klab.authority.land-component-1.0.0-SNAPSHOT.jar` for installation in Resources or the Reasoner.
+The host provides its runtime dependencies. Development builds can use a sibling API directly.
 
 ```powershell
 mvn "-Dklab.api.jar=C:/path/to/klab-services/klab.core.api/target/klab.core.api-1.0.0-SNAPSHOT.jar" package

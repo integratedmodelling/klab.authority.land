@@ -16,8 +16,10 @@ import java.util.*;
 import org.eclipse.emf.ecore.*;
 import org.eclipse.xtext.parser.IParser;
 import org.integratedmodelling.common.authentication.UserIdentityImpl;
+import org.integratedmodelling.common.services.ServiceStartupOptions;
 import org.integratedmodelling.common.data.jackson.JacksonConfiguration;
 import org.integratedmodelling.klab.api.ServicesAPI;
+import org.integratedmodelling.klab.api.authentication.CRUDOperation;
 import org.integratedmodelling.klab.api.knowledge.*;
 import org.integratedmodelling.klab.api.knowledge.impl.WorldviewImpl;
 import org.integratedmodelling.klab.api.lang.kim.KimConceptStatement;
@@ -34,9 +36,10 @@ import org.integratedmodelling.klab.services.reasoner.controllers.ReasonerContro
 import org.integratedmodelling.klab.services.reasoner.controllers.AuthoritySearchController;
 import org.integratedmodelling.klab.services.reasoner.controllers.AuthorityPreviewController;
 import org.integratedmodelling.klab.services.reasoner.controllers.AuthorityCodelistController;
+import org.integratedmodelling.klab.services.application.controllers.KlabServiceController;
+import org.integratedmodelling.klab.services.application.controllers.KlabWebUiController;
 import org.integratedmodelling.klab.services.application.security.EngineAuthorization;
 import org.integratedmodelling.klab.services.application.security.Role;
-import org.integratedmodelling.klab.services.application.web.WebUiConfiguration;
 import org.integratedmodelling.klab.services.scopes.ServiceUserScope;
 import org.integratedmodelling.languages.*;
 import org.integratedmodelling.languages.api.ParsedObject;
@@ -108,32 +111,7 @@ public class LandCoverLive {
       var installed = actor.getComponentRegistry().installComponent(archive.toFile(), null);
       var component = installed.getFirst();
       check(component != null, "PF4J installation failed: " + installed.getSecond().getNotifications());
-      var dashboard = WebUiConfiguration.builder(KlabService.Type.REASONER);
-      if (Boolean.getBoolean("land.browser")) new ReasonerServer() { void describe() { configureWebUi(dashboard); } }.describe();
-      actor.getComponentRegistry().configureWebUi(dashboard);
-      var config = dashboard.build();
-      var page = config.authorityPages().stream().filter(p -> p.providerUrn().equals("klab.authority.land")
-          && p.name().equals("catalogs")).findFirst().orElseThrow();
-      var module = config.modules().get(page.component());
-      check(module != null && module.endsWith("/land-catalogs.js"), "Missing LAND dashboard module");
-      var asset = actor.getComponentRegistry().getWebUiResource(component.id(), component.version().toString(), "land-catalogs.js").orElseThrow();
-      check(Arrays.equals(asset.content(), Files.readAllBytes(RESOURCES.resolve("META-INF/klab/webui/land-catalogs.js"))),
-          "The installed archive is not serving the current Catalogs page");
-      var crossing = config.authorityPages().stream().filter(p -> p.providerUrn().equals("klab.authority.land")
-          && p.name().equals("crosswalking")).findFirst().orElseThrow();
-      var crossingModule = config.modules().get(crossing.component());
-      var crossingAsset = actor.getComponentRegistry().getWebUiResource(component.id(), component.version().toString(),
-          "land-crosswalking.js").orElseThrow();
-      check(crossingModule.endsWith("/land-crosswalking.js") && Arrays.equals(crossingAsset.content(),
-          Files.readAllBytes(RESOURCES.resolve("META-INF/klab/webui/land-crosswalking.js"))), "Outdated Crosswalking page");
       WorldviewAuthorityValidator.validate(world, List.of(component));
-      if (Boolean.getBoolean("land.browser")) {
-        Files.write(root.resolve("land-catalogs.js"), asset.content());
-        Files.write(root.resolve("land-crosswalking.js"), crossingAsset.content());
-        JSON.writeValue(root.resolve("inventory.json").toFile(), Map.of("config",config,
-            "capabilities",Map.of("authorityBindings",world.getAuthorityBindings(),"components",List.of(component),
-                "permissions",List.of("READ","ADMINISTER"))));
-      }
       check(world.getAuthorityBindings().size() == 1 && !world.isEmpty(), "Authority admission failed: " + world.getNotifications());
       actor.bootstrapDisposalBindings(world);
       var evidence = CapturedAuthorityCatalog.captureProviderEvidence(state);
@@ -153,13 +131,19 @@ public class LandCoverLive {
   public static class Web implements WebMvcConfigurer {
     @Bean ReasonerController controller() { return new ReasonerController(); }
     @Override public void configureMessageConverters(List<HttpMessageConverter<?>> converters) {
+      converters.add(new ByteArrayHttpMessageConverter());
       converters.add(new StringHttpMessageConverter(StandardCharsets.UTF_8));
       converters.add(new MappingJackson2HttpMessageConverter(JSON));
     }
   }
 
   @Configuration(proxyBeanMethods=false)
-  public static class DashboardWeb {
+  public static class DashboardWeb implements WebMvcConfigurer {
+    @Override public void addResourceHandlers(ResourceHandlerRegistry registry) {
+      registry.addResourceHandler("/assets/**").addResourceLocations("classpath:/static/assets/");
+      registry.addResourceHandler("/favicon.svg", "/klab-logo.svg").addResourceLocations("classpath:/static/");
+    }
+    @Bean KlabWebUiController dashboardController(ReasonerServer server) { return new KlabWebUiController(server); }
     @Bean AuthoritySearchController searchController() { return new AuthoritySearchController(); }
     @Bean AuthorityCodelistController codelistController() { return new AuthorityCodelistController(); }
     @Bean AuthorityPreviewController previewController(ReasonerServer server) { return new AuthorityPreviewController(server); }
@@ -174,16 +158,27 @@ public class LandCoverLive {
     factory.setAddress(InetAddress.getByName("127.0.0.1"));
     factory.setBaseDirectory(Files.createDirectories(root.resolve("tomcat")).toFile());
     var server = new ReasonerServer() { @Override public ReasonerService klabService() { return actor; } };
+    new org.springframework.beans.DirectFieldAccessor(server).setPropertyValue("environment",
+        new org.springframework.core.env.StandardEnvironment());
     var principal = new EngineAuthorization("local", "dashboard-test", TOKEN, Map.of(), List.of(), List.of(Role.ROLE_USER));
     var reader = new UserIdentityImpl();
     reader.setId("dashboard-test");
     reader.setUsername("dashboard-test");
-    principal.setScope(new ServiceUserScope(reader, actor));
+    var userScope = new ServiceUserScope(reader, actor);
+    if (dashboard) userScope.setPermissions(EnumSet.of(CRUDOperation.READ, CRUDOperation.ADMINISTER));
+    principal.setScope(userScope);
     var web = factory.getWebServer(servlet -> {
       var context = new AnnotationConfigWebApplicationContext();
       context.register(Web.class);
       if (dashboard) context.register(DashboardWeb.class);
-      context.addBeanFactoryPostProcessor(b -> b.registerSingleton("reasonerServer",server));
+      context.addBeanFactoryPostProcessor(b -> {
+        b.registerSingleton("reasonerServer",server);
+        if (dashboard) {
+          var capabilities = new KlabServiceController();
+          new org.springframework.beans.DirectFieldAccessor(capabilities).setPropertyValue("instance",server);
+          b.registerSingleton("serviceController",capabilities);
+        }
+      });
       var dispatch = servlet.addServlet("reasoner",new DispatcherServlet(context));
       dispatch.setLoadOnStartup(1); dispatch.addMapping("/");
       servlet.addFilter("testOwner",(request,response,chain) -> {
@@ -192,7 +187,11 @@ public class LandCoverLive {
           chain.doFilter(new HttpServletRequestWrapper(http) {
             @Override public java.security.Principal getUserPrincipal() { return principal; }
           }, response);
-        } else ((HttpServletResponse)response).sendError(401);
+        } else if (dashboard && "GET".equals(http.getMethod()) && (http.getRequestURI().startsWith("/public/")
+            || http.getRequestURI().startsWith("/assets/") || Set.of("/ui/authorities","/klab-logo.svg","/favicon.svg").contains(http.getRequestURI()))) {
+          chain.doFilter(request,response);
+        }
+        else ((HttpServletResponse)response).sendError(401);
       }).addMappingForUrlPatterns(EnumSet.of(DispatcherType.REQUEST),false,"/*");
     });
     web.start(); return web;
@@ -300,10 +299,41 @@ public class LandCoverLive {
     return report;
   }
 
-  static Map<String,Object> exercise(ReasonerService actor, Path root, Worldview worldview, CapturedAuthorityCatalog captured) throws Exception {
-    var web = start(actor,root,true);
+  static HttpResponse<byte[]> get(URI uri) throws Exception {
+    return CLIENT.send(HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(30)).GET().build(),
+        HttpResponse.BodyHandlers.ofByteArray());
+  }
+
+  static void checkDashboard(int port, String archiveHash) throws Exception {
+    var base = URI.create("http://127.0.0.1:" + port + "/");
+    var manifest = get(base.resolve("public/ui/config"));
+    check(manifest.statusCode() == 200, "Dashboard HTTP " + manifest.statusCode());
+    var config = JSON.readTree(manifest.body());
+    var names = new HashSet<String>();
+    for (var page : config.path("authorityPages")) {
+      check("klab.authority.land".equals(page.path("providerUrn").asText()), "Unexpected provider " + page);
+      var name = page.path("name").asText();
+      check(names.add(name), "Duplicate authority page " + name);
+      var path = "public/ui/components/klab.authority.land/sha256-" + archiveHash + "/land-" + name + ".js";
+      check(config.path("modules").path(page.path("component").asText()).asText().equals(path), "Unpinned module for " + name);
+      var asset = get(base.resolve(path));
+      check(asset.statusCode() == 200 && asset.headers().firstValue("Content-Type").orElse("").contains("javascript")
+          && Arrays.equals(asset.body(), Files.readAllBytes(RESOURCES.resolve("META-INF/klab/webui/land-"+name+".js"))),
+          "Unexpected dashboard module for " + name);
+      check(get(base.resolve(path.replace(archiveHash, "0".repeat(64)))).statusCode() == 404, "Served the wrong archive");
+    }
+    check(names.equals(Set.of("catalogs","crosswalking")), "Missing accepted authority pages: " + names);
+    check(get(base.resolve("public/ui/components/klab.authority.land/sha256-"+archiveHash+"/unused.js")).statusCode() == 404,
+        "Published an undeclared file");
+    System.out.println("LAND_DASHBOARD pages=" + names + " publicModules=2 archiveSHA256=" + archiveHash);
+  }
+
+  static Map<String,Object> exercise(ReasonerService facade, ReasonerService actor, Path root,
+      Worldview worldview, CapturedAuthorityCatalog captured, String archiveHash) throws Exception {
+    var web = start(facade,root,true);
     try {
       int port = web.getPort();
+      checkDashboard(port, archiveHash);
       if (Boolean.getBoolean("land.browser")) {
         try (var edits = new PublishedEditFixture(actor, root.resolve("crosswalk-edits"), worldview, captured)) {
           var browser = new ProcessBuilder("node", FIXTURE.resolve("crosswalking.browser.cjs").toString(),
@@ -417,25 +447,39 @@ public class LandCoverLive {
     start = System.nanoTime();
     var input = factory.capture(world);
     check(input.beanStatus()==CandidatePublicationCoordinator.BeanStatus.VALID,input.diagnostics().toString());
-    var result = factory.build(input,()->false);
-    check(result.logicalStatus()==CandidatePublicationCoordinator.LogicalStatus.VALID,result.diagnostics().toString());
-    long restoredMillis = elapsedMillis(start);
-    try (var environment = result.state()) {
-      check(environment.actor().capabilities(environment.actor().serviceScope()).isConsistent(),"Worldview is not consistent");
-      var rejected = rejectChangedWorldview(factory, world);
-      System.out.println("LAND_REJECTED " + rejected);
-      var report = new TreeMap<String,Object>(exercise(environment.actor(),root,world,captured));
-      var hierarchy = new TreeMap<String,Integer>();
-      var landcover = world.getOntologies().stream().filter(o -> "landcover".equals(o.getUrn())).findFirst().orElseThrow();
-      for (var statement : landcover.getStatements())
-        checkHierarchy(environment.actor(), statement, null, "landcover:" + statement.getUrn(), hierarchy);
-      report.put("landcoverHierarchy", hierarchy);
-      report.put("worldview",world.getUrn());
-      report.put("archiveSha256",hash(Files.readAllBytes(archive)));
-      report.put("producerAndCaptureMs",producerMillis);
-      report.put("freshActorBuildMs",restoredMillis);
-      report.put("changedWorldviewRejection",rejected);
-      JSON.writerWithDefaultPrettyPrinter().writeValue(root.resolve("results.json").toFile(),report);
+    var scope = new SemanticEnvironmentScope(new CapturedSemanticSourceResolver(world).service());
+    var options = ServiceStartupOptions.testOptions(KlabService.Type.REASONER);
+    options.setDataDir(root.resolve("data").toFile());
+    var facade = new ReasonerService(scope, options);
+    scope.bind(facade);
+    facade.enableCandidatePublication(factory);
+    try (var runtime = facade.candidateRuntime()) {
+      check(facade.authorityWebUi().isEmpty(), "Advertised pages before worldview publication");
+      runtime.submit(world);
+      check(runtime.awaitIdle(Duration.ofMinutes(2)) && runtime.status().logicalStatus()==CandidatePublicationCoordinator.LogicalStatus.VALID,
+          "Publication failed: " + runtime.status().diagnostics());
+      long restoredMillis = elapsedMillis(start);
+      try (var lease = runtime.lease()) {
+        var actor = lease.state().actor();
+        check(facade.getComponentRegistry().getInstalledComponents(null).stream().noneMatch(c -> c.id().equals("klab.authority.land")),
+            "The serving Reasoner has a local LAND installation");
+        check(actor.capabilities(actor.serviceScope()).isConsistent(),"Worldview is not consistent");
+        var rejected = rejectChangedWorldview(factory, world);
+        System.out.println("LAND_REJECTED " + rejected);
+        String archiveHash = hash(Files.readAllBytes(archive));
+        var report = new TreeMap<String,Object>(exercise(facade,actor,root,world,captured,archiveHash));
+        var hierarchy = new TreeMap<String,Integer>();
+        var landcover = world.getOntologies().stream().filter(o -> "landcover".equals(o.getUrn())).findFirst().orElseThrow();
+        for (var statement : landcover.getStatements())
+          checkHierarchy(actor, statement, null, "landcover:" + statement.getUrn(), hierarchy);
+        report.put("landcoverHierarchy", hierarchy);
+        report.put("worldview",world.getUrn());
+        report.put("archiveSha256",archiveHash);
+        report.put("producerAndCaptureMs",producerMillis);
+        report.put("freshActorBuildMs",restoredMillis);
+        report.put("changedWorldviewRejection",rejected);
+        JSON.writerWithDefaultPrettyPrinter().writeValue(root.resolve("results.json").toFile(),report);
+      }
     }
   }
 

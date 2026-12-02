@@ -74,9 +74,19 @@ hierarchy and measurement service, and passes the normal candidate consistency a
 The Resources validator runs in-process. Shared Resources, the Hub and external GIS datasets are
 outside this fixture.
 
-An authenticated loopback Tomcat instance serves the admitted actor through the production Spring
-`ReasonerController` and `AuthoritySearchController`. The test checks that the installed component
-registers its **Catalogs** tab and serves the packaged Vue module. For each of the three catalog
+The serving Reasoner publishes the restored worldview with an empty local LAND plugin registry.
+The test requests `public/ui/config` from its production dashboard controller, finds **Catalogs** and
+**Crosswalking**, and fetches both JavaScript modules anonymously from the advertised URLs. It
+checks the bytes against the packaged tools and checks that a different archive hash and an
+undeclared filename both return HTTP 404. The browser uses that live manifest and those modules.
+It also simulates opening the dashboard before publication and checks that Crosswalking appears on refresh.
+
+On 2 December 2026 the original dashboard code returned an empty `authorityPages` list with LAND
+bound and the current component in the accepted capture. Replaying the same LAND archive with the
+corrected Reasoner returned `catalogs` and `crosswalking`. Both advertised module URLs returned
+HTTP 200. This comparison used the same test worldview and an empty serving plugin registry.
+
+The authenticated loopback service exposes the production resolution and search controllers. For each of the three catalog
 IDs it submits the same `/api/v1/authority/search` query as **Find classes** and checks the total.
 For each YAML entry the client posts the qualified alias as plain text to
 `/api/v1/resolve/concept`, deserializes the returned authority identity and posts the pair of
@@ -120,7 +130,7 @@ Maven can run with `-o` when all dependencies are present locally.
 $land = (Get-Location).Path
 $services = (Resolve-Path ../klab-services).Path
 Push-Location $services
-.\mvnw.cmd -pl klab.services.reasoner.server,klab.services.resources -am -DskipTests package
+.\mvnw.cmd -pl klab.services.reasoner.server,klab.services.resources -am -Pwebui -DskipTests package
 Pop-Location
 
 $apiJar = Join-Path $services 'klab.core.api/target/klab.core.api-1.0.0-SNAPSHOT.jar'

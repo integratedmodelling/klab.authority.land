@@ -1,5 +1,4 @@
 // Open the packaged provider page in the Reasoner's Vue dashboard against the loopback test service.
-const fs = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { createRequire } = require("node:module");
@@ -7,21 +6,13 @@ const [dir, port, editPort] = process.argv.slice(2);
 let editActive = false, delayMatrix;
 const ui = path.resolve(process.env.KLAB_DASHBOARD_UI || "../klab-services/klab.core.services/src/main/webui");
 const { chromium, expect } = createRequire(path.join(ui, "package.json"))("@playwright/test");
-const inventory = JSON.parse(fs.readFileSync(path.join(dir, "inventory.json"), "utf8"));
 const normalize = p => p.split(path.sep).join("/");
 const entry = normalize(path.join(ui, "land-dashboard-live.js"));
-const modules = new Map(), resources = new Map();
-for (const name of ["land-crosswalking", "land-catalogs"]) {
-  const asset = inventory.config.modules[name];
-  if (!asset) throw Error("Provider did not register " + name);
-  const virtual = normalize(path.join(ui, name + "-live.js"));
-  modules.set("/" + asset.replace(/^\//, ""), virtual);
-  resources.set(virtual, fs.readFileSync(path.join(dir, name + ".js"), "utf8"));
-}
+const hostVue = normalize(path.join(ui, "land-host-vue.js"));
 const app = [
   'import {createApp,h} from "vue"; import {Quasar} from "quasar"; import FullPage from "/src/components/FullPageExtension.vue";',
   'import "quasar/dist/quasar.css"; import "/src/styles/theme.css"; import "/src/styles.css";',
-  'const {config,capabilities}=await fetch("/inventory").then(r=>r.json());',
+  'const [config,capabilities]=await Promise.all(["/public/ui/config","/public/capabilities"].map(p=>fetch(p).then(r=>r.json())));',
   'const api={request:async(path,init)=>{const r=await fetch("/"+path,init); if(!r.ok) throw Error(r.status+" "+await r.text()); return r.json();}};',
   'const context={config,capabilities,auth:{ready:true,authenticated:true},api};',
   'createApp({render:()=>h(FullPage,{context,page:config.pages.find(p=>p.name==="authorities")})}).use(Quasar).mount("#app");',
@@ -30,8 +21,14 @@ async function main() {
   const { createServer } = await import(pathToFileURL(path.join(ui, "node_modules/vite/dist/node/index.js")));
   const srv = await createServer({root:ui, configFile:path.join(ui,"vite.config.ts"), logLevel:"error", plugins:[{
     name:"live-land-crosswalking", enforce:"pre",
-    resolveId(id) { return id === "/land-dashboard-live.js" ? entry : modules.get(id); },
-    load(id) { return id === entry ? app : resources.get(id); },
+    resolveId(id) {
+      if (id === "/land-dashboard-live.js") return entry;
+      if (id === "/land-host-vue.js") return hostVue;
+    },
+    load(id) {
+      if (id === entry) return app;
+      if (id === hostVue) return 'export * from "vue";';
+    },
     configureServer(server) {
       server.middlewares.use(async (req,res,next)=>{
         if (editActive && req.url.startsWith("/api/v1/authority/")) {
@@ -50,15 +47,18 @@ async function main() {
           } catch (e) { if (!res.destroyed) next(e); }
           return;
         }
-        if (req.url === "/inventory") { res.setHeader("Content-type","application/json"); res.end(JSON.stringify(inventory)); }
-        else if (req.url === "/ui/authorities") {
+        if (req.url === "/ui/authorities") {
           res.setHeader("Content-type","text/html");
-          res.end('<!doctype html><html lang="en"><head><base href="/"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><div id="app"></div><script type="module" src="/land-dashboard-live.js"></script></body></html>');
+          res.end('<!doctype html><html lang="en"><head><base href="/"><meta name="viewport" content="width=device-width, initial-scale=1"><script type="importmap">{"imports":{"vue":"/land-host-vue.js"}}</script></head><body><div id="app"></div><script type="module" src="/land-dashboard-live.js"></script></body></html>');
         } else next();
       });
     }
-  }],server:{host:"127.0.0.1",port:0,proxy:{"/api/v1/authority":{target:"http://127.0.0.1:"+port,
-    headers:{Authorization:"Bearer "+process.env.LAND_FIXTURE_SESSION}}}}});
+  }],server:{host:"127.0.0.1",port:0,proxy:{
+    "/public/ui":"http://127.0.0.1:"+port,
+    ...Object.fromEntries(["/public/capabilities","/api/v1/authority"].map(path=>[path,{
+      target:"http://127.0.0.1:"+port, headers:{Authorization:"Bearer "+process.env.LAND_FIXTURE_SESSION}
+    }]))
+  }}});
   let browser;
   try {
     await srv.listen();
@@ -139,8 +139,40 @@ async function main() {
     if (await full.evaluate(d=>d.scrollWidth>d.clientWidth+1)) throw Error("Full-page comparison overflows on mobile");
     await page.screenshot({path:path.join(dir,"crosswalking-mobile.png")});
     if (errors.length) throw Error(errors.join("\n"));
+    await testPublicationWhileOpen(ctx, "http://127.0.0.1:"+port+"/ui/authorities");
     console.log("LAND_BROWSER passed matrix, explanations, local recalculation, navigation refresh, and desktop/mobile full page");
   } finally { if(browser) await browser.close(); await srv.close(); }
+}
+async function testPublicationWhileOpen(ctx, url) {
+  const page = await ctx.newPage();
+  let published = false;
+  try {
+    await page.route("**/public/status", route=>route.fulfill({json:{available:true}}));
+    await page.route("**/api/v1/authority/**", route=>route.continue({headers:{
+      ...route.request().headers(), Authorization:"Bearer "+process.env.LAND_FIXTURE_SESSION
+    }}));
+    await page.route("**/public/capabilities", async route=>{
+      if (published) return route.continue();
+      await route.fulfill({json:{knowledgeRevision:0,authorityBindings:[],components:[]}});
+    });
+    await page.route("**/public/ui/config", async route=>{
+      const actual = await (await route.fetch()).json();
+      // Exercise the real shell in an anonymous test session without a Keycloak server.
+      actual.pages.find(p=>p.name==="authorities").requiresAuthentication = false;
+      if (!published) { actual.authorityPages = []; actual.modules = {}; }
+      await route.fulfill({json:actual});
+    });
+    await page.goto(url);
+    await expect(page.getByRole("heading",{name:"Authorities",exact:true})).toBeVisible();
+    await expect(page.getByRole("tab",{name:"Crosswalking",exact:true})).toHaveCount(0);
+    published = true;
+    const crossing = page.getByRole("tab",{name:"Crosswalking",exact:true});
+    await expect(crossing).toBeVisible({timeout:22000});
+    await crossing.click();
+    await expect(page.getByRole("region",{name:"Crosswalk comparison matrix"}).locator("tbody tr"))
+        .toHaveCount(12,{timeout:45000});
+    console.log("LAND_BROWSER packaged dashboard discovered Crosswalking after publication and displayed its matrix");
+  } finally { await page.close(); }
 }
 async function testPublishedEdit(ctx, page, url, tab, grid, cell, detail) {
   let releaseOld, announceOld;
