@@ -13,7 +13,7 @@ The three opt-in catalogs supply 72 executable class interpretations. Each class
 The [live Reasoner run](LIVE_REASONER.md) gives the test worldview, build commands, HTTP distances
 and LAND explanations for five cross-classification comparisons.
 
-From the component checkout, run `mvn -Dtest=LandCoverPrototypeTest test` with Java 21 and the k.LAB Maven dependencies. The test parses the proposed worldview file, binds an offline vocabulary fixture, obtains each alias through LAND and exercises the same comparison, mediation and evaluation code used by a hosted bridge. Native map pixels or GIS data are unnecessary for this run.
+From the component checkout, run `mvn -Dtest=LandCoverPrototypeTest test` with Java 21 and the k.LAB Maven dependencies. The test parses an offline `land` vocabulary fixture, obtains each alias through LAND and exercises the same comparison, mediation and evaluation code used by a hosted bridge. Native map pixels or GIS data are unnecessary for this run.
 
 | Target | Candidate or evidence | Expected result on the same reference patch |
 | --- | --- | --- |
@@ -28,18 +28,20 @@ From the component checkout, run `mvn -Dtest=LandCoverPrototypeTest test` with J
 
 ### Connect a worldview
 
-Add the [proposed landcover ontology](../../src/main/resources/vocabularies/landcover.kwv) to the test worldview. It contains the complete declarations and definitions for the configurations, component identities, patch characteristics and measurement qualities. Merge or map these concepts when promoting the vocabulary into the main worldview. Replace the file’s plain `CoverType` declaration with the binding below in the installed copy.
+The canonical `imod` worldview declares the rule vocabulary and the LAND binding in its `land` ontology. For a rule-valued binding, configure `land:LandCover` as shown below. The independent [offline vocabulary fixture](../../src/main/resources/vocabularies/landcover.kwv) lets the component tests run without an `imod` checkout.
 
 ```kwv
-identity CoverType requires authority LAND {
+identity LandCover
+    applies to earth:Location
+    requires authority LAND {
     urn: "klab.authority.land",
     domain: "LULC",
     mode: "RULES",
     catalogs: ("corine_2018_rules_v1", "igbp_modis61_rules_v1", "worldcover_2021_rules_v1"),
     codelists: {
-        corine_2018_rules_v1: "landcover.corine",
-        igbp_modis61_rules_v1: "landcover.igbp",
-        worldcover_2021_rules_v1: "landcover.worldcover"
+        corine_2018_rules_v1: "land.corine.rules",
+        igbp_modis61_rules_v1: "land.modis.rules",
+        worldcover_2021_rules_v1: "land.worldcover.rules"
     },
     mediation: { version: "fuzzy-ratios-1", admission: "PROVEN_ONLY" }
 };
@@ -47,7 +49,7 @@ identity CoverType requires authority LAND {
 
 The Reasoner supplies its own actor through `WorldviewBoundAuthority`. During compilation LAND publishes the selected catalog names so ontology declarations can reference them. After staging, it checks their complete definitions against the loaded OWL ontology and native measurement units. An admitted bridge retains the resulting rule proofs. The host releases a failed bridge. Use distinct binding names and codelist namespaces for a separate annotation bridge.
 
-The producer exports the selected catalogs and exact binding parameters in a `land.catalog-rules.v1` snapshot. Bindings with repository rule overrides use `land.catalog-rules.v2` to preserve the original interpretations alongside the accepted overrides. The accepted Reasoner restores the snapshot from the verified component archive and repeats validation against its own ontology. Numeric qualities in the proposed knowledge-domain vocabulary explicitly `describe` the measured cover patch. The laboratory fixture supplies core aliases and keeps its authority declaration in a separate ontology. [Test worldview](../../tools/landcover-live/landtest.kwv)
+The producer exports the selected catalogs and exact binding parameters in a `land.catalog-rules.v1` snapshot. Bindings with repository rule overrides use `land.catalog-rules.v2` to preserve the original interpretations alongside the accepted overrides. The accepted Reasoner restores the snapshot from the verified component archive and repeats validation against its own ontology. Numeric qualities in `land` explicitly `describe` the measured cover patch. The laboratory fixture supplies core aliases and keeps its authority declaration in a separate ontology. [Test worldview](../../tools/landcover-live/landtest.kwv)
 
 In `RULES` mode codelists, catalog search and alias/code reconciliation return canonical `rule2:` identities for the selected interpretations. Configuration checks every selected rule against its worldview and reports unresolved obligations before publishing the bridge. Source labels, codes, edition links and limitations remain available in the identity description and the catalog. To address the original source record explicitly, use its pinned `CatalogEntryId`; it retains its source hierarchy and annotation semantics. Use the default binding or `ENTRY_ONLY` for source-valued codelists and use `ENTRY_ONLY` for offline source snapshots.
 
@@ -65,7 +67,7 @@ var membership = RuleEvaluation.evaluate(rule, evidence);         // evidence fo
 
 ### Reference patch and quantities
 
-All descriptions bind `patch` at path `[]` to `landcover:CoverPatch`. A comparison asks what two class definitions imply **if applied to the same ground footprint and reference period**. The caller must first align a CORINE polygon, a MODIS pixel or a WorldCover cell to that footprint when using observations. No numerical score measures geographic agreement between the products. Evidence includes the arrangement of the patch as well as its qualities. Observations on another unit, aggregation or support yield `UNKNOWN`.
+All descriptions bind `patch` at path `[]` to `land:CoverPatch`. A comparison asks what two class definitions imply **if applied to the same ground footprint and reference period**. The caller must first align a CORINE polygon, a MODIS pixel or a WorldCover cell to that footprint when using observations. No numerical score measures geographic agreement between the products. Evidence includes the arrangement of the patch as well as its qualities. Observations on another unit, aggregation or support yield `UNKNOWN`.
 
 * `area-fraction` is the projected footprint of the named component divided by the entire patch. A fraction of 0.6 means 60%. Crown and herb footprints may overlap. Impervious cover measures the sealed surface at ground level.
 * `share-of-tree-canopy` divides by the **tree-covered** area. It is used for the form or leaf habit of trees. `tree-stratum-height`, `shrub-stratum-height` and `herb-stratum-height` refer to the locally characteristic stratum above the ground. The guides retain source height limits and disclose exceptions.
@@ -75,7 +77,7 @@ All descriptions bind `patch` at path `[]` to `landcover:CoverPatch`. A comparis
 
 ## Worldview configurations
 
-All names below belong to the proposed `landcover:` namespace except the imported `imod:Configuration`. The local horizontal and vertical parents allow the file to be tried independently of the arrangement names in a particular worldview release. In a worldview that supplies `physical:HorizontalArrangement` and `physical:VerticalArrangement`, those provide natural parents for the corresponding declarations.
+The configurations below belong to the `land` namespace. The canonical ontology declares horizontal, vertical and temporal arrangement families.
 
 | Configuration | Parent | Argument contract |
 | --- | --- | --- |
@@ -107,7 +109,7 @@ The **unary** continuous, discontinuous and general areal forms declare `land:un
 
 ### Components, attributes and observables
 
-When merging the vocabulary, preserve the `has children` blocks. All surface-component identities share the lexical root `SurfaceComponent`. For example, `DeciduousNeedleleafTree` sits under `ConiferTree` and explicitly declares `is landcover:DeciduousTree` to capture leaf persistence. The other six identities with two parents follow the same convention. `CoverType` is the separate root for the authority binding. Each patch attribute heads its own predicate family and can be combined with the others when a class requires several characteristics.
+All surface-component identities share the root `land:SurfaceComponent`. For example, `land:DeciduousNeedleleafTree` sits under `land:ConiferTree`. The offline fixture also gives it `land:DeciduousTree` as a parent to exercise multi-parent validation. `land:LandCover` is the root for the authority binding. Rules can combine patch attributes when a class requires several characteristics.
 
 A species returned by TAXA could supply evidence for a functional group after the worldview establishes its traits. The catalog requires no external authority lookups. Peat, salinity, crops, and site management use the material or functional concepts listed in the proposal. A peat substrate alone does not identify a WRB reference soil group.
 

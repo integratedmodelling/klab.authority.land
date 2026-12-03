@@ -227,7 +227,7 @@ public class LandCoverLive {
       ObjectNode rule = source.deepCopy();
       rule.remove("provenance");
       var measured = rule.required("criteria").findParents("observable").stream()
-          .filter(c -> "landcover:ImperviousFraction".equals(c.path("observable").asText())).findFirst().orElseThrow();
+          .filter(c -> "land:ImperviousFraction".equals(c.path("observable").asText())).findFirst().orElseThrow();
       ((ObjectNode) measured).put("minimum", new java.math.BigDecimal(minimum)).put("minimumInclusive", true);
       var terminal = AuthorityIdentitySyntax.encode("LAND", "rule2:" + rule);
       var candidate = JSON.readValue(post(port, ServicesAPI.REASONER.RESOLVE_CONCEPT, "text/plain", terminal), Concept.class);
@@ -427,7 +427,7 @@ public class LandCoverLive {
       for (Throwable cause = failure; cause != null; cause = cause.getCause()) causes.add(cause.toString());
       reason = String.join(" / ",causes);
     }
-    check(reason.contains("landcover:ContinuousCoverage"), "Unexpected rejection: " + reason);
+    check(reason.contains("land:ContinuousCoverage"), "Unexpected rejection: " + reason);
     return reason;
   }
 
@@ -469,9 +469,9 @@ public class LandCoverLive {
         String archiveHash = hash(Files.readAllBytes(archive));
         var report = new TreeMap<String,Object>(exercise(facade,actor,root,world,captured,archiveHash));
         var hierarchy = new TreeMap<String,Integer>();
-        var landcover = world.getOntologies().stream().filter(o -> "landcover".equals(o.getUrn())).findFirst().orElseThrow();
+        var landcover = world.getOntologies().stream().filter(o -> "land".equals(o.getUrn())).findFirst().orElseThrow();
         for (var statement : landcover.getStatements())
-          checkHierarchy(actor, statement, null, "landcover:" + statement.getUrn(), hierarchy);
+          checkHierarchy(actor, statement, null, "land:" + statement.getUrn(), hierarchy);
         report.put("landcoverHierarchy", hierarchy);
         report.put("worldview",world.getUrn());
         report.put("archiveSha256",archiveHash);

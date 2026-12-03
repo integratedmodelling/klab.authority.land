@@ -51,14 +51,14 @@ class ReasonerPatternSemanticsTest {
     });
     var actor = new ReasonerPatternSemantics(host, "imod");
     var role = PatternSemantics.Role.IDENTITY;
-    actor.validate("landcover:Tree", role);
+    actor.validate("land:Tree", role);
     actor.sealCatalog();
-    actor.validate("landcover:Tree", role);
+    actor.validate("land:Tree", role);
     assertEquals(1, checks.get());
-    actor.validate("landcover:Other", role);
-    actor.validate("landcover:Other", role);
+    actor.validate("land:Other", role);
+    actor.validate("land:Other", role);
     assertEquals(3, checks.get());
-    new ReasonerPatternSemantics(host, "imod").validate("landcover:Tree", role);
+    new ReasonerPatternSemantics(host, "imod").validate("land:Tree", role);
     assertEquals(4, checks.get());
   }
 

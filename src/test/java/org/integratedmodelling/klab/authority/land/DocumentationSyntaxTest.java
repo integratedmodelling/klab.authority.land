@@ -18,7 +18,7 @@ class DocumentationSyntaxTest {
   private record Snippet(Path path, String declaration) {}
   private static final Pattern FENCE = Pattern.compile("(?ms)^```(?:text|kwv)\\R(.*?)^```[\\t ]*");
   private static final Pattern BINDING = Pattern.compile(
-      "(?s)identity\\s+\\w+\\s+requires\\s+authority\\s+\\w+\\s*\\{.*?\\};");
+      "(?s)identity\\s+\\w+\\s+(?:applies\\s+to\\s+[\\w.:]+\\s+)?requires\\s+authority\\s+\\w+\\s*\\{.*?\\};");
   private static final String HEADER = "ontology example in domain root version 1.0.0;\n";
 
   private static List<Snippet> snippets() throws Exception {

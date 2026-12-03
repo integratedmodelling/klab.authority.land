@@ -5,6 +5,7 @@ const props = defineProps(["context", "provider", "binding"]);
 const info = ref(null), draft = ref(null), matrix = ref(null), detail = ref(null), selected = ref(null);
 const sourceId = ref(""), targetId = ref(""), basis = ref("binding");
 const sourceFilter = ref(""), targetFilter = ref(""), rowStart = ref(0), columnStart = ref(0);
+const hideUnknown = ref(false);
 const error = ref(""), detailError = ref(""), loading = ref(false), describing = ref(false);
 const full = ref(false), fullDialog = ref(null), expandButton = ref(null), detailDialog = ref(null);
 let sequence = 0, descriptorRequest, matrixRequest, detailRequest, timer, refreshTimer, channel, disposed = false;
@@ -46,7 +47,7 @@ const customized = computed(() => draft.value && JSON.stringify(form(info.value.
 function remember() {
   if (!info.value || !settings.value.policy) return;
   try { sessionStorage.setItem(storageKey(), JSON.stringify({ baseline: info.value.policy, draft: draft.value, ...inputs.value,
-    sourceProviderId: sourceId.value, targetProviderId: targetId.value })); } catch {}
+    sourceProviderId: sourceId.value, targetProviderId: targetId.value, hideUnknown: hideUnknown.value })); } catch {}
 }
 function restore(data) {
   let saved;
@@ -60,6 +61,7 @@ function restore(data) {
     basis.value = saved.basis === "interpretations" ? "interpretations" : "binding";
     sourceFilter.value = saved.sourceFilter || "";
     targetFilter.value = saved.targetFilter || "";
+    hideUnknown.value = saved.hideUnknown === true;
     rowStart.value = saved.sourceOffset || 0;
     columnStart.value = saved.targetOffset || 0;
   }
@@ -108,6 +110,7 @@ function schedule() {
 watch([sourceId, sourceFilter], () => { rowStart.value = 0; }, { flush: "sync" });
 watch([targetId, targetFilter], () => { columnStart.value = 0; }, { flush: "sync" });
 watch(inputs, schedule, { flush: "sync" });
+watch(hideUnknown, remember);
 async function refresh() {
   if (disposed || !props.binding) return;
   descriptorRequest?.abort();
@@ -181,14 +184,27 @@ async function toggleFull() {
 async function restored() { full.value = false; await nextTick(); expandButton.value?.focus(); }
 const verdicts = { COMPATIBLE: "Match", INCOMPATIBLE: "Excluded", UNKNOWN: "Unknown", UNSUPPORTED: "Unsupported" };
 const symbols = { equivalent: ["=", "Equivalent"], both: ["↔", "Both directions"], forward: ["→", "Source to target"],
-  reverse: ["←", "Target to source"], excluded: ["×", "Excluded"], unknown: ["?", "Unknown"] };
+  reverse: ["←", "Target to source"], excluded: ["×", "Excluded"], unsupported: ["!", "Unsupported"], unknown: ["?", "Unknown"] };
 function kind(c) {
   const f = c.forward.status === "COMPATIBLE", r = c.reverse.status === "COMPATIBLE";
   if (f && r) return c.forward.distance === 0 && c.reverse.distance === 0 ? "equivalent" : "both";
   if (f) return "forward";
   if (r) return "reverse";
-  return c.forward.status === "INCOMPATIBLE" && c.reverse.status === "INCOMPATIBLE" ? "excluded" : "unknown";
+  if ([c.forward.status, c.reverse.status].includes("INCOMPATIBLE")) return "excluded";
+  return [c.forward.status, c.reverse.status].includes("UNSUPPORTED") ? "unsupported" : "unknown";
 }
+const visibleMatrix = computed(() => {
+  if (!matrix.value) return null;
+  const { source, target, cells } = matrix.value;
+  const kindByCell = cells.map(row => row.map(kind));
+  const showCell = (i, j) => !hideUnknown.value || kindByCell[i][j] !== "unknown";
+  const columns = target.classes.map((targetClass, index) => ({ targetClass, index }))
+    .filter(({ index }) => !hideUnknown.value || cells.some((_, row) => showCell(row, index)));
+  const rows = source.classes.map((sourceClass, row) => ({ sourceClass, cells: columns.map(({ targetClass, index }) => ({
+    targetClass, verdict: cells[row][index], kind: kindByCell[row][index], shown: showCell(row, index),
+  })) })).filter(row => !hideUnknown.value || row.cells.some(cell => cell.shown));
+  return { columns, rows };
+});
 function cellLabel(s, t, cell) {
   return s.label + " / " + t.label + ". Source to target: " + verdicts[cell.forward.status] +
     ". Target to source: " + verdicts[cell.reverse.status] + ".";
@@ -270,7 +286,7 @@ const link = uri => /^https?:\/\//i.test(uri);
             </div>
             <fieldset :disabled="draft.version === 'disabled'"><legend>Observable threshold tolerances</legend>
               <div v-for="(t,i) in draft.thresholds" :key="i" class="tolerance">
-                <label>Observable<input v-model="t.observable" placeholder="landcover:ImperviousFraction"></label>
+                <label>Observable<input v-model="t.observable" placeholder="land:ImperviousFraction"></label>
                 <label>Unit<input v-model="t.unit"></label><label>Half-width<input v-model="t.halfWidth" inputmode="decimal"></label>
                 <button type="button" @click="draft.thresholds.splice(i,1)">Remove</button>
               </div>
@@ -286,6 +302,7 @@ const link = uri => /^https?:\/\//i.test(uri);
           <div v-if="info.catalogs.length" class="filters">
             <label>Filter source classes<input v-model="sourceFilter" type="search" maxlength="256" placeholder="Code or class name"></label>
             <label>Filter target classes<input v-model="targetFilter" type="search" maxlength="256" placeholder="Code or class name"></label>
+            <label class="result-filter"><input v-model="hideUnknown" type="checkbox"> Hide pairs that are unknown in both directions</label>
           </div>
         </template>
         <p v-if="describing || loading" role="status">{{ describing ? 'Reading current class definitions…' : 'Comparing classes…' }}</p>
@@ -293,13 +310,14 @@ const link = uri => /^https?:\/\//i.test(uri);
         <template v-if="matrix">
           <div class="legend" aria-label="Match legend"><span v-for="([symbol,label],key) in symbols" :key="key"><b :class="key">{{ symbol }}</b> {{ label }}</span></div>
           <p v-if="!matrix.source.total || !matrix.target.total" role="status">No classes match the selected filters.</p>
+          <p v-else-if="!visibleMatrix.rows.length" role="status">All comparisons on this page are unknown in both directions.</p>
           <div v-else class="grid-scroll" tabindex="0" role="region" aria-label="Crosswalk comparison matrix">
             <table><caption class="sr">Rows are source classes. Columns are target classes. Select a comparison for its evidence in both directions.</caption>
-              <thead><tr><th scope="col">Source ↓<br>Target →</th><th v-for="t in matrix.target.classes" :key="t.code" scope="col"><code>{{ t.code }}</code>{{ t.label }}</th></tr></thead>
-              <tbody><tr v-for="(s,i) in matrix.source.classes" :key="s.code"><th scope="row"><code>{{ s.code }}</code>{{ s.label }}</th>
-                <td v-for="(c,j) in matrix.cells[i]" :key="matrix.target.classes[j].code">
-                  <button type="button" class="cell" :class="kind(c)" :title="cellLabel(s,matrix.target.classes[j],c)"
-                    :aria-label="cellLabel(s,matrix.target.classes[j],c)" @click="inspect(s,matrix.target.classes[j])">{{ symbols[kind(c)][0] }}</button>
+              <thead><tr><th scope="col">Source ↓<br>Target →</th><th v-for="{ targetClass: t } in visibleMatrix.columns" :key="t.code" scope="col"><code>{{ t.code }}</code>{{ t.label }}</th></tr></thead>
+              <tbody><tr v-for="{ sourceClass: s, cells } in visibleMatrix.rows" :key="s.code"><th scope="row"><code>{{ s.code }}</code>{{ s.label }}</th>
+                <td v-for="{ targetClass: t, verdict, kind, shown } in cells" :key="t.code">
+                  <button v-if="shown" type="button" class="cell" :class="kind" :title="cellLabel(s,t,verdict)"
+                    :aria-label="cellLabel(s,t,verdict)" @click="inspect(s,t)">{{ symbols[kind][0] }}</button>
                 </td></tr></tbody>
             </table>
           </div>
@@ -355,11 +373,13 @@ const link = uri => /^https?:\/\//i.test(uri);
 .lcw h4 { font: 600 1rem/1.4 var(--klab-font, system-ui); }
 .heading p { margin-top: .25rem; }
 .lcw label { display: grid; gap: .35rem; font-size: .9rem; font-weight: 600; min-width: 0; }
+.lcw .result-filter { display: flex; align-items: center; gap: .55rem; grid-column: 1 / -1; width: fit-content; }
 .lcw select, .lcw input, .lcw textarea, .lcw button {
   font: inherit; color: inherit; background: var(--klab-surface, #fff);
   border: 1px solid var(--klab-border, #a5b4ab); border-radius: .35rem;
 }
 .lcw select, .lcw input, .lcw textarea { width: 100%; min-width: 0; padding: .5rem; font-weight: 400; }
+.lcw .result-filter input { width: auto; margin: 0; }
 .lcw textarea { font: .85rem/1.5 ui-monospace, monospace; resize: vertical; }
 .lcw button { cursor: pointer; padding: .4rem .7rem; }
 .lcw button:disabled, .lcw :is(input, select):disabled { opacity: .55; cursor: default; }
@@ -398,7 +418,7 @@ const link = uri => /^https?:\/\//i.test(uri);
 .lcw .both { background: var(--klab-success-bg, #e2eee5); color: var(--klab-success, #235d40); }
 .lcw :is(.forward, .reverse) { background: var(--klab-selection, #e4eef6); color: var(--klab-action, #254f6c); }
 .lcw .excluded { background: var(--klab-danger-bg, #f5e5e0); color: var(--klab-danger, #823d31); }
-.lcw .unknown { background: var(--klab-surface, #fff); color: var(--klab-muted, #53665b); }
+.lcw :is(.unknown, .unsupported) { background: var(--klab-surface, #fff); color: var(--klab-muted, #53665b); }
 .lcw .cell:hover { box-shadow: inset 0 0 0 2px currentColor; }
 .lcw .cell:focus-visible { outline-offset: -3px; }
 .pagers { font-size: .86rem; }

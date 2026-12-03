@@ -2,7 +2,7 @@
 
 This catalog contains 44 class interpretations. CLC polygons use a 25 ha minimum mapping unit and a 100 m minimum width for linear features. The expressions describe a patch supplied by the caller. Production generalization and the regional exceptions mentioned below require additional evidence. [Copernicus illustrated nomenclature guidelines](https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/docs/pdf/CLC2018_Nomenclature_illustrated_guide_20190510.pdf)
 
-Each block gives the exact ordered composition followed by its typed criteria. Short criterion names belong to `landcover:` and refer to the root `patch` (`landcover:CoverPatch`). Brackets include the endpoint and parentheses exclude it. The unit `1` denotes a fraction. The name after `@` is the aggregation and an optional suffix changes the time support from `reference-year`. Attributes use `patch-character`. The proposed configurations, measurement conventions and activation example are in the [prototype guide](README.md). [Runtime catalog](../../src/main/resources/catalogs/corine_2018_rules_v1.yaml)
+Each block gives the exact ordered composition followed by its typed criteria. Short criterion names belong to `land:` and refer to the root `patch` (`land:CoverPatch`). Brackets include the endpoint and parentheses exclude it. The unit `1` denotes a fraction. The name after `@` is the aggregation and an optional suffix changes the time support from `reference-year`. Attributes use `patch-character`. The proposed configurations, measurement conventions and activation example are in the [prototype guide](README.md). [Runtime catalog](../../src/main/resources/catalogs/corine_2018_rules_v1.yaml)
 
 The ordinary forest rules follow the guide’s strict crown-cover bound above 30% and its planted-density alternative. Some applicability lists also use inclusive wording at 30%. Regional low-cover forests, short plantations and mapping exceptions are identified in the relevant class notes.
 
@@ -11,7 +11,7 @@ The ordinary forest rules follow the guide’s strict crown-cover bound above 30
 Joined-up residential fabric with a sealed ground fraction above 80%.
 
 ```text
-landcover:ContinuousCoverage(landcover:ImperviousSurface)
+land:ContinuousCoverage(land:ImperviousSurface)
 ALL(ResidentialFabric, ImperviousFraction ∈ (0.8, +∞) 1 @area-fraction)
 ```
 
@@ -22,7 +22,7 @@ Use the headline strict boundary at 80%. Sealing is measured beneath street tree
 Residential fabric broken up by gardens, other vegetation or open ground, with 30–80% sealed ground.
 
 ```text
-landcover:DiscontinuousCoverage(landcover:ImperviousSurface)
+land:DiscontinuousCoverage(land:ImperviousSurface)
 ALL(ResidentialFabric, ImperviousFraction ∈ [0.3, 0.8] 1 @area-fraction)
 ```
 
@@ -33,7 +33,7 @@ The gaps are structural. They can contain bare soil, so vegetation is not a comp
 A developed unit used for industry, commerce or public services.
 
 ```text
-landcover:DominantCover(landcover:ArtificialSurface)
+land:DominantCover(land:ArtificialSurface)
 ANY(IndustrialUse, CommercialUse, PublicServiceUse)
 ```
 
@@ -44,7 +44,7 @@ Function separates three admissible uses from housing. The surfaces can include 
 Road or rail corridors with associated land, mapped at a minimum width of 100 m.
 
 ```text
-landcover:LinearNetwork(landcover:TransportInfrastructure)
+land:LinearNetwork(land:TransportInfrastructure)
 ALL(ANY(RoadTransport, RailTransport), MappedCorridorWidth ∈ [100, +∞) m @mapped-corridor-width)
 ```
 
@@ -55,7 +55,7 @@ The bound is on the delineated corridor including ancillary strips. The guide al
 Harbour infrastructure serving vessels, including working ports and marinas.
 
 ```text
-landcover:ArealCoverage(landcover:TransportInfrastructure)
+land:ArealCoverage(land:TransportInfrastructure)
 WaterTransport
 ```
 
@@ -66,7 +66,7 @@ Water transport identifies the facility. A dockyard within a port can qualify wi
 Ground installations for air transport, with runways and associated airport land.
 
 ```text
-landcover:ArealCoverage(landcover:TransportInfrastructure)
+land:ArealCoverage(land:TransportInfrastructure)
 AirTransport
 ```
 
@@ -77,7 +77,7 @@ Operational purpose also covers recognizable retained installations. The prototy
 Surface workings for quarrying or open-pit mining, including workings that have flooded.
 
 ```text
-landcover:ExcavatedCoverage(landcover:EarthMaterial)
+land:ExcavatedCoverage(land:EarthMaterial)
 MineralExtraction
 ```
 
@@ -88,7 +88,7 @@ The excavated form and extraction use distinguish a quarry from a natural exposu
 Land where municipal, industrial or mining waste has been deposited.
 
 ```text
-landcover:DepositedCoverage(landcover:DiscardedMaterial)
+land:DepositedCoverage(land:DiscardedMaterial)
 WasteDisposal
 ```
 
@@ -99,7 +99,7 @@ An accumulation with disposal use can include mine spoil. No individual waste su
 Ground being converted through construction, excavation or earthworks.
 
 ```text
-landcover:ChangingCoverage(landcover:ArtificialSurface)
+land:ChangingCoverage(land:ArtificialSurface)
 UnderConstruction
 ```
 
@@ -110,7 +110,7 @@ The argument identifies the developing artificial surface. The change is observe
 Vegetated open space within or partly enclosed by settlement.
 
 ```text
-landcover:DominantCover(landcover:Vegetation)
+land:DominantCover(land:Vegetation)
 UrbanGreenSpace
 ```
 
@@ -121,7 +121,7 @@ Urban enclosure and green-space use distinguish a park from agriculture. The rul
 Land devoted to sport or recreation, including grounds with grass, buildings or bare surfaces.
 
 ```text
-landcover:ArealCoverage(landcover:SurfaceComponent)
+land:ArealCoverage(land:SurfaceComponent)
 ANY(SportUse, LeisureUse)
 ```
 
@@ -132,7 +132,7 @@ The broad material slot is intentional. The bounds of a golf course or campsite 
 Arable parcels under principally rainfed cultivation, including rotational fallow.
 
 ```text
-landcover:ManagedParcels(landcover:ArableLand)
+land:ManagedParcels(land:ArableLand)
 RainfedCultivation
 ```
 
@@ -143,7 +143,7 @@ The arable land identity persists during fallow. Occasional portable sprinklers 
 Arable land regularly supplied with irrigation through permanent works.
 
 ```text
-landcover:ManagedParcels(landcover:ArableLand)
+land:ManagedParcels(land:ArableLand)
 ALL(RegularIrrigation, FixedIrrigationWorks)
 ```
 
@@ -154,7 +154,7 @@ A water application and maintained infrastructure are separate requirements. The
 Rice paddies prepared for cultivation with recurring flooded and exposed phases.
 
 ```text
-landcover:SeasonalAlternation(landcover:InundatedGround,landcover:ExposedGround)
+land:SeasonalAlternation(land:InundatedGround,land:ExposedGround)
 PaddyRiceCultivation
 ```
 
@@ -165,7 +165,7 @@ The cycle applies to the managed field across growing seasons. A wet image alone
 Managed land in which vineyard parcels occupy the majority of the area.
 
 ```text
-landcover:PlantedStand(landcover:Grapevine)
+land:PlantedStand(land:Grapevine)
 VineParcelFraction ∈ (0.5, +∞) 1 @area-fraction
 ```
 
@@ -176,7 +176,7 @@ The denominator is parcel area including the inter-row space. The guide also use
 Orchards and berry plantations for harvest, including nut orchards.
 
 ```text
-landcover:PlantedStand(landcover:FruitCrop)
+land:PlantedStand(land:FruitCrop)
 ALL(FruitProduction, FruitParcelFraction ∈ [0.5, +∞) 1 @area-fraction)
 ```
 
@@ -187,7 +187,7 @@ Parcel share handles the mosaic case. FruitCrop covers the orchard and berry gro
 Cultivated olive groves, including mixed planting where olives occupy a majority.
 
 ```text
-landcover:PlantedStand(landcover:CultivatedOlive)
+land:PlantedStand(land:CultivatedOlive)
 OliveParcelFraction ∈ (0.5, +∞) 1 @area-fraction
 ```
 
@@ -198,7 +198,7 @@ The share refers to occupied cultivation area, including spacing between trees. 
 Long-lived grass swards used for grazing or mowing, and grasslands shaped by strong human disturbance.
 
 ```text
-landcover:PersistentCoverage(landcover:Graminoid)
+land:PersistentCoverage(land:Graminoid)
 ANY(GrazingUse, ForageMowing, StrongHumanDisturbance)
 ```
 
@@ -209,7 +209,7 @@ Alternative use evidence distinguishes hay meadows from grazing land. Some aband
 Annual crops occupy a majority of a parcel that also carries permanent crops.
 
 ```text
-landcover:WithinParcelMixture(landcover:AnnualCrop,landcover:PerennialCrop)
+land:WithinParcelMixture(land:AnnualCrop,land:PerennialCrop)
 AnnualCropFraction ∈ (0.5, +∞) 1 @area-fraction
 ```
 
@@ -220,7 +220,7 @@ The two uses coexist in the same parcel. Separate neighbouring fields belong to 
 A fine-grained patchwork of cultivated parcels with different agricultural uses.
 
 ```text
-landcover:ParcelMosaic(landcover:AgriculturalLand)
+land:ParcelMosaic(land:AgriculturalLand)
 ALL(
   ANY(
     ALL(
@@ -251,7 +251,7 @@ A mosaic can contain two broad cultivation types or several permanent crop types
 Agricultural parcels intermixed with substantial natural or seminatural patches.
 
 ```text
-landcover:ParcelMosaic(landcover:AgriculturalLand,landcover:NaturalCover)
+land:ParcelMosaic(land:AgriculturalLand,land:NaturalCover)
 ALL(NaturalPatchFraction ∈ (0.25, 0.75) 1 @area-fraction, LargestComponentParcelArea ∈ (−∞, 25) ha @maximum-parcel-area)
 ```
 
@@ -262,7 +262,7 @@ NaturalCover includes woodland, wetland, water and rock. Its share lies strictly
 Forestry trees over cultivated ground or pasture managed as agroforestry.
 
 ```text
-landcover:OverstoreyAbove(landcover:ForestryTree,landcover:AgriculturalLand)
+land:OverstoreyAbove(land:ForestryTree,land:AgriculturalLand)
 ALL(AgroforestryManagement, ANY(ArableCultivation, GrazingUse), TreeFraction ∈ (−∞, 0.3] 1 @area-fraction)
 ```
 
@@ -273,7 +273,7 @@ Joint management distinguishes a dehesa from a meadow with incidental trees. COR
 Forest in which broadleaved trees account for over three quarters of the tree canopy.
 
 ```text
-landcover:DominantCover(landcover:BroadleavedTree)
+land:DominantCover(land:BroadleavedTree)
 ALL(ALL(ANY(TreeFraction ∈ (0.3, +∞) 1 @area-fraction, ALL(Plantation, TreeStemDensity ∈ [500, +∞) ha^-1 @stems-per-area)), CanopyHeight ∈ [5, +∞) m @tree-stratum-height), BroadleafCrownShare ∈ (0.75, +∞) 1 @share-of-tree-canopy)
 ```
 
@@ -284,7 +284,7 @@ Use stand height and the crown-cover or planted-density route. The share is with
 Forest in which conifers account for over three quarters of the tree canopy.
 
 ```text
-landcover:DominantCover(landcover:ConiferTree)
+land:DominantCover(land:ConiferTree)
 ALL(ALL(ANY(TreeFraction ∈ (0.3, +∞) 1 @area-fraction, ALL(Plantation, TreeStemDensity ∈ [500, +∞) ha^-1 @stems-per-area)), CanopyHeight ∈ [5, +∞) m @tree-stratum-height), ConiferCrownShare ∈ (0.75, +∞) 1 @share-of-tree-canopy)
 ```
 
@@ -295,7 +295,7 @@ Deciduous conifers qualify. This prototype models the ordinary stand and plantat
 Forest with appreciable broadleaved and coniferous components and neither group exceeding three quarters of the canopy.
 
 ```text
-landcover:ArealCoverage(landcover:BroadleavedTree,landcover:ConiferTree)
+land:ArealCoverage(land:BroadleavedTree,land:ConiferTree)
 ALL(ALL(ANY(TreeFraction ∈ (0.3, +∞) 1 @area-fraction, ALL(Plantation, TreeStemDensity ∈ [500, +∞) ha^-1 @stems-per-area)), CanopyHeight ∈ [5, +∞) m @tree-stratum-height), BroadleafCrownShare ∈ [0.25, 0.75] 1 @share-of-tree-canopy, ConiferCrownShare ∈ [0.25, 0.75] 1 @share-of-tree-canopy)
 ```
 
@@ -306,7 +306,7 @@ The inclusive shares follow the applicability list. Mixing can occur within stan
 Low-productivity, largely natural grassland with herbs covering at least half the area and at most 1.5 m tall.
 
 ```text
-landcover:DominantCover(landcover:NaturalHerb)
+land:DominantCover(land:NaturalHerb)
 ALL(HerbFraction ∈ [0.5, +∞) 1 @area-fraction, HerbHeight ∈ (−∞, 1.5] m @herb-stratum-height, LowHumanInfluence, LowProductivity)
 ```
 
@@ -317,7 +317,7 @@ The management and productivity criteria distinguish this case from improved pas
 Low, closed heath or moor vegetation maintained as a mature shrub formation.
 
 ```text
-landcover:ContinuousCoverage(landcover:DwarfShrub)
+land:ContinuousCoverage(land:DwarfShrub)
 ClimaxScrub
 ```
 
@@ -328,7 +328,7 @@ The continuous low stratum and mature state represent the main heath case. Icela
 Mature scrub with hard-leaved woody plants, including maquis and garrigue.
 
 ```text
-landcover:DominantCover(landcover:SclerophyllousShrub)
+land:DominantCover(land:SclerophyllousShrub)
 ClimaxScrub
 ```
 
@@ -339,7 +339,7 @@ The functional leaf trait identifies this vegetation across species. Openness va
 Shrubby or herbaceous ground in transition to or from woodland.
 
 ```text
-landcover:ChangingCoverage(landcover:WoodyVegetation)
+land:ChangingCoverage(land:WoodyVegetation)
 ANY(WoodlandRecovery, WoodlandDegradation)
 ```
 
@@ -350,7 +350,7 @@ A time series or stand history distinguishes development from stable scrub. Both
 Beaches, dunes and flats of sand or gravel with at most one tenth vegetation.
 
 ```text
-landcover:ArealCoverage(landcover:LooseMineral)
+land:ArealCoverage(land:LooseMineral)
 ALL(VegetationFraction ∈ (−∞, 0.1] 1 @area-fraction, NaturalSedimentLandform)
 ```
 
@@ -361,7 +361,7 @@ The landform qualifier includes inland sediment fields and torrential channel be
 Predominantly exposed rock with little or no vegetation.
 
 ```text
-landcover:ArealCoverage(landcover:Rock)
+land:ArealCoverage(land:Rock)
 ALL(RockFraction ∈ [0.9, +∞) 1 @area-fraction, VegetationFraction ∈ (−∞, 0.1) 1 @area-fraction)
 ```
 
@@ -372,7 +372,7 @@ The ordinary rock-outcrop and scree case uses both source bounds. Salt pans and 
 Open ground with scattered vegetation covering 10–50% of the surface.
 
 ```text
-landcover:DiscontinuousCoverage(landcover:Vegetation)
+land:DiscontinuousCoverage(land:Vegetation)
 ALL(VegetationFraction ∈ [0.1, 0.5] 1 @area-fraction, NaturallyExposedGround)
 ```
 
@@ -383,7 +383,7 @@ The rest of the patch is naturally bare. Use growing-season evidence for ephemer
 Recently burned natural woody cover with a recognizable burn scar.
 
 ```text
-landcover:ChangingCoverage(landcover:WoodyVegetation)
+land:ChangingCoverage(land:WoodyVegetation)
 ALL(VisibleBurnScar, TimeSinceFire ∈ (−∞, 1] year @time-since-last-fire)
 ```
 
@@ -394,7 +394,7 @@ The prior woody cover and visible fire effect distinguish burns from dark soil. 
 Perennial snowfields and glaciers, delineated around their seasonal minimum.
 
 ```text
-landcover:DominantCover(landcover:SnowOrIce)
+land:DominantCover(land:SnowOrIce)
 ALL(Perennial, PerennialSnowIceFraction ∈ [0.5, +∞) 1 @annual-minimum-area-fraction)
 ```
 
@@ -405,7 +405,7 @@ The half-area tie is assigned to snow or ice for the illustrated mixed-rock case
 Herbaceous inland marsh in low ground subject to flooding and prolonged saturation.
 
 ```text
-landcover:DominantCover(landcover:WetlandHerb)
+land:DominantCover(land:WetlandHerb)
 ALL(InlandSetting, Waterlogged, FloodProne)
 ```
 
@@ -416,7 +416,7 @@ The hydrological regime and inland setting distinguish marsh from dry grassland.
 Wetland in which peat has accumulated, including bogs affected by peat cutting.
 
 ```text
-landcover:ArealCoverage(landcover:Peat)
+land:ArealCoverage(land:Peat)
 MireOrigin
 ```
 
@@ -427,7 +427,7 @@ Mire origin distinguishes peat in place from deposited peat products. Active pea
 Low coastal vegetation adapted to salt and liable to inundation by seawater.
 
 ```text
-landcover:ArealCoverage(landcover:SaltTolerantVegetation)
+land:ArealCoverage(land:SaltTolerantVegetation)
 ALL(CoastalSetting, SeaFloodProne)
 ```
 
@@ -438,7 +438,7 @@ Susceptibility to marine flooding distinguishes this from inland saline marsh. T
 Embanked pans used, or still recognizably arranged, for evaporative salt production.
 
 ```text
-landcover:ImpoundedBasins(landcover:SalineWater)
+land:ImpoundedBasins(land:SalineWater)
 SaltEvaporationUse
 ```
 
@@ -449,7 +449,7 @@ The impoundment and use distinguish a saltworks from natural salt marsh. Later a
 A shore flat exposed at low water and covered again by the tide.
 
 ```text
-landcover:TidalAlternation(landcover:InundatedGround,landcover:ExposedGround)
+land:TidalAlternation(land:InundatedGround,land:ExposedGround)
 IntertidalFlat
 ```
 
@@ -460,7 +460,7 @@ The tide supplies evidence of recurrence. The substrate can be mud, sand or rock
 River or canal occupying a mapped drainage corridor at least 100 m wide.
 
 ```text
-landcover:LinearChannel(landcover:FlowingWater)
+land:LinearChannel(land:FlowingWater)
 MappedCorridorWidth ∈ [100, +∞) m @mapped-corridor-width
 ```
 
@@ -471,7 +471,7 @@ The width can include the seasonal channel bed. The prototype omits detailed rul
 Inland standing water present through most of the year in a lake, pond or reservoir.
 
 ```text
-landcover:ArealCoverage(landcover:StandingWater)
+land:ArealCoverage(land:StandingWater)
 ALL(InlandSetting, WaterPresentMostOfYear)
 ```
 
@@ -482,7 +482,7 @@ Standing water and inland setting carry the distinction. The source gives no nin
 Coastal brackish or saline water held behind a barrier with restricted sea exchange.
 
 ```text
-landcover:BarrierEnclosedWater(landcover:SalineWater)
+land:BarrierEnclosedWater(land:SalineWater)
 CoastalSetting
 ```
 
@@ -493,7 +493,7 @@ The configuration records the barrier and restricted exchange even when an inlet
 River-mouth water within the reach of the rising and falling tide.
 
 ```text
-landcover:TidalChannel(landcover:FlowingWater)
+land:TidalChannel(land:FlowingWater)
 RiverMouth
 ```
 
@@ -504,7 +504,7 @@ River discharge and tidal influence are defining. A prescribed salinity would ex
 Marine surface seaward of the low-tide limit, including coastal inlets open to the sea.
 
 ```text
-landcover:ArealCoverage(landcover:MarineWater)
+land:ArealCoverage(land:MarineWater)
 SeawardOfLowWater
 ```
 

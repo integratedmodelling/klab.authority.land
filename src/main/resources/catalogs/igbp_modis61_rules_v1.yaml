@@ -20,18 +20,18 @@ entries:
       - "The two numerical tests describe the tree stratum as a whole. Dominance of the evergreen needleleaf group has no separate numeric threshold in Table 3."
     rule:
       schemaVersion: 2
-      composition: "landcover:DominantCover(landcover:EvergreenNeedleleafTree)"
+      composition: "land:DominantCover(land:EvergreenNeedleleafTree)"
       participants:
-        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
       profiles: []
       criteria:
         kind: group
         operator: ALL
         minimum: 0
         children:
-          - {kind: constraint, participant: patch, observable: "landcover:TreeFraction", unit: "1", minimum: 0.6, minimumInclusive: false, maximum: null, maximumInclusive: false,
+          - {kind: constraint, participant: patch, observable: "land:TreeFraction", unit: "1", minimum: 0.6, minimumInclusive: false, maximum: null, maximumInclusive: false,
              support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
-          - {kind: constraint, participant: patch, observable: "landcover:CanopyHeight", unit: "m", minimum: 2, minimumInclusive: false, maximum: null, maximumInclusive: false,
+          - {kind: constraint, participant: patch, observable: "land:CanopyHeight", unit: "m", minimum: 2, minimumInclusive: false, maximum: null, maximumInclusive: false,
              support: {space: reference-patch, time: reference-year, aggregation: tree-stratum-height}}
       provenance:
         source: "https://lpdaac.usgs.gov/documents/1409/MCD12_User_Guide_V61.pdf#page=9"
@@ -47,18 +47,18 @@ entries:
       - "The broadleaf functional group includes evergreen palms here. The rule measures total tree cover separately from leaf traits."
     rule:
       schemaVersion: 2
-      composition: "landcover:DominantCover(landcover:EvergreenBroadleafTree)"
+      composition: "land:DominantCover(land:EvergreenBroadleafTree)"
       participants:
-        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
       profiles: []
       criteria:
         kind: group
         operator: ALL
         minimum: 0
         children:
-          - {kind: constraint, participant: patch, observable: "landcover:TreeFraction", unit: "1", minimum: 0.6, minimumInclusive: false, maximum: null, maximumInclusive: false,
+          - {kind: constraint, participant: patch, observable: "land:TreeFraction", unit: "1", minimum: 0.6, minimumInclusive: false, maximum: null, maximumInclusive: false,
              support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
-          - {kind: constraint, participant: patch, observable: "landcover:CanopyHeight", unit: "m", minimum: 2, minimumInclusive: false, maximum: null, maximumInclusive: false,
+          - {kind: constraint, participant: patch, observable: "land:CanopyHeight", unit: "m", minimum: 2, minimumInclusive: false, maximum: null, maximumInclusive: false,
              support: {space: reference-patch, time: reference-year, aggregation: tree-stratum-height}}
       provenance:
         source: "https://lpdaac.usgs.gov/documents/1409/MCD12_User_Guide_V61.pdf#page=9"
@@ -74,18 +74,18 @@ entries:
       - "Both leaf habit and leaf form matter. Treating all conifers as evergreen would erase this class."
     rule:
       schemaVersion: 2
-      composition: "landcover:DominantCover(landcover:DeciduousNeedleleafTree)"
+      composition: "land:DominantCover(land:DeciduousNeedleleafTree)"
       participants:
-        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
       profiles: []
       criteria:
         kind: group
         operator: ALL
         minimum: 0
         children:
-          - {kind: constraint, participant: patch, observable: "landcover:TreeFraction", unit: "1", minimum: 0.6, minimumInclusive: false, maximum: null, maximumInclusive: false,
+          - {kind: constraint, participant: patch, observable: "land:TreeFraction", unit: "1", minimum: 0.6, minimumInclusive: false, maximum: null, maximumInclusive: false,
              support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
-          - {kind: constraint, participant: patch, observable: "landcover:CanopyHeight", unit: "m", minimum: 2, minimumInclusive: false, maximum: null, maximumInclusive: false,
+          - {kind: constraint, participant: patch, observable: "land:CanopyHeight", unit: "m", minimum: 2, minimumInclusive: false, maximum: null, maximumInclusive: false,
              support: {space: reference-patch, time: reference-year, aggregation: tree-stratum-height}}
       provenance:
         source: "https://lpdaac.usgs.gov/documents/1409/MCD12_User_Guide_V61.pdf#page=9"
@@ -101,18 +101,18 @@ entries:
       - "Use a functional group rather than requiring a particular genus. The strict height and cover bounds are shared across the four forest classes."
     rule:
       schemaVersion: 2
-      composition: "landcover:DominantCover(landcover:DeciduousBroadleafTree)"
+      composition: "land:DominantCover(land:DeciduousBroadleafTree)"
       participants:
-        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
       profiles: []
       criteria:
         kind: group
         operator: ALL
         minimum: 0
         children:
-          - {kind: constraint, participant: patch, observable: "landcover:TreeFraction", unit: "1", minimum: 0.6, minimumInclusive: false, maximum: null, maximumInclusive: false,
+          - {kind: constraint, participant: patch, observable: "land:TreeFraction", unit: "1", minimum: 0.6, minimumInclusive: false, maximum: null, maximumInclusive: false,
              support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
-          - {kind: constraint, participant: patch, observable: "landcover:CanopyHeight", unit: "m", minimum: 2, minimumInclusive: false, maximum: null, maximumInclusive: false,
+          - {kind: constraint, participant: patch, observable: "land:CanopyHeight", unit: "m", minimum: 2, minimumInclusive: false, maximum: null, maximumInclusive: false,
              support: {space: reference-patch, time: reference-year, aggregation: tree-stratum-height}}
       provenance:
         source: "https://lpdaac.usgs.gov/documents/1409/MCD12_User_Guide_V61.pdf#page=9"
@@ -128,9 +128,9 @@ entries:
       - "The denominator for habit is the canopy. Total tree cover has its own bound. A 1:1 ratio would discard valid mixtures and confuse this class with CORINE’s leaf-form mixture."
     rule:
       schemaVersion: 2
-      composition: "landcover:ArealCoverage(landcover:EvergreenTree,landcover:DeciduousTree)"
+      composition: "land:ArealCoverage(land:EvergreenTree,land:DeciduousTree)"
       participants:
-        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
       profiles: []
       criteria:
         kind: group
@@ -141,13 +141,13 @@ entries:
             operator: ALL
             minimum: 0
             children:
-              - {kind: constraint, participant: patch, observable: "landcover:TreeFraction", unit: "1", minimum: 0.6, minimumInclusive: false, maximum: null, maximumInclusive: false,
+              - {kind: constraint, participant: patch, observable: "land:TreeFraction", unit: "1", minimum: 0.6, minimumInclusive: false, maximum: null, maximumInclusive: false,
                  support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
-              - {kind: constraint, participant: patch, observable: "landcover:CanopyHeight", unit: "m", minimum: 2, minimumInclusive: false, maximum: null, maximumInclusive: false,
+              - {kind: constraint, participant: patch, observable: "land:CanopyHeight", unit: "m", minimum: 2, minimumInclusive: false, maximum: null, maximumInclusive: false,
                  support: {space: reference-patch, time: reference-year, aggregation: tree-stratum-height}}
-          - {kind: constraint, participant: patch, observable: "landcover:EvergreenCrownShare", unit: "1", minimum: 0.4, minimumInclusive: true, maximum: 0.6, maximumInclusive: true,
+          - {kind: constraint, participant: patch, observable: "land:EvergreenCrownShare", unit: "1", minimum: 0.4, minimumInclusive: true, maximum: 0.6, maximumInclusive: true,
              support: {space: reference-patch, time: reference-year, aggregation: share-of-tree-canopy}}
-          - {kind: constraint, participant: patch, observable: "landcover:DeciduousCrownShare", unit: "1", minimum: 0.4, minimumInclusive: true, maximum: 0.6, maximumInclusive: true,
+          - {kind: constraint, participant: patch, observable: "land:DeciduousCrownShare", unit: "1", minimum: 0.4, minimumInclusive: true, maximum: 0.6, maximumInclusive: true,
              support: {space: reference-patch, time: reference-year, aggregation: share-of-tree-canopy}}
       provenance:
         source: "https://lpdaac.usgs.gov/documents/1409/MCD12_User_Guide_V61.pdf#page=9"
@@ -163,18 +163,18 @@ entries:
       - "The strict lower cover bound distinguishes closed shrubland at the same shrub height. The source gives no regular-spacing requirement."
     rule:
       schemaVersion: 2
-      composition: "landcover:DominantCover(landcover:Shrub)"
+      composition: "land:DominantCover(land:Shrub)"
       participants:
-        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
       profiles: []
       criteria:
         kind: group
         operator: ALL
         minimum: 0
         children:
-          - {kind: constraint, participant: patch, observable: "landcover:ShrubFraction", unit: "1", minimum: 0.6, minimumInclusive: false, maximum: null, maximumInclusive: false,
+          - {kind: constraint, participant: patch, observable: "land:ShrubFraction", unit: "1", minimum: 0.6, minimumInclusive: false, maximum: null, maximumInclusive: false,
              support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
-          - {kind: constraint, participant: patch, observable: "landcover:ShrubHeight", unit: "m", minimum: 1, minimumInclusive: true, maximum: 2, maximumInclusive: true,
+          - {kind: constraint, participant: patch, observable: "land:ShrubHeight", unit: "m", minimum: 1, minimumInclusive: true, maximum: 2, maximumInclusive: true,
              support: {space: reference-patch, time: reference-year, aggregation: shrub-stratum-height}}
       provenance:
         source: "https://lpdaac.usgs.gov/documents/1409/MCD12_User_Guide_V61.pdf#page=9"
@@ -190,18 +190,18 @@ entries:
       - "The printed range includes 60% in this prototype. A shrub-presence pattern alone would collapse this class into closed shrubland."
     rule:
       schemaVersion: 2
-      composition: "landcover:DominantCover(landcover:Shrub)"
+      composition: "land:DominantCover(land:Shrub)"
       participants:
-        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
       profiles: []
       criteria:
         kind: group
         operator: ALL
         minimum: 0
         children:
-          - {kind: constraint, participant: patch, observable: "landcover:ShrubFraction", unit: "1", minimum: 0.1, minimumInclusive: true, maximum: 0.6, maximumInclusive: true,
+          - {kind: constraint, participant: patch, observable: "land:ShrubFraction", unit: "1", minimum: 0.1, minimumInclusive: true, maximum: 0.6, maximumInclusive: true,
              support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
-          - {kind: constraint, participant: patch, observable: "landcover:ShrubHeight", unit: "m", minimum: 1, minimumInclusive: true, maximum: 2, maximumInclusive: true,
+          - {kind: constraint, participant: patch, observable: "land:ShrubHeight", unit: "m", minimum: 1, minimumInclusive: true, maximum: 2, maximumInclusive: true,
              support: {space: reference-patch, time: reference-year, aggregation: shrub-stratum-height}}
       provenance:
         source: "https://lpdaac.usgs.gov/documents/1409/MCD12_User_Guide_V61.pdf#page=9"
@@ -217,18 +217,18 @@ entries:
       - "Table 3 supplies a tree criterion. An obligatory grass abundance or understory ratio would add a condition. The printed boundary at 30% is shared with code 9."
     rule:
       schemaVersion: 2
-      composition: "landcover:ArealCoverage(landcover:Tree)"
+      composition: "land:ArealCoverage(land:Tree)"
       participants:
-        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
       profiles: []
       criteria:
         kind: group
         operator: ALL
         minimum: 0
         children:
-          - {kind: constraint, participant: patch, observable: "landcover:TreeFraction", unit: "1", minimum: 0.3, minimumInclusive: true, maximum: 0.6, maximumInclusive: true,
+          - {kind: constraint, participant: patch, observable: "land:TreeFraction", unit: "1", minimum: 0.3, minimumInclusive: true, maximum: 0.6, maximumInclusive: true,
              support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
-          - {kind: constraint, participant: patch, observable: "landcover:CanopyHeight", unit: "m", minimum: 2, minimumInclusive: false, maximum: null, maximumInclusive: false,
+          - {kind: constraint, participant: patch, observable: "land:CanopyHeight", unit: "m", minimum: 2, minimumInclusive: false, maximum: null, maximumInclusive: false,
              support: {space: reference-patch, time: reference-year, aggregation: tree-stratum-height}}
       provenance:
         source: "https://lpdaac.usgs.gov/documents/1409/MCD12_User_Guide_V61.pdf#page=9"
@@ -244,18 +244,18 @@ entries:
       - "At 30% the printed ranges for codes 8 and 9 touch. The prototype preserves this ambiguity so that a measurement can satisfy both."
     rule:
       schemaVersion: 2
-      composition: "landcover:ArealCoverage(landcover:Tree)"
+      composition: "land:ArealCoverage(land:Tree)"
       participants:
-        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
       profiles: []
       criteria:
         kind: group
         operator: ALL
         minimum: 0
         children:
-          - {kind: constraint, participant: patch, observable: "landcover:TreeFraction", unit: "1", minimum: 0.1, minimumInclusive: true, maximum: 0.3, maximumInclusive: true,
+          - {kind: constraint, participant: patch, observable: "land:TreeFraction", unit: "1", minimum: 0.1, minimumInclusive: true, maximum: 0.3, maximumInclusive: true,
              support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
-          - {kind: constraint, participant: patch, observable: "landcover:CanopyHeight", unit: "m", minimum: 2, minimumInclusive: false, maximum: null, maximumInclusive: false,
+          - {kind: constraint, participant: patch, observable: "land:CanopyHeight", unit: "m", minimum: 2, minimumInclusive: false, maximum: null, maximumInclusive: false,
              support: {space: reference-patch, time: reference-year, aggregation: tree-stratum-height}}
       provenance:
         source: "https://lpdaac.usgs.gov/documents/1409/MCD12_User_Guide_V61.pdf#page=9"
@@ -271,12 +271,12 @@ entries:
       - "The guide specifies annual life history and height. Naturalness, grazing and a fixed grass percentage would each narrow this product class."
     rule:
       schemaVersion: 2
-      composition: "landcover:DominantCover(landcover:AnnualHerb)"
+      composition: "land:DominantCover(land:AnnualHerb)"
       participants:
-        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
       profiles: []
       criteria:
-        {kind: constraint, participant: patch, observable: "landcover:HerbHeight", unit: "m", minimum: null, minimumInclusive: false, maximum: 2, maximumInclusive: false,
+        {kind: constraint, participant: patch, observable: "land:HerbHeight", unit: "m", minimum: null, minimumInclusive: false, maximum: 2, maximumInclusive: false,
          support: {space: reference-patch, time: reference-year, aggregation: herb-stratum-height}}
       provenance:
         source: "https://lpdaac.usgs.gov/documents/1409/MCD12_User_Guide_V61.pdf#page=9"
@@ -292,20 +292,20 @@ entries:
       - "Water and vegetation can overlap in plan view. Their independent bounds are neither a two-component partition nor a duration ratio."
     rule:
       schemaVersion: 2
-      composition: "landcover:ArealCoverage(landcover:SurfaceWater,landcover:Vegetation)"
+      composition: "land:ArealCoverage(land:SurfaceWater,land:Vegetation)"
       participants:
-        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
       profiles: []
       criteria:
         kind: group
         operator: ALL
         minimum: 0
         children:
-          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:PermanentlyInundated", present: true,
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "land:PermanentlyInundated", present: true,
              support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
-          - {kind: constraint, participant: patch, observable: "landcover:WaterFraction", unit: "1", minimum: 0.3, minimumInclusive: true, maximum: 0.6, maximumInclusive: true,
+          - {kind: constraint, participant: patch, observable: "land:WaterFraction", unit: "1", minimum: 0.3, minimumInclusive: true, maximum: 0.6, maximumInclusive: true,
              support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
-          - {kind: constraint, participant: patch, observable: "landcover:VegetationFraction", unit: "1", minimum: 0.1, minimumInclusive: false, maximum: null, maximumInclusive: false,
+          - {kind: constraint, participant: patch, observable: "land:VegetationFraction", unit: "1", minimum: 0.1, minimumInclusive: false, maximum: null, maximumInclusive: false,
              support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
       provenance:
         source: "https://lpdaac.usgs.gov/documents/1409/MCD12_User_Guide_V61.pdf#page=9"
@@ -321,12 +321,12 @@ entries:
       - "The denominator is the whole patch. No annual-only restriction is given here, unlike the WorldCover crop rule."
     rule:
       schemaVersion: 2
-      composition: "landcover:ArealCoverage(landcover:Cropland)"
+      composition: "land:ArealCoverage(land:Cropland)"
       participants:
-        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
       profiles: []
       criteria:
-        {kind: constraint, participant: patch, observable: "landcover:CroplandFraction", unit: "1", minimum: 0.6, minimumInclusive: true, maximum: null, maximumInclusive: false,
+        {kind: constraint, participant: patch, observable: "land:CroplandFraction", unit: "1", minimum: 0.6, minimumInclusive: true, maximum: null, maximumInclusive: false,
          support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
       provenance:
         source: "https://lpdaac.usgs.gov/documents/1409/MCD12_User_Guide_V61.pdf#page=9"
@@ -342,12 +342,12 @@ entries:
       - "A built surface fraction suffices for this prototype. Settlement use and continuity are additional criteria in CORINE urban fabric. Apply comparisons on the same ground footprint."
     rule:
       schemaVersion: 2
-      composition: "landcover:ArealCoverage(landcover:ImperviousSurface)"
+      composition: "land:ArealCoverage(land:ImperviousSurface)"
       participants:
-        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
       profiles: []
       criteria:
-        {kind: constraint, participant: patch, observable: "landcover:ImperviousFraction", unit: "1", minimum: 0.3, minimumInclusive: true, maximum: null, maximumInclusive: false,
+        {kind: constraint, participant: patch, observable: "land:ImperviousFraction", unit: "1", minimum: 0.3, minimumInclusive: true, maximum: null, maximumInclusive: false,
          support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
       provenance:
         source: "https://lpdaac.usgs.gov/documents/1409/MCD12_User_Guide_V61.pdf#page=9"
@@ -363,18 +363,18 @@ entries:
       - "Only the cultivated share has numerical bounds. The natural component can have several growth forms. No mandatory equal mixture is implied."
     rule:
       schemaVersion: 2
-      composition: "landcover:ParcelMosaic(landcover:Cropland,landcover:NaturalVegetation)"
+      composition: "land:ParcelMosaic(land:Cropland,land:NaturalVegetation)"
       participants:
-        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
       profiles: []
       criteria:
         kind: group
         operator: ALL
         minimum: 0
         children:
-          - {kind: constraint, participant: patch, observable: "landcover:CroplandFraction", unit: "1", minimum: 0.4, minimumInclusive: true, maximum: 0.6, maximumInclusive: true,
+          - {kind: constraint, participant: patch, observable: "land:CroplandFraction", unit: "1", minimum: 0.4, minimumInclusive: true, maximum: 0.6, maximumInclusive: true,
              support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
-          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "landcover:FineGrainedCultivation", present: true,
+          - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "land:FineGrainedCultivation", present: true,
              support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
       provenance:
         source: "https://lpdaac.usgs.gov/documents/1409/MCD12_User_Guide_V61.pdf#page=9"
@@ -390,14 +390,14 @@ entries:
       - "Duration is accumulated only while the area threshold holds. Separate tests for maximum extent and months with any snow would admit the wrong patches."
     rule:
       schemaVersion: 2
-      composition: "landcover:ArealCoverage(landcover:SnowOrIce)"
+      composition: "land:ArealCoverage(land:SnowOrIce)"
       participants:
-        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
       profiles: []
       criteria:
         kind: durationWhere
         condition:
-          {kind: constraint, participant: patch, observable: "landcover:SnowIceFraction", unit: "1", minimum: 0.6, minimumInclusive: true, maximum: null, maximumInclusive: false,
+          {kind: constraint, participant: patch, observable: "land:SnowIceFraction", unit: "1", minimum: 0.6, minimumInclusive: true, maximum: null, maximumInclusive: false,
            support: {space: reference-patch, time: observation-interval, aggregation: area-fraction}}
         unit: "month"
         windowLength: 12
@@ -418,18 +418,18 @@ entries:
       - "Both patch-level tests are necessary. The vegetated share excludes exactly 10%. The additional area requirement distinguishes this from WorldCover’s annual vegetation maximum."
     rule:
       schemaVersion: 2
-      composition: "landcover:ArealCoverage(landcover:ExposedMineral)"
+      composition: "land:ArealCoverage(land:ExposedMineral)"
       participants:
-        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
       profiles: []
       criteria:
         kind: group
         operator: ALL
         minimum: 0
         children:
-          - {kind: constraint, participant: patch, observable: "landcover:BarrenFraction", unit: "1", minimum: 0.6, minimumInclusive: true, maximum: null, maximumInclusive: false,
+          - {kind: constraint, participant: patch, observable: "land:BarrenFraction", unit: "1", minimum: 0.6, minimumInclusive: true, maximum: null, maximumInclusive: false,
              support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
-          - {kind: constraint, participant: patch, observable: "landcover:VegetationFraction", unit: "1", minimum: null, minimumInclusive: false, maximum: 0.1, maximumInclusive: false,
+          - {kind: constraint, participant: patch, observable: "land:VegetationFraction", unit: "1", minimum: null, minimumInclusive: false, maximum: 0.1, maximumInclusive: false,
              support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
       provenance:
         source: "https://lpdaac.usgs.gov/documents/1409/MCD12_User_Guide_V61.pdf#page=9"
@@ -445,12 +445,12 @@ entries:
       - "Measure the footprint of persistent water bodies. A large flood in one observation is insufficient. Code 17 follows this product’s LC_Type1 numbering."
     rule:
       schemaVersion: 2
-      composition: "landcover:ArealCoverage(landcover:SurfaceWater)"
+      composition: "land:ArealCoverage(land:SurfaceWater)"
       participants:
-        - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
       profiles: []
       criteria:
-        {kind: constraint, participant: patch, observable: "landcover:PermanentWaterFraction", unit: "1", minimum: 0.6, minimumInclusive: true, maximum: null, maximumInclusive: false,
+        {kind: constraint, participant: patch, observable: "land:PermanentWaterFraction", unit: "1", minimum: 0.6, minimumInclusive: true, maximum: null, maximumInclusive: false,
          support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
       provenance:
         source: "https://lpdaac.usgs.gov/documents/1409/MCD12_User_Guide_V61.pdf#page=9"

@@ -33,7 +33,7 @@ class CatalogRuleEditorTest {
       var list = land.getCodelists(original).get(catalog);
       var urban = land.resolveIdentity(original, (String) list.value("ContinuousUrbanFabric"));
       assertEquals("Continuous urban fabric", urban.getLabel());
-      assertTrue(urban.getDescription().contains("landcover:ContinuousCoverage"));
+      assertTrue(urban.getDescription().contains("land:ContinuousCoverage"));
       assertTrue(urban.getDescription().contains("greater than 0.8"));
       assertFalse(urban.getDescription().contains(urban.getId()));
       var code = urban.getId();

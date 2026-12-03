@@ -1,6 +1,6 @@
 # Earth cover authority
 
-LAND describes land-cover and ecosystem classes with ordered patterns of worldview concepts. A map legend can refer to a class by its codelist name, such as `landcover.corine:ContinuousUrbanFabric`. Its definition supplies the evidence LAND uses when comparing it with a class from another legend.
+LAND describes land-cover and ecosystem classes with ordered patterns of worldview concepts. A map legend can refer to a class by its codelist name, such as `land.corine.rules:ContinuousUrbanFabric`. Its definition supplies the evidence LAND uses when comparing it with a class from another legend.
 
 LAND defines two standard forms of a rule. A **composition pattern** describes what occurs and how it is arranged. An **expanded rule** uses the same pattern and adds conditions on particular participants, such as a minimum fraction of impervious ground. Both forms resolve through the LAND authority. A worldview chooses how much uncertainty to accept when mediating between definitions.
 
@@ -9,18 +9,18 @@ LAND defines two standard forms of a rule. A **composition pattern** describes w
 Read the outer name as an arrangement and its arguments as the components occupying it. For example, the composition used for CORINE continuous urban fabric is
 
 ```text
-landcover:ContinuousCoverage(landcover:ImperviousSurface)
+land:ContinuousCoverage(land:ImperviousSurface)
 ```
 
 This says that impervious surface forms a connected cover matrix. A pattern can nest another arrangement or mark relative quantities. In this illustrative forest pattern, broadleaved trees have three marks for every one on conifers.
 
 ```text
-landcover:ArealCoverage(+++landcover:BroadleavedTree,+landcover:ConiferTree)
+land:ArealCoverage(+++land:BroadleavedTree,+land:ConiferTree)
 ```
 
 Marks compare siblings **within their immediate enclosing arrangement**. Their measure comes from the worldview. In a horizontal arrangement it can be area or volume. In an ordered succession it can be phase duration. Each nested arrangement starts its own comparison. An unmarked argument has unspecified quantity. A single marked child supplies no ratio, and a marked root has no enclosing measure. Write a measured percentage as a constraint in an expanded rule.
 
-Order can carry meaning even without marks. In the CORINE agroforestry composition, `landcover:OverstoreyAbove(landcover:ForestryTree,landcover:AgriculturalLand)` places the trees above the agricultural use. Either argument can itself be a configuration when the legend describes a more detailed arrangement.
+Order can carry meaning even without marks. In the CORINE agroforestry composition, `land:OverstoreyAbove(land:ForestryTree,land:AgriculturalLand)` places the trees above the agricultural use. Either argument can itself be a configuration when the legend describes a more detailed arrangement.
 
 ```ebnf
 pattern       = configuration, EOF ;
@@ -38,9 +38,9 @@ Use a schema-2 rule when the source definition depends on more than composition.
 
 ```yaml
 schemaVersion: 2
-composition: "landcover:ContinuousCoverage(landcover:ImperviousSurface)"
+composition: "land:ContinuousCoverage(land:ImperviousSurface)"
 participants:
-  - {id: patch, path: [], bearer: "landcover:CoverPatch"}
+  - {id: patch, path: [], bearer: "land:CoverPatch"}
 profiles: []
 criteria:
   kind: group
@@ -50,12 +50,12 @@ criteria:
     - kind: qualification
       participant: patch
       type: ATTRIBUTE
-      predicate: "landcover:ResidentialFabric"
+      predicate: "land:ResidentialFabric"
       present: true
       support: {space: reference-patch, time: reference-year, aggregation: patch-character}
     - kind: constraint
       participant: patch
-      observable: "landcover:ImperviousFraction"
+      observable: "land:ImperviousFraction"
       unit: "1"
       minimum: 0.80
       minimumInclusive: false
@@ -145,7 +145,7 @@ instance, consistency and revision on each use. The embedding application suppli
 var authority = new LandAuthority();
 authority.bindWorldview(new ReasonerPatternSemantics(reasoner));
 String bridge = authority.configure(new Authority.ConfigurationRequest(
-    worldviewUrn, "LAND", "land:CoverIdentity",
+    worldviewUrn, "LAND", "land:LandCover",
     Map.of("urn", LandAuthority.URN, "domain", "LULC")));
 var pattern = authority.validatePattern(bridge, expression);
 ```
@@ -268,7 +268,7 @@ Configure `mediation` on a worldview's authority binding to compare quantitative
 
 Suppose a second legend defines the same continuous residential fabric as CORINE 111 but admits patches from **75%** impervious cover. The CORINE rule requires **more than 80%**. The stricter rule fits the broader class exactly. In the other direction the worldview can choose how much of the five-percentage-point difference to accept.
 
-The following `mediation` field belongs inside a `RULES` authority declaration. Both definitions measure `landcover:ImperviousFraction` in unit `"1"` on the same patch, time window and area aggregation. The 75% definition and the settings here illustrate calibration.
+The following `mediation` field belongs inside a `RULES` authority declaration. Both definitions measure `land:ImperviousFraction` in unit `"1"` on the same patch, time window and area aggregation. The 75% definition and the settings here illustrate calibration.
 
 ```kwv
 mediation: {
@@ -276,7 +276,7 @@ mediation: {
     admission: "ALPHA_CUT",
     admissionAlpha: 0.5,
     thresholdTolerances: {
-        "landcover:ImperviousFraction": { unit: "1", halfWidth: 0.10 }
+        "land:ImperviousFraction": { unit: "1", halfWidth: 0.10 }
     }
 }
 ```

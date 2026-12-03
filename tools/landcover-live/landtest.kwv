@@ -1,6 +1,6 @@
-ontology landtest "LAND integration binding." version 1.0.0 using landcover in domain imod:Knowledge;
+ontology landtest "LAND integration binding." version 1.0.0 using land in domain imod:Knowledge;
 
-identity CoverType is landcover:CoverType requires authority LAND {
+identity CoverType is land:LandCover requires authority LAND {
     urn: "klab.authority.land",
     domain: "LULC",
     mode: "RULES",
@@ -15,7 +15,7 @@ identity CoverType is landcover:CoverType requires authority LAND {
         admission: "ALPHA_CUT",
         admissionAlpha: 0.5,
         thresholdTolerances: {
-            "landcover:ImperviousFraction": {unit: "1", halfWidth: 0.10}
+            "land:ImperviousFraction": {unit: "1", halfWidth: 0.10}
         }
     }
 };

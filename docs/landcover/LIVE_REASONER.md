@@ -26,7 +26,7 @@ distinguishes insufficient evidence from a contradiction. The JSON report preser
 
 On 30 November 2026 the test resolved **44 CORINE, 17 IGBP and 11 WorldCover aliases** as distinct
 authority identities. All 72 returned HTTP self-distance zero. The second candidate was rejected
-with `Unresolved or unsatisfiable concept: landcover:ContinuousCoverage`. The five cross-scheme
+with an unresolved `ContinuousCoverage` diagnostic. The five cross-scheme
 results above came from the surviving actor. The packaged component's SHA-256 was
 `5449cc782a0381f9f0c0aed40e24b9e3c81d65d928c7c21e2edaf7f7b0da1d67`.
 
@@ -40,7 +40,8 @@ gave the results in the table. The runner records the hierarchy checks in `resul
 
 The original five catalog comparisons gave the same decisions with both the default
 `PROVEN_ONLY` policy and the calibrated test binding. The latter sets `admission: "ALPHA_CUT"`,
-`admissionAlpha: 0.5` and a half-width of 0.10 for `landcover:ImperviousFraction` in unit `"1"`.
+`admissionAlpha: 0.5` and a half-width of 0.10 for impervious fraction in unit `"1"`. The current
+fixture uses `land:ImperviousFraction`.
 The runner also submits two synthetic residential-fabric rules to the live resolution and distance
 routes. Both use the composition, residential qualification and measurement support of CORINE 111.
 Only the lower endpoint changes.
@@ -60,8 +61,8 @@ Equivalent policy settings and the exact observation rule are in the [language r
 
 The runner parses three ontology documents through the worldview parser and language adapter.
 
-* The [test root](../../tools/landcover-live/imod.kwv) supplies the core aliases needed by the proposed vocabulary.
-* The [landcover ontology](../../src/main/resources/vocabularies/landcover.kwv) supplies the arrangements,
+* The [test root](../../tools/landcover-live/imod.kwv) supplies the core aliases needed by the fixture.
+* The [offline land ontology](../../src/main/resources/vocabularies/landcover.kwv) supplies the arrangements,
   materials, traits and measurements. Each numeric quality declares its unit and describes the patch.
 * The [binding ontology](../../tools/landcover-live/landtest.kwv) declares `landtest:CoverType`,
   selects all three catalog revisions and assigns their namespaces.
@@ -91,7 +92,7 @@ IDs it submits the same `/api/v1/authority/search` query as **Find classes** and
 For each YAML entry the client posts the qualified alias as plain text to
 `/api/v1/resolve/concept`, deserializes the returned authority identity and posts the pair of
 identity objects as JSON to `/api/v1/distance`. A separate candidate reuses the same capture with
-`landcover:ContinuousCoverage` removed. The serving actor continues to answer the catalog requests
+`ContinuousCoverage` removed. The serving actor continues to answer the catalog requests
 after the second candidate is rejected.
 
 On 2 December 2026 a browser opened the packaged **Catalogs** page against the loopback Reasoner.

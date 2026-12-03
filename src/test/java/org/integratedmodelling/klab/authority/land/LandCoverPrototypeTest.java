@@ -26,14 +26,14 @@ class LandCoverPrototypeTest {
   private static final String CLC = "corine_2018_rules_v1";
   private static final String IGBP = "igbp_modis61_rules_v1";
   private static final String WC = "worldcover_2021_rules_v1";
-  private static final String PATCH = "landcover:CoverPatch";
+  private static final String PATCH = "land:CoverPatch";
   private static final List<String> CATALOGS = List.of(CLC, IGBP, WC);
   private static final Pattern DOCUMENTED_RULE = Pattern.compile("(?ms)^```text\\n([^\\n]+)\\n(.+?)\\n```$");
   private static LandAuthority authority;
   private static String bridge;
   private static Vocabulary vocabulary;
 
-  /** Offline fixture for the proposed vocabulary. The deployed bridge supplies a Reasoner. */
+  /** Offline land vocabulary fixture. The deployed bridge supplies a Reasoner. */
   private static class Vocabulary implements RuleSemantics {
     private record Declaration(String type, String enclosing, String declaredParent,
         Set<String> appliesTo, boolean deniable, Map<String, String> metadata) {}
@@ -52,7 +52,7 @@ class LandCoverPrototypeTest {
     }
 
     private void add(String type, String name, ConceptDefinition body, String enclosing) {
-      String urn = "landcover:" + name;
+      String urn = "land:" + name;
       String parent = body == null || body.getIsClause() == null ? null : text(body.getIsClause().getConcept());
       var metadata = new HashMap<String, String>();
       if (body != null && body.getMetadata() != null)
@@ -129,7 +129,7 @@ class LandCoverPrototypeTest {
     params.put("catalogs", catalogs);
     if (mode != null) params.put("mode", mode);
     if ("RULES".equals(mode)) params.put("mediation", Map.of("version", MediationPolicy.VERSION));
-    return new Authority.ConfigurationRequest("prototype.test", "LAND", "landcover:CoverType", params);
+    return new Authority.ConfigurationRequest("prototype.test", "LAND", "land:LandCover", params);
   }
 
   @BeforeAll static void configure() throws Exception {
@@ -203,9 +203,9 @@ class LandCoverPrototypeTest {
 
   @Test void identitiesAndConfigurationsKeepTheirLexicalFamilies() {
     for (var family : Map.of(
-        "identity", Set.of("landcover:SurfaceComponent", "landcover:CoverType"),
-        "configuration", Set.of("landcover:HorizontalArrangement", "landcover:VerticalArrangement",
-            "landcover:TemporalArrangement")).entrySet()) {
+        "identity", Set.of("land:SurfaceComponent", "land:LandCover"),
+        "configuration", Set.of("land:HorizontalArrangement", "land:VerticalArrangement",
+            "land:TemporalArrangement")).entrySet()) {
       var roots = vocabulary.declarations.entrySet().stream()
           .filter(e -> e.getValue().type.equals(family.getKey()) && e.getValue().enclosing == null)
           .map(Map.Entry::getKey).collect(Collectors.toSet());
@@ -221,9 +221,9 @@ class LandCoverPrototypeTest {
         "EvergreenNeedleleafTree", List.of("ConiferTree", "EvergreenTree"),
         "DeciduousNeedleleafTree", List.of("ConiferTree", "DeciduousTree"));
     intersections.forEach((name, parents) -> {
-      var declaration = vocabulary.declarations.get("landcover:" + name);
-      assertEquals("landcover:" + parents.get(0), declaration.enclosing, name);
-      assertEquals("landcover:" + parents.get(1), declaration.declaredParent, name);
+      var declaration = vocabulary.declarations.get("land:" + name);
+      assertEquals("land:" + parents.get(0), declaration.enclosing, name);
+      assertEquals("land:" + parents.get(1), declaration.declaredParent, name);
     });
   }
 
@@ -294,11 +294,11 @@ class LandCoverPrototypeTest {
           + " IN " + d.windowLength().toPlainString() + " " + d.unit();
     if (c instanceof PatternRule.Qualification q) {
       assertEquals(new PatternRule.Support("reference-patch", "reference-year", "patch-character"), q.support());
-      return (q.present() ? "" : "ABSENT ") + q.predicate().substring("landcover:".length());
+      return (q.present() ? "" : "ABSENT ") + q.predicate().substring("land:".length());
     }
     var q = (PatternRule.Constraint)c;
     assertEquals("reference-patch", q.support().space());
-    return q.observable().substring("landcover:".length()) + " ∈ " + (q.minimumInclusive() ? "[" : "(")
+    return q.observable().substring("land:".length()) + " ∈ " + (q.minimumInclusive() ? "[" : "(")
         + (q.minimum() == null ? "−∞" : q.minimum().toPlainString()) + ", "
         + (q.maximum() == null ? "+∞" : q.maximum().toPlainString()) + (q.maximumInclusive() ? "]" : ")")
         + " " + q.unit() + " @" + q.support().aggregation()
@@ -339,7 +339,7 @@ class LandCoverPrototypeTest {
   private static String calibrated(String observable, String unit, String width, String admission, String alpha) {
     var policy = Map.of("version", MediationPolicy.VERSION, "admission", admission, "admissionAlpha", alpha,
         "thresholdTolerances", Map.of(observable, Map.of("unit", unit, "halfWidth", width)));
-    return authority.configure(new Authority.ConfigurationRequest("prototype.test", "LAND", "landcover:CoverType",
+    return authority.configure(new Authority.ConfigurationRequest("prototype.test", "LAND", "land:LandCover",
         Map.of("urn", LandAuthority.URN, "domain", "LULC", "mediation", policy)));
   }
 
@@ -355,7 +355,7 @@ class LandCoverPrototypeTest {
   }
 
   @Test void worldviewCanAdmitSeventyFivePercentForCorineWithoutChangingItsDefinition() throws Exception {
-    String observable = "landcover:ImperviousFraction";
+    String observable = "land:ImperviousFraction";
     String target = code(CLC, "111"), candidate = urbanInterval("0.75", true, null, false);
     String tolerant = calibrated(observable, "1", "0.10", "ALPHA_CUT", "0.5");
     var result = authority.mediate(tolerant, target, candidate);
@@ -384,7 +384,7 @@ class LandCoverPrototypeTest {
   }
 
   @Test void thresholdOverlapAndAdmissionRespectSupportOpenEndsAndOtherRequirements() {
-    String observable = "landcover:ImperviousFraction";
+    String observable = "land:ImperviousFraction";
     String tolerant = calibrated(observable, "1", "0.1", "ALPHA_CUT", "0.5");
     String target = code(CLC, "111"), point = urbanInterval("0.75", true, "0.75", true);
     assertEquals(Authority.Subsumption.INCOMPATIBLE, authority.subsumption(tolerant, target, point));
@@ -402,14 +402,14 @@ class LandCoverPrototypeTest {
     assertFalse(authority.mediate(strictCut, target, urbanInterval("0.8", true, "0.8", true)).rightAdmittedForLeft());
     assertEquals(Authority.DistanceStatus.UNKNOWN, authority.semanticDistance(tolerant, point, target).status());
     assertThrows(IllegalArgumentException.class, () -> calibrated(observable, "1", "-0.1", "ALPHA_CUT", "0.5"));
-    assertThrows(IllegalArgumentException.class, () -> calibrated("landcover:Tree", "1", "0.1", "ALPHA_CUT", "0.5"));
+    assertThrows(IllegalArgumentException.class, () -> calibrated("land:Tree", "1", "0.1", "ALPHA_CUT", "0.5"));
   }
 
   @Test void calibrationKeepsAlternativesAndCategoricalExclusionsExact() {
-    String tolerant = calibrated("landcover:ImperviousFraction", "1", "0.1", "ALPHA_CUT", "0.5");
+    String tolerant = calibrated("land:ImperviousFraction", "1", "0.1", "ALPHA_CUT", "0.5");
     String target = code(CLC, "111"), candidate = urbanInterval("0.75", true, null, false);
-    String positive = target.replace("landcover:ResidentialFabric", "landcover:MineralExtraction");
-    String negative = candidate.replace("landcover:ResidentialFabric", "landcover:MineralExtraction")
+    String positive = target.replace("land:ResidentialFabric", "land:MineralExtraction");
+    String negative = candidate.replace("land:ResidentialFabric", "land:MineralExtraction")
         .replace("\"present\":true", "\"present\":false");
     assertEquals(Authority.DistanceStatus.INCOMPATIBLE, authority.semanticDistance(tolerant, positive, negative).status());
     var alternatives = authority.mediate(tolerant, target.replace("\"ALL\"", "\"ANY\""),
@@ -452,8 +452,8 @@ class LandCoverPrototypeTest {
         new PatternRule.Group(PatternRule.Logic.ALL, 0, List.of(excluded, alternatives)), rule.provenance());
     assertFalse(authority.validateRule(bridge, invalid).ready());
     assertEquals(PatternComparison.Status.UNKNOWN,
-        authority.comparePatterns(bridge, "landcover:TidalChannel(landcover:FlowingWater)",
-            "landcover:LinearChannel(landcover:FlowingWater)").status());
+        authority.comparePatterns(bridge, "land:TidalChannel(land:FlowingWater)",
+            "land:LinearChannel(land:FlowingWater)").status());
   }
 
   private static RuleEvaluation.Truth measure(String catalog, String sourceCode, Map<String, String> values) {
@@ -461,7 +461,7 @@ class LandCoverPrototypeTest {
     return RuleEvaluation.evaluate(rule, new RuleEvaluation.Evidence() {
       public RuleEvaluation.Truth composition(PatternRule r) { return TRUE; }
       public Optional<RuleEvaluation.NumericObservation> measurement(PatternRule r, PatternRule.Constraint c) {
-        return Optional.ofNullable(values.get(c.observable().substring("landcover:".length())))
+        return Optional.ofNullable(values.get(c.observable().substring("land:".length())))
             .map(v -> new RuleEvaluation.NumericObservation(new BigDecimal(v), c.unit(), c.support()));
       }
     }).truth();

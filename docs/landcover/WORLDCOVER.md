@@ -2,14 +2,14 @@
 
 This catalog contains 11 class interpretations. The native 2021 product maps 10 m cells. The expressions can be tested on a common patch when the caller can supply evidence at that support. Code 95 is mangroves. The other codes run by tens from 10 through 100. [ESA WorldCover product user manual, Table 3](https://worldcover2021.esa.int/data/docs/WorldCover_PUM_V2.0.pdf#page=15)
 
-Each block gives the exact ordered composition followed by its typed criteria. Short criterion names belong to `landcover:` and refer to the root `patch` (`landcover:CoverPatch`). Brackets include the endpoint and parentheses exclude it. The unit `1` denotes a fraction. The name after `@` is the aggregation and an optional suffix changes the time support from `reference-year`. Attributes use `patch-character`. The proposed configurations, measurement conventions and activation example are in the [prototype guide](README.md). [Runtime catalog](../../src/main/resources/catalogs/worldcover_2021_rules_v1.yaml)
+Each block gives the exact ordered composition followed by its typed criteria. Short criterion names belong to `land:` and refer to the root `patch` (`land:CoverPatch`). Brackets include the endpoint and parentheses exclude it. The unit `1` denotes a fraction. The name after `@` is the aggregation and an optional suffix changes the time support from `reference-year`. Attributes use `patch-character`. The proposed configurations, measurement conventions and activation example are in the [prototype guide](README.md). [Runtime catalog](../../src/main/resources/catalogs/worldcover_2021_rules_v1.yaml)
 
 ## 10 · Tree cover
 
 Tree-led cover with crowns over at least 10% of the patch, including tree plantations and freshwater-flooded stands.
 
 ```text
-landcover:DominantCover(landcover:Tree)
+land:DominantCover(land:Tree)
 ALL(TreeFraction ∈ [0.1, +∞) 1 @area-fraction, ABSENT MangroveStand)
 ```
 
@@ -20,7 +20,7 @@ Dominance refers to the upper tree layer even where the understory covers more g
 Natural woody shrubs below 5 m occupy at least 10%. Scattered trees cover less than 10%.
 
 ```text
-landcover:DominantCover(landcover:NaturalShrub)
+land:DominantCover(land:NaturalShrub)
 ALL(NaturalShrubFraction ∈ [0.1, +∞) 1 @area-fraction, ShrubHeight ∈ (−∞, 5) m @shrub-stratum-height, TreeFraction ∈ (−∞, 0.1) 1 @area-fraction)
 ```
 
@@ -31,7 +31,7 @@ Herbs may occupy any fraction below the shrubs. NaturalShrub denotes multi-stemm
 Natural herbaceous vegetation occupies at least 10% and woody vegetation occupies less than 10%.
 
 ```text
-landcover:DominantCover(landcover:NaturalHerb)
+land:DominantCover(land:NaturalHerb)
 ALL(NaturalHerbFraction ∈ [0.1, +∞) 1 @area-fraction, WoodyFraction ∈ (−∞, 0.1) 1 @area-fraction)
 ```
 
@@ -42,7 +42,7 @@ WoodyFraction measures the combined footprint of trees and shrubs. Pasture use i
 Annual herbaceous crops can be harvested within twelve months of sowing or planting.
 
 ```text
-landcover:ManagedParcels(landcover:AnnualCrop)
+land:ManagedParcels(land:AnnualCrop)
 ALL(TimeToHarvestability ∈ (−∞, 12] month @planting-to-harvestability/crop-cycle, ABSENT GreenhouseCultivation)
 ```
 
@@ -53,7 +53,7 @@ Use the crop cycle even when it crosses New Year. A harvest need not have taken 
 Buildings, roads, railways and similar structures cover the ground.
 
 ```text
-landcover:DominantCover(landcover:BuiltStructure)
+land:DominantCover(land:BuiltStructure)
 ALL(ABSENT UrbanGreenSpace, ABSENT WasteDisposal, ABSENT MineralExtraction)
 ```
 
@@ -64,7 +64,7 @@ The prototype tests the principal exclusions for green space, dumps and workings
 Soil, sand or rock is exposed and vegetation never exceeds 10% during the reference year.
 
 ```text
-landcover:DominantCover(landcover:ExposedMineral)
+land:DominantCover(land:ExposedMineral)
 VegetationFraction ∈ (−∞, 0.1] 1 @annual-maximum-area-fraction
 ```
 
@@ -75,7 +75,7 @@ An annual maximum makes even a short green season relevant. A single dry-season 
 Persistent snow cover or glacier ice occupies the area.
 
 ```text
-landcover:DominantCover(landcover:SnowOrIce)
+land:DominantCover(land:SnowOrIce)
 Perennial
 ```
 
@@ -86,7 +86,7 @@ Persistence needs evidence across the melt season. The source gives no fraction 
 A lake, reservoir or river occupies the area for more than nine months in the year. Frozen conditions may last less than nine months.
 
 ```text
-landcover:ArealCoverage(landcover:SurfaceWater)
+land:ArealCoverage(land:SurfaceWater)
 ALL(WaterBodyDuration ∈ (9, +∞) month @total-water-body-time, FrozenWaterDuration ∈ (−∞, 9) month @total-ice-covered-water-time)
 ```
 
@@ -97,7 +97,7 @@ Fresh and saline inland waters qualify. The water-body clock can continue while 
 Natural herbs cover at least 10% of a wetland subject to persistent or recurrent flooding.
 
 ```text
-landcover:DominantCover(landcover:NaturalHerb)
+land:DominantCover(land:NaturalHerb)
 ALL(NaturalHerbFraction ∈ [0.1, +∞) 1 @area-fraction, ANY(PermanentlyInundated, RegularlyFlooded), ABSENT MangroveStand)
 ```
 
@@ -108,7 +108,7 @@ Either hydrological regime suffices. Herb-layer dominance rules out swamp forest
 A salt-tolerant mangrove community occupies a sheltered tropical intertidal shore or estuary.
 
 ```text
-landcover:TidalAlternation(landcover:InundatedGround,landcover:ExposedGround)
+land:TidalAlternation(land:InundatedGround,land:ExposedGround)
 ALL(MangroveStand, ShelteredTropicalCoast)
 ```
 
@@ -119,7 +119,7 @@ The tidal arrangement concerns the substrate. Mangroves can contain numerous unr
 Mosses, lichens or both form the surface cover.
 
 ```text
-landcover:DominantCover(landcover:Cryptogam)
+land:DominantCover(land:Cryptogam)
 ANY(MossCover, LichenCover)
 ```
 
