@@ -73,8 +73,12 @@ async function main() {
     const grid = page.getByRole("region",{name:"Crosswalk comparison matrix"});
     await expect(grid.locator("tbody tr")).toHaveCount(12,{timeout:45000});
     await expect(grid.locator("tbody tr").first().getByRole("button")).toHaveCount(8);
+    const pairCount = page.getByRole("status").filter({hasText:"pairs with a non-UNKNOWN result across all pages"});
+    await expect(pairCount).toContainText("of 748 pairs",{timeout:45000});
+    const firstCount = await pairCount.textContent();
     await page.getByRole("button",{name:"Next target classes"}).click();
     await expect(page.getByRole("navigation",{name:"target class pages"})).toContainText("9–16");
+    await expect(pairCount).toHaveText(firstCount);
     await page.getByRole("button",{name:"Expand to full page"}).click();
     await page.screenshot({path:path.join(dir,"crosswalking-matrix.png")});
     await page.getByRole("button",{name:"Exit full page"}).click();
@@ -84,6 +88,7 @@ async function main() {
     await page.getByLabel("Filter target classes").fill("13");
     const cell = grid.getByRole("button").first();
     await expect(cell).toHaveText("→",{timeout:30000});
+    await expect(pairCount).toContainText("1 of 1 pairs");
     const hideUnknown = page.getByRole("checkbox",{name:"Hide pairs that are unknown in both directions"});
     await expect(hideUnknown).not.toBeChecked();
     await hideUnknown.check();
@@ -91,6 +96,7 @@ async function main() {
     await page.getByLabel("Filter source classes").fill("313");
     await page.getByLabel("Filter target classes").fill("Mixed forests");
     await expect(page.getByText("All comparisons on this page are unknown in both directions.")).toBeVisible();
+    await expect(pairCount).toContainText("0 of 1 pairs");
     await expect(grid).toHaveCount(0);
     await expect(page.getByRole("navigation",{name:"target class pages"})).toBeVisible();
     await hideUnknown.uncheck();
@@ -107,16 +113,43 @@ async function main() {
     await detail.getByRole("button",{name:"Close"}).click();
     await page.getByText("Mediation parameters",{exact:false}).first().click();
     const alpha = page.getByLabel("Admission alpha");
+    const apply = page.getByRole("button",{name:"Apply and recalculate"});
     await expect(alpha).toHaveValue("0.5");
-    const recomputed = page.waitForResponse(r=>r.url().includes("/preview/crosswalking") &&
-        r.request().postDataJSON()?.operation === "matrix" && r.request().postDataJSON().policy.admissionAlpha === "0.625");
+    await expect(apply).toBeDisabled();
     await alpha.fill("0.625");
-    if (!(await recomputed).ok()) throw Error("Edited policy was rejected");
-    await expect(cell).toHaveText("→");
+    await expect(page.getByText("Unapplied changes",{exact:true})).toBeVisible();
     await page.getByText("Inspect local configuration",{exact:true}).click();
     const config = page.getByLabel("Local comparison configuration");
+    if (JSON.parse(await config.inputValue()).mediation.admissionAlpha !== "0.5") throw Error("A draft changed the active policy");
+    const recomputed = page.waitForResponse(r=>r.url().includes("/preview/crosswalking") &&
+        r.request().postDataJSON()?.operation === "matrix" && r.request().postDataJSON().policy.admissionAlpha === "0.625");
+    const recounted = page.waitForResponse(r=>r.url().includes("/preview/crosswalking") &&
+        r.request().postDataJSON()?.operation === "summary" && r.request().postDataJSON().policy.admissionAlpha === "0.625");
+    await apply.click();
+    if (!(await recomputed).ok()) throw Error("Edited policy was rejected");
+    if (!(await recounted).ok()) throw Error("Count did not use the edited policy");
+    await expect(cell).toHaveText("→");
+    await expect(page.getByText("Local parameters active",{exact:true})).toBeVisible();
     if (JSON.parse(await config.inputValue()).mediation.admissionAlpha !== "0.625") throw Error("Local configuration mismatch");
     await page.getByText("Inspect local configuration",{exact:true}).click();
+    const steps = page.getByLabel("Precision steps");
+    const previousSteps = await steps.inputValue();
+    await steps.fill("0");
+    await expect(apply).toBeDisabled();
+    await expect(page.getByRole("alert")).toContainText("Use 4 to 40 precision steps");
+    await expect(cell).toHaveText("→");
+    await steps.fill(previousSteps);
+    const tolerance = page.getByLabel("Half-width");
+    const previousWidth = await tolerance.inputValue();
+    await tolerance.fill("-1");
+    const rejected = page.waitForResponse(r=>r.url().includes("/preview/crosswalking") &&
+        r.request().postDataJSON()?.operation === "matrix" &&
+        r.request().postDataJSON().policy.thresholdTolerances["land:ImperviousFraction"]?.halfWidth === "-1");
+    await apply.click();
+    if ((await rejected).status() !== 400) throw Error("Invalid policy was not rejected");
+    await expect(page.getByRole("alert")).toContainText("Local mediation policy");
+    await expect(cell).toHaveText("→");
+    await tolerance.fill(previousWidth);
     await page.getByText("Mediation parameters",{exact:false}).first().click();
     await page.getByRole("button",{name:"Expand to full page"}).click();
     const full = page.getByRole("dialog",{name:"Full-page crosswalking"});
@@ -143,6 +176,11 @@ async function main() {
     await expect(alpha).toHaveValue("0.625");
     await page.getByText("Mediation parameters",{exact:false}).first().click();
     if (editPort) await testPublishedEdit(ctx, page, url, tab, grid, cell, detail);
+    await page.getByText("Mediation parameters",{exact:false}).first().click();
+    await page.getByRole("button",{name:"Reset to worldview"}).click();
+    await expect(page.getByText("Worldview defaults active",{exact:true})).toBeVisible();
+    await expect(alpha).toHaveValue("0.5");
+    await page.getByText("Mediation parameters",{exact:false}).first().click();
     await page.getByLabel("Target catalog · columns").selectOption("worldcover_2021_rules_v1");
     await page.getByLabel("Filter source classes").fill("131");
     await page.getByLabel("Filter target classes").fill("50");
@@ -203,10 +241,14 @@ async function testPublishedEdit(ctx, page, url, tab, grid, cell, detail) {
     await expect(cell).toHaveText("→",{timeout:30000});
     await page.getByText("Mediation parameters",{exact:false}).first().click();
     const width = page.getByLabel("Half-width");
+    const apply = page.getByRole("button",{name:"Apply and recalculate"});
     const baseline = await width.inputValue();
     await width.fill("2");
+    await expect(cell).toHaveText("→");
+    await apply.click();
     await expect(cell).toHaveText("↔",{timeout:30000});
     await width.fill(baseline);
+    await apply.click();
     await expect(cell).toHaveText("→",{timeout:30000});
     await page.getByText("Mediation parameters",{exact:false}).first().click();
     // Keep an old matrix response in flight while leaving the first page.

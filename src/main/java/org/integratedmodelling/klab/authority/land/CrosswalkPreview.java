@@ -67,7 +67,7 @@ final class CrosswalkPreview {
           "catalogs", catalogs, "policy", policyDocument(binding.mediation()));
     } else {
       if (!revision.equals(request.revision())) throw new ConcurrentModificationException("The binding changed");
-      if (!Set.of("matrix", "detail").contains(request.operation())) throw invalid("Unknown crosswalking operation.");
+      if (!Set.of("matrix", "detail", "summary").contains(request.operation())) throw invalid("Unknown crosswalking operation.");
       var source = catalog(request.sourceCatalog());
       var target = catalog(request.targetCatalog());
       if (!"binding".equals(request.basis()) && !"interpretations".equals(request.basis()))
@@ -79,8 +79,11 @@ final class CrosswalkPreview {
       var policy = localPolicy(request.policy(), semantics);
       local = new LandAuthority.Bridge(binding.request(), semantics, binding.catalogs(), binding.entries(),
           policy, new HashMap<>(binding.proofs()), binding.origins(), binding.seeds());
-      response = request.operation().equals("matrix") ? matrix(request, source, target)
-          : detail(source, entry(source, request.sourceCode()), target, entry(target, request.targetCode()));
+      response = switch (request.operation()) {
+        case "matrix" -> matrix(request, source, target);
+        case "summary" -> summary(request, source, target);
+        default -> detail(source, entry(source, request.sourceCode()), target, entry(target, request.targetCode()));
+      };
     }
     try { return JSON.writeValueAsString(response); }
     catch (JsonProcessingException e) { throw new IllegalStateException("Cannot serialize crosswalk", e); }
@@ -116,11 +119,16 @@ final class CrosswalkPreview {
     return catalog.entries().stream().filter(e -> e.sourceCode().equals(code)).findFirst()
         .orElseThrow(() -> invalid("The selected class is outside this catalog."));
   }
-  private static Window window(PatternCatalog catalog, String filter, Integer start, int limit) {
+  private static List<PatternCatalog.Entry> matchingEntries(PatternCatalog catalog, String filter) {
     String term = Objects.toString(filter, "").strip().toLowerCase(Locale.ROOT);
-    if (term.length() > 256 || start != null && start < 0) throw invalid("Invalid class filter or offset.");
-    var all = catalog.entries().stream().filter(e -> term.isEmpty() ||
+    if (term.length() > 256) throw invalid("Invalid class filter or offset.");
+    return catalog.entries().stream().filter(e -> term.isEmpty() ||
         (e.sourceCode() + " " + e.label() + " " + e.alias()).toLowerCase(Locale.ROOT).contains(term)).toList();
+  }
+
+  private static Window window(PatternCatalog catalog, String filter, Integer start, int limit) {
+    if (start != null && start < 0) throw invalid("Invalid class filter or offset.");
+    var all = matchingEntries(catalog, filter);
     int offset = Math.min(Objects.requireNonNullElse(start, 0), Math.max(0, (all.size() - 1) / limit * limit));
     var entries = all.subList(offset, Math.min(offset + limit, all.size()));
     return new Window(new Axis(all.size(), offset, limit, entries.stream().map(Item::new).toList()), entries);
@@ -142,6 +150,25 @@ final class CrosswalkPreview {
     }
     return Map.of("revision", revision, "policyFingerprint", local.mediation().fingerprint(),
         "source", rows.axis(), "target", columns.axis(), "cells", cells);
+  }
+
+  private Object summary(Request request, PatternCatalog source, PatternCatalog target) {
+    var rows = matchingEntries(source, request.sourceFilter());
+    var columns = matchingEntries(target, request.targetFilter());
+    long nonUnknown = 0;
+    if (!rows.isEmpty() && !columns.isEmpty()) {
+      var targets = columns.stream().map(entry -> evidence(target, entry)).toList();
+      for (var entry : rows) {
+        var left = evidence(source, entry);
+        for (var right : targets) {
+          var result = pair(left, right);
+          if (result.forward().status() != Authority.DistanceStatus.UNKNOWN
+              || result.reverse().status() != Authority.DistanceStatus.UNKNOWN) nonUnknown++;
+        }
+      }
+    }
+    return Map.of("revision", revision, "policyFingerprint", local.mediation().fingerprint(),
+        "pairCount", (long) rows.size() * columns.size(), "nonUnknownCount", nonUnknown);
   }
 
   private PatternCatalog.Entry definition(PatternCatalog catalog, PatternCatalog.Entry admitted) {

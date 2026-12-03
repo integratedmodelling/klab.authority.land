@@ -1,4 +1,4 @@
-// Generated from LandCrosswalking.vue · SHA-256 8130e244261024f884cfaba82219ce5a627d8a1b39a6ddeefb4e2feaee25cc69
+// Generated from LandCrosswalking.vue · SHA-256 e2db7d2a84fbf15baae4d714c48f5e2a43012ffb069740e8f6f75944076524bc
 import { createElementVNode as _createElementVNode, Teleport as _Teleport, openBlock as _openBlock, createBlock as _createBlock, createElementBlock as _createElementBlock, createCommentVNode as _createCommentVNode, renderList as _renderList, Fragment as _Fragment, toDisplayString as _toDisplayString, createTextVNode as _createTextVNode, vModelSelect as _vModelSelect, withDirectives as _withDirectives, vModelText as _vModelText, vModelCheckbox as _vModelCheckbox, normalizeClass as _normalizeClass } from "vue"
 
 const _hoisted_1 = { class: "lcw" }
@@ -28,72 +28,89 @@ const _hoisted_11 = {
   class: "basis"
 }
 const _hoisted_12 = { class: "settings" }
-const _hoisted_13 = { class: "fields" }
-const _hoisted_14 = ["disabled"]
-const _hoisted_15 = ["disabled"]
+const _hoisted_13 = { "aria-live": "polite" }
+const _hoisted_14 = { key: 0 }
+const _hoisted_15 = { class: "fields" }
 const _hoisted_16 = ["disabled"]
 const _hoisted_17 = ["disabled"]
 const _hoisted_18 = ["disabled"]
 const _hoisted_19 = ["disabled"]
 const _hoisted_20 = ["disabled"]
-const _hoisted_21 = ["onUpdate:modelValue"]
-const _hoisted_22 = ["onUpdate:modelValue"]
+const _hoisted_21 = ["disabled"]
+const _hoisted_22 = ["disabled"]
 const _hoisted_23 = ["onUpdate:modelValue"]
-const _hoisted_24 = ["onClick"]
-const _hoisted_25 = { class: "settings" }
-const _hoisted_26 = ["value"]
-const _hoisted_27 = {
+const _hoisted_24 = ["onUpdate:modelValue"]
+const _hoisted_25 = ["onUpdate:modelValue"]
+const _hoisted_26 = ["onClick"]
+const _hoisted_27 = { class: "policy-actions" }
+const _hoisted_28 = ["disabled"]
+const _hoisted_29 = ["disabled"]
+const _hoisted_30 = {
+  key: 1,
+  role: "alert"
+}
+const _hoisted_31 = { class: "settings" }
+const _hoisted_32 = ["value"]
+const _hoisted_33 = {
   key: 2,
   class: "filters"
 }
-const _hoisted_28 = { class: "result-filter" }
-const _hoisted_29 = {
+const _hoisted_34 = { class: "result-filter" }
+const _hoisted_35 = {
   key: 2,
   role: "status"
 }
-const _hoisted_30 = {
+const _hoisted_36 = {
   key: 3,
   role: "alert"
 }
-const _hoisted_31 = {
-  class: "legend",
-  "aria-label": "Match legend"
-}
-const _hoisted_32 = {
+const _hoisted_37 = {
   key: 0,
   role: "status"
 }
-const _hoisted_33 = {
+const _hoisted_38 = {
   key: 1,
   role: "status"
 }
-const _hoisted_34 = {
+const _hoisted_39 = {
+  class: "legend",
+  "aria-label": "Match legend"
+}
+const _hoisted_40 = {
   key: 2,
+  role: "status"
+}
+const _hoisted_41 = {
+  key: 3,
+  role: "status"
+}
+const _hoisted_42 = {
+  key: 4,
   class: "grid-scroll",
   tabindex: "0",
   role: "region",
   "aria-label": "Crosswalk comparison matrix"
 }
-const _hoisted_35 = { scope: "row" }
-const _hoisted_36 = ["title", "aria-label", "onClick"]
-const _hoisted_37 = { class: "pagers" }
-const _hoisted_38 = ["aria-label"]
-const _hoisted_39 = ["disabled", "aria-label", "onClick"]
-const _hoisted_40 = ["disabled", "aria-label", "onClick"]
-const _hoisted_41 = { class: "heading" }
-const _hoisted_42 = {
+const _hoisted_43 = { scope: "row" }
+const _hoisted_44 = ["title", "aria-label", "onClick"]
+const _hoisted_45 = { class: "pagers" }
+const _hoisted_46 = ["aria-label"]
+const _hoisted_47 = ["disabled", "aria-label", "onClick"]
+const _hoisted_48 = ["disabled", "aria-label", "onClick"]
+const _hoisted_49 = { class: "heading" }
+const _hoisted_50 = {
   key: 0,
   role: "alert"
 }
-const _hoisted_43 = {
+const _hoisted_51 = {
   key: 1,
   role: "status"
 }
-const _hoisted_44 = { class: "directions" }
-const _hoisted_45 = { key: 0 }
-const _hoisted_46 = { key: 1 }
-const _hoisted_47 = { key: 2 }
-const _hoisted_48 = ["href"]
+const _hoisted_52 = { class: "directions" }
+const _hoisted_53 = { key: 0 }
+const _hoisted_54 = { key: 1 }
+const _hoisted_55 = { key: 2 }
+const _hoisted_56 = ["href"]
 
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
@@ -105,12 +122,15 @@ const Crosswalking = {
 
 const props = __props;
 const info = ref(null), draft = ref(null), matrix = ref(null), detail = ref(null), selected = ref(null);
+const appliedPolicy = ref(null), pendingPolicy = ref(null), policyError = ref("");
+const summary = ref(null), summaryError = ref(false);
 const sourceId = ref(""), targetId = ref(""), basis = ref("binding");
 const sourceFilter = ref(""), targetFilter = ref(""), rowStart = ref(0), columnStart = ref(0);
 const hideUnknown = ref(false);
 const error = ref(""), detailError = ref(""), loading = ref(false), describing = ref(false);
 const full = ref(false), fullDialog = ref(null), expandButton = ref(null), detailDialog = ref(null);
 let sequence = 0, descriptorRequest, matrixRequest, detailRequest, timer, refreshTimer, channel, disposed = false;
+let summaryRequest, summaryKey;
 const clone = value => JSON.parse(JSON.stringify(value));
 const providerId = catalog => catalog.providerId ?? catalog.id;
 const catalog = id => info.value?.catalogs.find(c => providerId(c) === id);
@@ -121,9 +141,9 @@ function form(policy) {
   return { ...fields, thresholds: Object.entries(thresholdTolerances || {}).map(([observable, t]) => ({ observable, ...t })),
     contexts: JSON.stringify(configurations || {}, null, 2) };
 }
-const settings = computed(() => {
-  if (!draft.value) return {};
-  const { thresholds, contexts, ...fields } = draft.value;
+function parsePolicyForm(fieldsToParse) {
+  if (!fieldsToParse) return {};
+  const { thresholds, contexts, ...fields } = fieldsToParse;
   try {
     const tolerances = Object.create(null);
     for (const t of thresholds) {
@@ -139,24 +159,38 @@ const settings = computed(() => {
     if (!configurations || typeof configurations !== "object" || Array.isArray(configurations)) throw Error("Quantity configurations must be a JSON object.");
     return { policy: { ...fields, steps: Number(fields.steps), configurations, thresholdTolerances: tolerances } };
   } catch (e) { return { error: e.message }; }
-});
+}
+const settings = computed(() => parsePolicyForm(draft.value));
+const samePolicy = (first, second) => JSON.stringify(first) === JSON.stringify(second);
+const normalizedPolicy = policy => parsePolicyForm(form(policy)).policy;
+const dirty = computed(() => draft.value && (settings.value.error || !samePolicy(settings.value.policy, appliedPolicy.value)));
+const customized = computed(() => info.value && !samePolicy(appliedPolicy.value, normalizedPolicy(info.value.policy)));
 const inputs = computed(() => ({ revision: info.value?.revision, sourceCatalog: catalog(sourceId.value)?.id, targetCatalog: catalog(targetId.value)?.id,
   sourceOffset: rowStart.value, targetOffset: columnStart.value, sourceFilter: sourceFilter.value, targetFilter: targetFilter.value,
-  basis: basis.value, policy: settings.value.policy }));
+  basis: basis.value }));
 const inspected = computed(() => JSON.stringify({ authority: props.binding?.localId, worldview: info.value?.worldview,
-  sourceCatalog: inputs.value.sourceCatalog, targetCatalog: inputs.value.targetCatalog, basis: basis.value, mediation: settings.value.policy }, null, 2));
-const customized = computed(() => draft.value && JSON.stringify(form(info.value.policy)) !== JSON.stringify(draft.value));
+  sourceCatalog: inputs.value.sourceCatalog, targetCatalog: inputs.value.targetCatalog, basis: basis.value, mediation: appliedPolicy.value }, null, 2));
 function remember() {
-  if (!info.value || !settings.value.policy) return;
-  try { sessionStorage.setItem(storageKey(), JSON.stringify({ baseline: info.value.policy, draft: draft.value, ...inputs.value,
+  if (!info.value || !appliedPolicy.value) return;
+  try { sessionStorage.setItem(storageKey(), JSON.stringify({ baseline: info.value.policy, draft: draft.value, policy: appliedPolicy.value, ...inputs.value,
     sourceProviderId: sourceId.value, targetProviderId: targetId.value, hideUnknown: hideUnknown.value })); } catch {}
+}
+function useWorldviewPolicy(policy) {
+  draft.value = form(policy);
+  appliedPolicy.value = settings.value.policy;
+  pendingPolicy.value = null;
+  policyError.value = "";
 }
 function restore(data) {
   let saved;
   try { saved = JSON.parse(sessionStorage.getItem(storageKey())); } catch {}
-  draft.value = form(data.policy);
+  useWorldviewPolicy(data.policy);
   basis.value = data.mode === "RULES" ? "binding" : "interpretations";
-  if (saved?.draft && JSON.stringify(saved.baseline) === JSON.stringify(data.policy)) draft.value = saved.draft;
+  if (saved?.draft && samePolicy(saved.baseline, data.policy)) {
+    draft.value = saved.draft;
+    const savedPolicy = saved.policy && normalizedPolicy(saved.policy);
+    if (savedPolicy && !samePolicy(savedPolicy, appliedPolicy.value)) pendingPolicy.value = savedPolicy;
+  }
   if (saved) {
     sourceId.value = saved.sourceProviderId ?? saved.sourceCatalog;
     targetId.value = saved.targetProviderId ?? saved.targetCatalog;
@@ -187,24 +221,72 @@ function clearMatrix() {
   closeDetail();
   matrix.value = null;
 }
+function summaryQuery(policy) {
+  const { sourceOffset, targetOffset, ...selection } = inputs.value;
+  return { operation: "summary", ...selection, policy };
+}
+function clearSummary() {
+  summaryRequest?.abort();
+  summaryKey = undefined;
+  summary.value = null;
+  summaryError.value = false;
+}
+async function loadSummary() {
+  const query = summaryQuery(appliedPolicy.value);
+  const key = JSON.stringify(query);
+  if (key === summaryKey && !summaryError.value) return;
+  clearSummary();
+  summaryKey = key;
+  const expectedFingerprint = matrix.value.policyFingerprint;
+  const request = summaryRequest = new AbortController();
+  try {
+    const result = await post(query, request);
+    if (request.signal.aborted || disposed) return;
+    if (result.revision !== query.revision || result.policyFingerprint !== expectedFingerprint) {
+      clearSummary();
+      queueRefresh();
+      return;
+    }
+    summary.value = result;
+  } catch (e) {
+    if (request.signal.aborted || disposed) return;
+    if (String(e.message).startsWith("409")) {
+      clearSummary();
+      queueRefresh();
+    } else summaryError.value = true;
+  }
+}
 function schedule() {
   clearMatrix();
   if (disposed || describing.value || !info.value) return;
-  error.value = settings.value.error || "";
+  error.value = "";
   loading.value = false;
-  if (error.value || !sourceId.value || !targetId.value) return;
+  if (!sourceId.value || !targetId.value || !appliedPolicy.value) return;
   const current = sequence;
+  const pending = pendingPolicy.value;
+  if (summaryKey && summaryKey !== JSON.stringify(summaryQuery(pending ?? appliedPolicy.value))) clearSummary();
   loading.value = true;
   timer = setTimeout(async () => {
     const request = matrixRequest = new AbortController();
     try {
-      const result = await post({ operation: "matrix", ...inputs.value }, request);
+      const result = await post({ operation: "matrix", ...inputs.value, policy: pending ?? appliedPolicy.value }, request);
       if (current !== sequence || disposed) return;
+      if (pending) {
+        appliedPolicy.value = pending;
+        pendingPolicy.value = null;
+      }
       matrix.value = result;
       remember();
+      void loadSummary();
     } catch (e) {
       if (current !== sequence || disposed) return;
       if (String(e.message).startsWith("409")) { queueRefresh(); return; }
+      if (pending) {
+        pendingPolicy.value = null;
+        policyError.value = e.message;
+        schedule();
+        return;
+      }
       error.value = e.message;
     } finally { if (current === sequence && !disposed) loading.value = false; }
   }, 180);
@@ -212,7 +294,19 @@ function schedule() {
 watch([sourceId, sourceFilter], () => { rowStart.value = 0; }, { flush: "sync" });
 watch([targetId, targetFilter], () => { columnStart.value = 0; }, { flush: "sync" });
 watch(inputs, schedule, { flush: "sync" });
+watch(draft, () => { policyError.value = ""; }, { deep: true, flush: "sync" });
 watch(hideUnknown, remember);
+function applyPolicy() {
+  if (!settings.value.policy) return;
+  policyError.value = "";
+  pendingPolicy.value = settings.value.policy;
+  schedule();
+}
+function resetPolicy() {
+  draft.value = form(info.value.policy);
+  if (dirty.value) applyPolicy();
+  else remember();
+}
 async function refresh() {
   if (disposed || !props.binding) return;
   descriptorRequest?.abort();
@@ -227,7 +321,7 @@ async function refresh() {
     const previous = info.value;
     info.value = data;
     if (!previous) restore(data);
-    else if (JSON.stringify(previous.policy) !== JSON.stringify(data.policy)) draft.value = form(data.policy);
+    else if (!samePolicy(previous.policy, data.policy)) useWorldviewPolicy(data.policy);
     if (!catalog(sourceId.value)) sourceId.value = data.catalogs.length ? providerId(data.catalogs[0]) : "";
     if (!catalog(targetId.value)) {
       const other = data.catalogs.find(c => providerId(c) !== sourceId.value);
@@ -269,6 +363,7 @@ onBeforeUnmount(() => {
   clearTimeout(refreshTimer);
   descriptorRequest?.abort();
   clearMatrix();
+  clearSummary();
   channel?.close();
   window.removeEventListener("focus", queueRefresh);
   window.removeEventListener("pageshow", queueRefresh);
@@ -326,7 +421,7 @@ async function inspect(source, target) {
   detailDialog.value.showModal();
   const request = detailRequest = new AbortController();
   try {
-    const response = await post({ ...inputs.value, operation: "detail", sourceCode: source.code, targetCode: target.code }, request);
+    const response = await post({ ...inputs.value, policy: appliedPolicy.value, operation: "detail", sourceCode: source.code, targetCode: target.code }, request);
     if (!request.signal.aborted && !disposed) {
       if (response.policyFingerprint !== expected || response.revision !== inputs.value.revision) { queueRefresh(); return; }
       detail.value = response;
@@ -365,7 +460,7 @@ return (_ctx, _cache) => {
     }, [
       _createElementVNode("section", _hoisted_1, [
         _createElementVNode("header", _hoisted_2, [
-          _cache[15] || (_cache[15] = _createElementVNode("div", null, [
+          _cache[14] || (_cache[14] = _createElementVNode("div", null, [
             _createElementVNode("h2", null, "Crosswalking"),
             _createElementVNode("p", null, "Compare class definitions in both directions under a local mediation policy.")
           ], -1 /* CACHED */)),
@@ -414,29 +509,32 @@ return (_ctx, _cache) => {
                 : _createCommentVNode("v-if", true),
               (info.value.mode !== 'RULES')
                 ? (_openBlock(), _createElementBlock("label", _hoisted_11, [
-                    _cache[17] || (_cache[17] = _createTextVNode("Compare using ", -1 /* CACHED */)),
+                    _cache[16] || (_cache[16] = _createTextVNode("Compare using ", -1 /* CACHED */)),
                     _withDirectives(_createElementVNode("select", {
                       "onUpdate:modelValue": _cache[0] || (_cache[0] = $event => ((basis).value = $event))
-                    }, [...(_cache[16] || (_cache[16] = [
+                    }, [...(_cache[15] || (_cache[15] = [
                       _createElementVNode("option", { value: "binding" }, "Published source identities", -1 /* CACHED */),
                       _createElementVNode("option", { value: "interpretations" }, "Local catalog interpretations", -1 /* CACHED */)
                     ]))], 512 /* NEED_PATCH */), [
                       [_vModelSelect, basis.value]
                     ]),
-                    _cache[18] || (_cache[18] = _createElementVNode("small", null, "Source identities use explicit ancestry. Local interpretations test available definitions against this worldview.", -1 /* CACHED */))
+                    _cache[17] || (_cache[17] = _createElementVNode("small", null, "Source identities use explicit ancestry. Local interpretations test available definitions against this worldview.", -1 /* CACHED */))
                   ]))
                 : _createCommentVNode("v-if", true),
               _createElementVNode("details", _hoisted_12, [
                 _createElementVNode("summary", null, [
-                  _cache[19] || (_cache[19] = _createTextVNode("Mediation parameters ", -1 /* CACHED */)),
-                  _createElementVNode("small", null, _toDisplayString(customized.value ? 'Local changes' : 'Worldview defaults'), 1 /* TEXT */)
+                  _cache[18] || (_cache[18] = _createTextVNode("Mediation parameters ", -1 /* CACHED */)),
+                  _createElementVNode("small", _hoisted_13, _toDisplayString(pendingPolicy.value ? 'Applying changes…' : dirty.value ? 'Unapplied changes' : customized.value ? 'Local parameters active' : 'Worldview defaults active'), 1 /* TEXT */)
                 ]),
-                _createElementVNode("div", _hoisted_13, [
+                (basis.value === 'binding' && info.value.mode !== 'RULES')
+                  ? (_openBlock(), _createElementBlock("p", _hoisted_14, "Select Local catalog interpretations above to assess mediation parameters."))
+                  : _createCommentVNode("v-if", true),
+                _createElementVNode("div", _hoisted_15, [
                   _createElementVNode("label", null, [
-                    _cache[21] || (_cache[21] = _createTextVNode("Quantitative mediation", -1 /* CACHED */)),
+                    _cache[20] || (_cache[20] = _createTextVNode("Quantitative mediation", -1 /* CACHED */)),
                     _withDirectives(_createElementVNode("select", {
                       "onUpdate:modelValue": _cache[1] || (_cache[1] = $event => ((draft.value.version) = $event))
-                    }, [...(_cache[20] || (_cache[20] = [
+                    }, [...(_cache[19] || (_cache[19] = [
                       _createElementVNode("option", { value: "disabled" }, "Disabled", -1 /* CACHED */),
                       _createElementVNode("option", { value: "fuzzy-ratios-1" }, "Fuzzy ratios and thresholds", -1 /* CACHED */)
                     ]))], 512 /* NEED_PATCH */), [
@@ -444,66 +542,66 @@ return (_ctx, _cache) => {
                     ])
                   ]),
                   _createElementVNode("label", null, [
-                    _cache[23] || (_cache[23] = _createTextVNode("Admission", -1 /* CACHED */)),
+                    _cache[22] || (_cache[22] = _createTextVNode("Admission", -1 /* CACHED */)),
                     _withDirectives(_createElementVNode("select", {
                       "onUpdate:modelValue": _cache[2] || (_cache[2] = $event => ((draft.value.admission) = $event)),
                       disabled: draft.value.version === 'disabled'
-                    }, [...(_cache[22] || (_cache[22] = [
+                    }, [...(_cache[21] || (_cache[21] = [
                       _createElementVNode("option", { value: "PROVEN_ONLY" }, "Proven only", -1 /* CACHED */),
                       _createElementVNode("option", { value: "ALPHA_CUT" }, "Alpha cut", -1 /* CACHED */)
-                    ]))], 8 /* PROPS */, _hoisted_14), [
+                    ]))], 8 /* PROPS */, _hoisted_16), [
                       [_vModelSelect, draft.value.admission]
                     ])
                   ]),
                   _createElementVNode("label", null, [
-                    _cache[24] || (_cache[24] = _createTextVNode("Admission alpha", -1 /* CACHED */)),
+                    _cache[23] || (_cache[23] = _createTextVNode("Admission alpha", -1 /* CACHED */)),
                     _withDirectives(_createElementVNode("input", {
                       "onUpdate:modelValue": _cache[3] || (_cache[3] = $event => ((draft.value.admissionAlpha) = $event)),
                       inputmode: "decimal",
                       disabled: draft.value.version === 'disabled' || draft.value.admission !== 'ALPHA_CUT'
-                    }, null, 8 /* PROPS */, _hoisted_15), [
+                    }, null, 8 /* PROPS */, _hoisted_17), [
                       [_vModelText, draft.value.admissionAlpha]
                     ])
                   ]),
                   _createElementVNode("label", null, [
-                    _cache[25] || (_cache[25] = _createTextVNode("Overlap threshold", -1 /* CACHED */)),
+                    _cache[24] || (_cache[24] = _createTextVNode("Overlap threshold", -1 /* CACHED */)),
                     _withDirectives(_createElementVNode("input", {
                       "onUpdate:modelValue": _cache[4] || (_cache[4] = $event => ((draft.value.overlapThreshold) = $event)),
                       inputmode: "decimal",
                       disabled: draft.value.version === 'disabled'
-                    }, null, 8 /* PROPS */, _hoisted_16), [
+                    }, null, 8 /* PROPS */, _hoisted_18), [
                       [_vModelText, draft.value.overlapThreshold]
                     ])
                   ]),
                   _createElementVNode("label", null, [
-                    _cache[27] || (_cache[27] = _createTextVNode("Spread mode", -1 /* CACHED */)),
+                    _cache[26] || (_cache[26] = _createTextVNode("Spread mode", -1 /* CACHED */)),
                     _withDirectives(_createElementVNode("select", {
                       "onUpdate:modelValue": _cache[5] || (_cache[5] = $event => ((draft.value.spreadMode) = $event)),
                       disabled: draft.value.version === 'disabled'
-                    }, [...(_cache[26] || (_cache[26] = [
+                    }, [...(_cache[25] || (_cache[25] = [
                       _createElementVNode("option", null, "RELATIVE", -1 /* CACHED */),
                       _createElementVNode("option", null, "ABSOLUTE", -1 /* CACHED */)
-                    ]))], 8 /* PROPS */, _hoisted_17), [
+                    ]))], 8 /* PROPS */, _hoisted_19), [
                       [_vModelSelect, draft.value.spreadMode]
                     ])
                   ]),
                   _createElementVNode("label", null, [
-                    _cache[28] || (_cache[28] = _createTextVNode("Spread", -1 /* CACHED */)),
+                    _cache[27] || (_cache[27] = _createTextVNode("Spread", -1 /* CACHED */)),
                     _withDirectives(_createElementVNode("input", {
                       "onUpdate:modelValue": _cache[6] || (_cache[6] = $event => ((draft.value.spread) = $event)),
                       inputmode: "decimal",
                       disabled: draft.value.version === 'disabled'
-                    }, null, 8 /* PROPS */, _hoisted_18), [
+                    }, null, 8 /* PROPS */, _hoisted_20), [
                       [_vModelText, draft.value.spread]
                     ])
                   ]),
                   _createElementVNode("label", null, [
-                    _cache[29] || (_cache[29] = _createTextVNode("Precision steps", -1 /* CACHED */)),
+                    _cache[28] || (_cache[28] = _createTextVNode("Precision steps", -1 /* CACHED */)),
                     _withDirectives(_createElementVNode("input", {
                       "onUpdate:modelValue": _cache[7] || (_cache[7] = $event => ((draft.value.steps) = $event)),
                       inputmode: "numeric",
                       disabled: draft.value.version === 'disabled'
-                    }, null, 8 /* PROPS */, _hoisted_19), [
+                    }, null, 8 /* PROPS */, _hoisted_21), [
                       [_vModelText, draft.value.steps]
                     ])
                   ])
@@ -511,53 +609,53 @@ return (_ctx, _cache) => {
                 _createElementVNode("fieldset", {
                   disabled: draft.value.version === 'disabled'
                 }, [
-                  _cache[33] || (_cache[33] = _createElementVNode("legend", null, "Observable threshold tolerances", -1 /* CACHED */)),
+                  _cache[32] || (_cache[32] = _createElementVNode("legend", null, "Observable threshold tolerances", -1 /* CACHED */)),
                   (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(draft.value.thresholds, (t, i) => {
                     return (_openBlock(), _createElementBlock("div", {
                       key: i,
                       class: "tolerance"
                     }, [
                       _createElementVNode("label", null, [
-                        _cache[30] || (_cache[30] = _createTextVNode("Observable", -1 /* CACHED */)),
+                        _cache[29] || (_cache[29] = _createTextVNode("Observable", -1 /* CACHED */)),
                         _withDirectives(_createElementVNode("input", {
                           "onUpdate:modelValue": $event => ((t.observable) = $event),
                           placeholder: "land:ImperviousFraction"
-                        }, null, 8 /* PROPS */, _hoisted_21), [
+                        }, null, 8 /* PROPS */, _hoisted_23), [
                           [_vModelText, t.observable]
                         ])
                       ]),
                       _createElementVNode("label", null, [
-                        _cache[31] || (_cache[31] = _createTextVNode("Unit", -1 /* CACHED */)),
+                        _cache[30] || (_cache[30] = _createTextVNode("Unit", -1 /* CACHED */)),
                         _withDirectives(_createElementVNode("input", {
                           "onUpdate:modelValue": $event => ((t.unit) = $event)
-                        }, null, 8 /* PROPS */, _hoisted_22), [
+                        }, null, 8 /* PROPS */, _hoisted_24), [
                           [_vModelText, t.unit]
                         ])
                       ]),
                       _createElementVNode("label", null, [
-                        _cache[32] || (_cache[32] = _createTextVNode("Half-width", -1 /* CACHED */)),
+                        _cache[31] || (_cache[31] = _createTextVNode("Half-width", -1 /* CACHED */)),
                         _withDirectives(_createElementVNode("input", {
                           "onUpdate:modelValue": $event => ((t.halfWidth) = $event),
                           inputmode: "decimal"
-                        }, null, 8 /* PROPS */, _hoisted_23), [
+                        }, null, 8 /* PROPS */, _hoisted_25), [
                           [_vModelText, t.halfWidth]
                         ])
                       ]),
                       _createElementVNode("button", {
                         type: "button",
                         onClick: $event => (draft.value.thresholds.splice(i,1))
-                      }, "Remove", 8 /* PROPS */, _hoisted_24)
+                      }, "Remove", 8 /* PROPS */, _hoisted_26)
                     ]))
                   }), 128 /* KEYED_FRAGMENT */)),
                   _createElementVNode("button", {
                     type: "button",
                     onClick: _cache[8] || (_cache[8] = $event => (draft.value.thresholds.push({observable:'',unit:'1',halfWidth:''})))
                   }, "Add tolerance")
-                ], 8 /* PROPS */, _hoisted_20),
+                ], 8 /* PROPS */, _hoisted_22),
                 _createElementVNode("details", null, [
-                  _cache[35] || (_cache[35] = _createElementVNode("summary", null, "Quantity configurations", -1 /* CACHED */)),
+                  _cache[34] || (_cache[34] = _createElementVNode("summary", null, "Quantity configurations", -1 /* CACHED */)),
                   _createElementVNode("label", null, [
-                    _cache[34] || (_cache[34] = _createTextVNode("Configuration mappings (JSON)", -1 /* CACHED */)),
+                    _cache[33] || (_cache[33] = _createTextVNode("Configuration mappings (JSON)", -1 /* CACHED */)),
                     _withDirectives(_createElementVNode("textarea", {
                       "onUpdate:modelValue": _cache[9] || (_cache[9] = $event => ((draft.value.contexts) = $event)),
                       rows: "6",
@@ -567,28 +665,39 @@ return (_ctx, _cache) => {
                     ])
                   ])
                 ]),
-                _createElementVNode("button", {
-                  type: "button",
-                  onClick: _cache[10] || (_cache[10] = $event => (draft.value = form(info.value.policy)))
-                }, "Reset to worldview")
+                _createElementVNode("div", _hoisted_27, [
+                  _createElementVNode("button", {
+                    type: "button",
+                    disabled: !dirty.value || !!settings.value.error || !!pendingPolicy.value || describing.value || !sourceId.value || !targetId.value,
+                    onClick: applyPolicy
+                  }, "Apply and recalculate", 8 /* PROPS */, _hoisted_28),
+                  _createElementVNode("button", {
+                    type: "button",
+                    disabled: (!dirty.value && !customized.value) || !!pendingPolicy.value || describing.value || !sourceId.value || !targetId.value,
+                    onClick: resetPolicy
+                  }, "Reset to worldview", 8 /* PROPS */, _hoisted_29)
+                ]),
+                (settings.value.error || policyError.value)
+                  ? (_openBlock(), _createElementBlock("p", _hoisted_30, _toDisplayString(settings.value.error || policyError.value), 1 /* TEXT */))
+                  : _createCommentVNode("v-if", true)
               ]),
-              _createElementVNode("details", _hoisted_25, [
-                _cache[36] || (_cache[36] = _createElementVNode("summary", null, "Inspect local configuration", -1 /* CACHED */)),
-                _createElementVNode("p", null, "This browser tab retains the comparison settings for " + _toDisplayString(__props.binding.localId) + " in " + _toDisplayString(info.value.worldview) + ".", 1 /* TEXT */),
+              _createElementVNode("details", _hoisted_31, [
+                _cache[35] || (_cache[35] = _createElementVNode("summary", null, "Inspect local configuration", -1 /* CACHED */)),
+                _createElementVNode("p", null, "These are the settings in use for " + _toDisplayString(__props.binding.localId) + " in " + _toDisplayString(info.value.worldview) + " in this browser tab.", 1 /* TEXT */),
                 _createElementVNode("textarea", {
                   "aria-label": "Local comparison configuration",
                   readonly: "",
                   rows: "9",
                   value: inspected.value,
                   spellcheck: "false"
-                }, null, 8 /* PROPS */, _hoisted_26)
+                }, null, 8 /* PROPS */, _hoisted_32)
               ]),
               (info.value.catalogs.length)
-                ? (_openBlock(), _createElementBlock("div", _hoisted_27, [
+                ? (_openBlock(), _createElementBlock("div", _hoisted_33, [
                     _createElementVNode("label", null, [
-                      _cache[37] || (_cache[37] = _createTextVNode("Filter source classes", -1 /* CACHED */)),
+                      _cache[36] || (_cache[36] = _createTextVNode("Filter source classes", -1 /* CACHED */)),
                       _withDirectives(_createElementVNode("input", {
-                        "onUpdate:modelValue": _cache[11] || (_cache[11] = $event => ((sourceFilter).value = $event)),
+                        "onUpdate:modelValue": _cache[10] || (_cache[10] = $event => ((sourceFilter).value = $event)),
                         type: "search",
                         maxlength: "256",
                         placeholder: "Code or class name"
@@ -597,9 +706,9 @@ return (_ctx, _cache) => {
                       ])
                     ]),
                     _createElementVNode("label", null, [
-                      _cache[38] || (_cache[38] = _createTextVNode("Filter target classes", -1 /* CACHED */)),
+                      _cache[37] || (_cache[37] = _createTextVNode("Filter target classes", -1 /* CACHED */)),
                       _withDirectives(_createElementVNode("input", {
-                        "onUpdate:modelValue": _cache[12] || (_cache[12] = $event => ((targetFilter).value = $event)),
+                        "onUpdate:modelValue": _cache[11] || (_cache[11] = $event => ((targetFilter).value = $event)),
                         type: "search",
                         maxlength: "256",
                         placeholder: "Code or class name"
@@ -607,24 +716,24 @@ return (_ctx, _cache) => {
                         [_vModelText, targetFilter.value]
                       ])
                     ]),
-                    _createElementVNode("label", _hoisted_28, [
+                    _createElementVNode("label", _hoisted_34, [
                       _withDirectives(_createElementVNode("input", {
-                        "onUpdate:modelValue": _cache[13] || (_cache[13] = $event => ((hideUnknown).value = $event)),
+                        "onUpdate:modelValue": _cache[12] || (_cache[12] = $event => ((hideUnknown).value = $event)),
                         type: "checkbox"
                       }, null, 512 /* NEED_PATCH */), [
                         [_vModelCheckbox, hideUnknown.value]
                       ]),
-                      _cache[39] || (_cache[39] = _createTextVNode(" Hide pairs that are unknown in both directions", -1 /* CACHED */))
+                      _cache[38] || (_cache[38] = _createTextVNode(" Hide pairs that are unknown in both directions", -1 /* CACHED */))
                     ])
                   ]))
                 : _createCommentVNode("v-if", true)
             ], 64 /* STABLE_FRAGMENT */))
           : _createCommentVNode("v-if", true),
         (describing.value || loading.value)
-          ? (_openBlock(), _createElementBlock("p", _hoisted_29, _toDisplayString(describing.value ? 'Reading current class definitions…' : 'Comparing classes…'), 1 /* TEXT */))
+          ? (_openBlock(), _createElementBlock("p", _hoisted_35, _toDisplayString(describing.value ? 'Reading current class definitions…' : pendingPolicy.value ? 'Recalculating with new mediation parameters…' : 'Comparing classes…'), 1 /* TEXT */))
           : _createCommentVNode("v-if", true),
         (error.value)
-          ? (_openBlock(), _createElementBlock("p", _hoisted_30, [
+          ? (_openBlock(), _createElementBlock("p", _hoisted_36, [
               _createTextVNode(_toDisplayString(error.value) + " ", 1 /* TEXT */),
               _createElementVNode("button", {
                 type: "button",
@@ -634,7 +743,16 @@ return (_ctx, _cache) => {
           : _createCommentVNode("v-if", true),
         (matrix.value)
           ? (_openBlock(), _createElementBlock(_Fragment, { key: 4 }, [
-              _createElementVNode("div", _hoisted_31, [
+              (summaryError.value)
+                ? (_openBlock(), _createElementBlock("p", _hoisted_37, [
+                    _cache[39] || (_cache[39] = _createTextVNode("Could not count comparisons. ", -1 /* CACHED */)),
+                    _createElementVNode("button", {
+                      type: "button",
+                      onClick: loadSummary
+                    }, "Retry count")
+                  ]))
+                : (_openBlock(), _createElementBlock("p", _hoisted_38, _toDisplayString(summary.value ? `${summary.value.nonUnknownCount.toLocaleString()} of ${summary.value.pairCount.toLocaleString()} pairs with a non-UNKNOWN result across all pages.` : 'Counting comparisons across all pages…'), 1 /* TEXT */)),
+              _createElementVNode("div", _hoisted_39, [
                 (_openBlock(), _createElementBlock(_Fragment, null, _renderList(symbols, ([symbol,label], key) => {
                   return _createElementVNode("span", { key: key }, [
                     _createElementVNode("b", {
@@ -645,10 +763,10 @@ return (_ctx, _cache) => {
                 }), 64 /* STABLE_FRAGMENT */))
               ]),
               (!matrix.value.source.total || !matrix.value.target.total)
-                ? (_openBlock(), _createElementBlock("p", _hoisted_32, "No classes match the selected filters."))
+                ? (_openBlock(), _createElementBlock("p", _hoisted_40, "No classes match the selected filters."))
                 : (!visibleMatrix.value.rows.length)
-                  ? (_openBlock(), _createElementBlock("p", _hoisted_33, "All comparisons on this page are unknown in both directions."))
-                  : (_openBlock(), _createElementBlock("div", _hoisted_34, [
+                  ? (_openBlock(), _createElementBlock("p", _hoisted_41, "All comparisons on this page are unknown in both directions."))
+                  : (_openBlock(), _createElementBlock("div", _hoisted_42, [
                       _createElementVNode("table", null, [
                         _cache[41] || (_cache[41] = _createElementVNode("caption", { class: "sr" }, "Rows are source classes. Columns are target classes. Select a comparison for its evidence in both directions.", -1 /* CACHED */)),
                         _createElementVNode("thead", null, [
@@ -674,7 +792,7 @@ return (_ctx, _cache) => {
                             return (_openBlock(), _createElementBlock("tr", {
                               key: s.code
                             }, [
-                              _createElementVNode("th", _hoisted_35, [
+                              _createElementVNode("th", _hoisted_43, [
                                 _createElementVNode("code", null, _toDisplayString(s.code), 1 /* TEXT */),
                                 _createTextVNode(_toDisplayString(s.label), 1 /* TEXT */)
                               ]),
@@ -690,7 +808,7 @@ return (_ctx, _cache) => {
                                         title: cellLabel(s,t,verdict),
                                         "aria-label": cellLabel(s,t,verdict),
                                         onClick: $event => (inspect(s,t))
-                                      }, _toDisplayString(symbols[kind][0]), 11 /* TEXT, CLASS, PROPS */, _hoisted_36))
+                                      }, _toDisplayString(symbols[kind][0]), 11 /* TEXT, CLASS, PROPS */, _hoisted_44))
                                     : _createCommentVNode("v-if", true)
                                 ]))
                               }), 128 /* KEYED_FRAGMENT */))
@@ -699,7 +817,7 @@ return (_ctx, _cache) => {
                         ])
                       ])
                     ])),
-              _createElementVNode("div", _hoisted_37, [
+              _createElementVNode("div", _hoisted_45, [
                 (_openBlock(), _createElementBlock(_Fragment, null, _renderList(['source','target'], (axis) => {
                   return _createElementVNode("nav", {
                     key: axis,
@@ -710,13 +828,13 @@ return (_ctx, _cache) => {
                       disabled: !matrix.value[axis].offset,
                       "aria-label": 'Previous '+axis+' classes',
                       onClick: $event => (move(axis,-1))
-                    }, "‹", 8 /* PROPS */, _hoisted_39),
+                    }, "‹", 8 /* PROPS */, _hoisted_47),
                     _createElementVNode("button", {
                       disabled: matrix.value[axis].offset+matrix.value[axis].limit >= matrix.value[axis].total,
                       "aria-label": 'Next '+axis+' classes',
                       onClick: $event => (move(axis,1))
-                    }, "›", 8 /* PROPS */, _hoisted_40)
-                  ], 8 /* PROPS */, _hoisted_38)
+                    }, "›", 8 /* PROPS */, _hoisted_48)
+                  ], 8 /* PROPS */, _hoisted_46)
                 }), 64 /* STABLE_FRAGMENT */))
               ])
             ], 64 /* STABLE_FRAGMENT */))
@@ -726,11 +844,11 @@ return (_ctx, _cache) => {
           ref: detailDialog,
           class: "cell-dialog",
           "aria-label": "Match explanation",
-          onClose: _cache[14] || (_cache[14] = $event => (!detailDialog.value.open && closeDetail()))
+          onClose: _cache[13] || (_cache[13] = $event => (!detailDialog.value.open && closeDetail()))
         }, [
           (selected.value)
             ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [
-                _createElementVNode("header", _hoisted_41, [
+                _createElementVNode("header", _hoisted_49, [
                   _createElementVNode("h3", null, _toDisplayString(selected.value.source.label) + " / " + _toDisplayString(selected.value.target.label), 1 /* TEXT */),
                   _createElementVNode("button", {
                     type: "button",
@@ -739,11 +857,11 @@ return (_ctx, _cache) => {
                   }, "Close")
                 ]),
                 (detailError.value)
-                  ? (_openBlock(), _createElementBlock("p", _hoisted_42, _toDisplayString(detailError.value), 1 /* TEXT */))
+                  ? (_openBlock(), _createElementBlock("p", _hoisted_50, _toDisplayString(detailError.value), 1 /* TEXT */))
                   : (!detail.value)
-                    ? (_openBlock(), _createElementBlock("p", _hoisted_43, "Reading comparison evidence…"))
+                    ? (_openBlock(), _createElementBlock("p", _hoisted_51, "Reading comparison evidence…"))
                     : (_openBlock(), _createElementBlock(_Fragment, { key: 2 }, [
-                        _createElementVNode("div", _hoisted_44, [
+                        _createElementVNode("div", _hoisted_52, [
                           (_openBlock(), _createElementBlock(_Fragment, null, _renderList(['forward','reverse'], (key) => {
                             return _createElementVNode("section", { key: key }, [
                               _createElementVNode("h4", null, _toDisplayString(key === 'forward' ? 'Source → target' : 'Target → source'), 1 /* TEXT */),
@@ -779,13 +897,13 @@ return (_ctx, _cache) => {
                           }), 64 /* STABLE_FRAGMENT */))
                         ]),
                         (extraEvidence.value.length || detail.value.quantitativeStatus)
-                          ? (_openBlock(), _createElementBlock("h4", _hoisted_45, "Comparison evidence"))
+                          ? (_openBlock(), _createElementBlock("h4", _hoisted_53, "Comparison evidence"))
                           : _createCommentVNode("v-if", true),
                         (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(extraEvidence.value, (text) => {
                           return (_openBlock(), _createElementBlock("p", { key: text }, _toDisplayString(text), 1 /* TEXT */))
                         }), 128 /* KEYED_FRAGMENT */)),
                         (detail.value.quantitativeStatus)
-                          ? (_openBlock(), _createElementBlock("p", _hoisted_46, "Quantitative overlap · " + _toDisplayString(bounds(detail.value.overlap)) + " (" + _toDisplayString(detail.value.overlapDecision) + ")", 1 /* TEXT */))
+                          ? (_openBlock(), _createElementBlock("p", _hoisted_54, "Quantitative overlap · " + _toDisplayString(bounds(detail.value.overlap)) + " (" + _toDisplayString(detail.value.overlapDecision) + ")", 1 /* TEXT */))
                           : _createCommentVNode("v-if", true),
                         (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(detail.value.thresholds, (t) => {
                           return (_openBlock(), _createElementBlock("p", {
@@ -798,7 +916,7 @@ return (_ctx, _cache) => {
                           }, _toDisplayString(s.context.interpretation) + " · " + _toDisplayString(s.context.measure) + " · overlap " + _toDisplayString(bounds(s.overlap)), 1 /* TEXT */))
                         }), 128 /* KEYED_FRAGMENT */)),
                         (detail.value.quantitativeReasons?.length)
-                          ? (_openBlock(), _createElementBlock("details", _hoisted_47, [
+                          ? (_openBlock(), _createElementBlock("details", _hoisted_55, [
                               _cache[43] || (_cache[43] = _createElementVNode("summary", null, "Quantitative method", -1 /* CACHED */)),
                               _createElementVNode("ul", null, [
                                 (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(detail.value.quantitativeReasons, (reason) => {
@@ -819,7 +937,7 @@ return (_ctx, _cache) => {
                                   href: detail.value[axis].source,
                                   target: "_blank",
                                   rel: "noopener noreferrer"
-                                }, "Catalog source", 8 /* PROPS */, _hoisted_48))
+                                }, "Catalog source", 8 /* PROPS */, _hoisted_56))
                               : _createCommentVNode("v-if", true)
                           ])
                         }), 64 /* STABLE_FRAGMENT */))
@@ -836,6 +954,6 @@ return (_ctx, _cache) => {
 }
 Crosswalking.__scopeId = "data-v-land-crosswalk";
 const style = document.createElement('style');
-style.textContent = "\n.lcw[data-v-land-crosswalk], .lcw-full[data-v-land-crosswalk], .cell-dialog[data-v-land-crosswalk] {\n  color: var(--klab-ink, #22312c);\n  background: var(--klab-surface, #fff);\n  font: inherit;\n}\n.lcw[data-v-land-crosswalk] { display: grid; gap: 1rem; min-width: 0; font: 1rem/1.5 var(--klab-font, system-ui);\n}\n.lcw[data-v-land-crosswalk] * { box-sizing: border-box;\n}\n.heading[data-v-land-crosswalk], .pagers[data-v-land-crosswalk], .legend[data-v-land-crosswalk], .pagers nav[data-v-land-crosswalk] { display: flex; align-items: center; gap: .65rem;\n}\n.heading[data-v-land-crosswalk], .pagers[data-v-land-crosswalk] { justify-content: space-between;\n}\n.heading h2[data-v-land-crosswalk], .heading h3[data-v-land-crosswalk], .lcw h4[data-v-land-crosswalk], .lcw p[data-v-land-crosswalk] { margin: 0;\n}\n.heading p[data-v-land-crosswalk], .basis small[data-v-land-crosswalk], .settings summary small[data-v-land-crosswalk] { color: var(--klab-muted, #53665b);\n}\n.heading h2[data-v-land-crosswalk] { font: 600 1.5rem/1.3 var(--klab-font, system-ui); letter-spacing: -.02em;\n}\n.heading h3[data-v-land-crosswalk] { font: 600 1.2rem/1.35 var(--klab-font, system-ui);\n}\n.lcw h4[data-v-land-crosswalk] { font: 600 1rem/1.4 var(--klab-font, system-ui);\n}\n.heading p[data-v-land-crosswalk] { margin-top: .25rem;\n}\n.lcw label[data-v-land-crosswalk] { display: grid; gap: .35rem; font-size: .9rem; font-weight: 600; min-width: 0;\n}\n.lcw .result-filter[data-v-land-crosswalk] { display: flex; align-items: center; gap: .55rem; grid-column: 1 / -1; width: fit-content;\n}\n.lcw select[data-v-land-crosswalk], .lcw input[data-v-land-crosswalk], .lcw textarea[data-v-land-crosswalk], .lcw button[data-v-land-crosswalk] {\n  font: inherit; color: inherit; background: var(--klab-surface, #fff);\n  border: 1px solid var(--klab-border, #a5b4ab); border-radius: .35rem;\n}\n.lcw select[data-v-land-crosswalk], .lcw input[data-v-land-crosswalk], .lcw textarea[data-v-land-crosswalk] { width: 100%; min-width: 0; padding: .5rem; font-weight: 400;\n}\n.lcw .result-filter input[data-v-land-crosswalk] { width: auto; margin: 0;\n}\n.lcw textarea[data-v-land-crosswalk] { font: .85rem/1.5 ui-monospace, monospace; resize: vertical;\n}\n.lcw button[data-v-land-crosswalk] { cursor: pointer; padding: .4rem .7rem;\n}\n.lcw button[data-v-land-crosswalk]:disabled, .lcw[data-v-land-crosswalk] :is(input, select):disabled { opacity: .55; cursor: default;\n}\n.lcw[data-v-land-crosswalk] :is(button, input, select, summary, textarea, .grid-scroll, a):focus-visible {\n  outline: 3px solid var(--klab-action, #216e57); outline-offset: 2px;\n}\n.lcw .icon[data-v-land-crosswalk] { flex: 0 0 44px; height: 44px; display: grid; place-items: center;\n}\n.icon svg[data-v-land-crosswalk] { width: 20px; height: 20px;\n}\n.catalogs[data-v-land-crosswalk], .fields[data-v-land-crosswalk], .filters[data-v-land-crosswalk], .directions[data-v-land-crosswalk], .tolerance[data-v-land-crosswalk] { display: grid; gap: .8rem 1rem;\n}\n.catalogs[data-v-land-crosswalk], .filters[data-v-land-crosswalk], .directions[data-v-land-crosswalk] { grid-template-columns: repeat(2, minmax(0, 1fr));\n}\n.fields[data-v-land-crosswalk] { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));\n}\n.lcw details[data-v-land-crosswalk] { min-width: 0;\n}\n.settings[data-v-land-crosswalk] { border-block-start: 1px solid var(--klab-border, #c8d2cc);\n}\n.lcw summary[data-v-land-crosswalk] { display: list-item; list-style: disclosure-closed inside; cursor: pointer; padding: .55rem 0; font-weight: 600;\n}\n.lcw details[open] > summary[data-v-land-crosswalk] { list-style-type: disclosure-open;\n}\n.settings summary small[data-v-land-crosswalk] { margin-inline-start: .55rem; font-weight: 400;\n}\n.settings[open][data-v-land-crosswalk] > :not(summary) { margin-top: .65rem;\n}\n.settings fieldset[data-v-land-crosswalk] { min-width: 0; padding: .75rem; border: 1px solid var(--klab-border, #c8d2cc);\n}\n.settings legend[data-v-land-crosswalk] { padding-inline: .3rem;\n}\n.tolerance[data-v-land-crosswalk] { grid-template-columns: 2fr 1fr 1fr auto; align-items: end; margin-bottom: .65rem;\n}\n.legend[data-v-land-crosswalk], .pagers[data-v-land-crosswalk] { flex-wrap: wrap;\n}\n.legend[data-v-land-crosswalk] { gap: .4rem 1rem; font-size: .85rem;\n}\n.legend span[data-v-land-crosswalk] { white-space: nowrap;\n}\n.legend b[data-v-land-crosswalk] { display: inline-grid; place-items: center; min-width: 1.55rem; height: 1.55rem; border-radius: .25rem;\n}\n.grid-scroll[data-v-land-crosswalk] { overflow: auto; max-height: 65vh; min-width: 0; border: 1px solid var(--klab-border, #bdc9c1); border-radius: .35rem;\n}\n.grid-scroll table[data-v-land-crosswalk] { width: 100%; border-spacing: 0; font-size: .86rem; line-height: 1.3;\n}\n.grid-scroll[data-v-land-crosswalk] :is(th,td) { border-inline-end: 1px solid var(--klab-border, #cfdbd3); border-block-end: 1px solid var(--klab-border, #cfdbd3);\n}\n.grid-scroll th[data-v-land-crosswalk] { padding: .55rem; text-align: start; background: var(--klab-surface, #fff); overflow-wrap: anywhere;\n}\n.grid-scroll thead th[data-v-land-crosswalk] { position: sticky; top: 0; z-index: 1; min-width: 7.3rem;\n}\n.grid-scroll th[data-v-land-crosswalk]:first-child { position: sticky; left: 0; min-width: 9.5rem; max-width: 15rem; z-index: 1;\n}\n.grid-scroll thead th[data-v-land-crosswalk]:first-child { z-index: 2;\n}\n.grid-scroll code[data-v-land-crosswalk] { display: block; font-size: .8rem; font-weight: 400; color: var(--klab-muted, #53665b);\n}\n.grid-scroll td[data-v-land-crosswalk] { text-align: center; padding: 2px;\n}\n.lcw .cell[data-v-land-crosswalk] { min-height: 44px; width: 100%; border: 0; font-size: 1.2rem; font-weight: 650;\n}\n.lcw .equivalent[data-v-land-crosswalk] { background: var(--klab-success-bg, #d3ecdf); color: var(--klab-success, #155137);\n}\n.lcw .both[data-v-land-crosswalk] { background: var(--klab-success-bg, #e2eee5); color: var(--klab-success, #235d40);\n}\n.lcw[data-v-land-crosswalk] :is(.forward, .reverse) { background: var(--klab-selection, #e4eef6); color: var(--klab-action, #254f6c);\n}\n.lcw .excluded[data-v-land-crosswalk] { background: var(--klab-danger-bg, #f5e5e0); color: var(--klab-danger, #823d31);\n}\n.lcw[data-v-land-crosswalk] :is(.unknown, .unsupported) { background: var(--klab-surface, #fff); color: var(--klab-muted, #53665b);\n}\n.lcw .cell[data-v-land-crosswalk]:hover { box-shadow: inset 0 0 0 2px currentColor;\n}\n.lcw .cell[data-v-land-crosswalk]:focus-visible { outline-offset: -3px;\n}\n.pagers[data-v-land-crosswalk] { font-size: .86rem;\n}\n.pagers button[data-v-land-crosswalk] { min-width: 2rem;\n}\n.lcw-full[data-v-land-crosswalk] { position: fixed; inset: 0; margin: 0; width: 100%; height: 100%; max-height: none; max-width: none; padding: clamp(.8rem, 2vw, 2rem); border: 0; overflow: auto; box-sizing: border-box;\n}\n.lcw-full .grid-scroll[data-v-land-crosswalk] { max-height: 74vh;\n}\n.cell-dialog[data-v-land-crosswalk] { width: min(58rem, calc(100% - 2rem)); max-height: 85vh; padding: clamp(1rem, 2vw, 2rem); border: 1px solid var(--klab-border, #bdc9c1); border-radius: .65rem; overflow: auto; overflow-wrap: anywhere;\n}\n.cell-dialog[data-v-land-crosswalk]::backdrop, .lcw-full[data-v-land-crosswalk]::backdrop { background: rgb(25 40 33 / .45);\n}\n.cell-dialog .directions[data-v-land-crosswalk], .cell-dialog h4[data-v-land-crosswalk], .cell-dialog p[data-v-land-crosswalk], .cell-dialog details[data-v-land-crosswalk] { margin-top: .8rem;\n}\n.cell-dialog .directions section[data-v-land-crosswalk] { padding: .75rem; border-inline-start: 3px solid var(--klab-border, #a9beb0);\n}\n.cell-dialog .directions h4[data-v-land-crosswalk] { margin: 0 0 .4rem;\n}\n.cell-dialog li + li[data-v-land-crosswalk] { margin-top: .3rem;\n}\n.cell-dialog ul[data-v-land-crosswalk] { padding-inline-start: 1.2rem;\n}\n.lcw [role=alert][data-v-land-crosswalk] { color: var(--klab-danger, #9b3422);\n}\n.sr[data-v-land-crosswalk] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);\n}\n@media (max-width: 650px) {\n.catalogs[data-v-land-crosswalk], .filters[data-v-land-crosswalk], .directions[data-v-land-crosswalk], .tolerance[data-v-land-crosswalk] { grid-template-columns: 1fr;\n}\n.grid-scroll th[data-v-land-crosswalk]:first-child { min-width: 7rem; max-width: 9rem;\n}\n}\n";
+style.textContent = "\n.lcw[data-v-land-crosswalk], .lcw-full[data-v-land-crosswalk], .cell-dialog[data-v-land-crosswalk] {\n  color: var(--klab-ink, #22312c);\n  background: var(--klab-surface, #fff);\n  font: inherit;\n}\n.lcw[data-v-land-crosswalk] { display: grid; gap: 1rem; min-width: 0; font: 1rem/1.5 var(--klab-font, system-ui);\n}\n.lcw[data-v-land-crosswalk] * { box-sizing: border-box;\n}\n.heading[data-v-land-crosswalk], .pagers[data-v-land-crosswalk], .legend[data-v-land-crosswalk], .pagers nav[data-v-land-crosswalk], .policy-actions[data-v-land-crosswalk] { display: flex; align-items: center; gap: .65rem;\n}\n.heading[data-v-land-crosswalk], .pagers[data-v-land-crosswalk] { justify-content: space-between;\n}\n.heading h2[data-v-land-crosswalk], .heading h3[data-v-land-crosswalk], .lcw h4[data-v-land-crosswalk], .lcw p[data-v-land-crosswalk] { margin: 0;\n}\n.heading p[data-v-land-crosswalk], .basis small[data-v-land-crosswalk], .settings summary small[data-v-land-crosswalk] { color: var(--klab-muted, #53665b);\n}\n.heading h2[data-v-land-crosswalk] { font: 600 1.5rem/1.3 var(--klab-font, system-ui); letter-spacing: -.02em;\n}\n.heading h3[data-v-land-crosswalk] { font: 600 1.2rem/1.35 var(--klab-font, system-ui);\n}\n.lcw h4[data-v-land-crosswalk] { font: 600 1rem/1.4 var(--klab-font, system-ui);\n}\n.heading p[data-v-land-crosswalk] { margin-top: .25rem;\n}\n.lcw label[data-v-land-crosswalk] { display: grid; gap: .35rem; font-size: .9rem; font-weight: 600; min-width: 0;\n}\n.lcw .result-filter[data-v-land-crosswalk] { display: flex; align-items: center; gap: .55rem; grid-column: 1 / -1; width: fit-content;\n}\n.lcw select[data-v-land-crosswalk], .lcw input[data-v-land-crosswalk], .lcw textarea[data-v-land-crosswalk], .lcw button[data-v-land-crosswalk] {\n  font: inherit; color: inherit; background: var(--klab-surface, #fff);\n  border: 1px solid var(--klab-border, #a5b4ab); border-radius: .35rem;\n}\n.lcw select[data-v-land-crosswalk], .lcw input[data-v-land-crosswalk], .lcw textarea[data-v-land-crosswalk] { width: 100%; min-width: 0; padding: .5rem; font-weight: 400;\n}\n.lcw .result-filter input[data-v-land-crosswalk] { width: auto; margin: 0;\n}\n.lcw textarea[data-v-land-crosswalk] { font: .85rem/1.5 ui-monospace, monospace; resize: vertical;\n}\n.lcw button[data-v-land-crosswalk] { cursor: pointer; padding: .4rem .7rem;\n}\n.lcw button[data-v-land-crosswalk]:disabled, .lcw[data-v-land-crosswalk] :is(input, select):disabled { opacity: .55; cursor: default;\n}\n.lcw[data-v-land-crosswalk] :is(button, input, select, summary, textarea, .grid-scroll, a):focus-visible {\n  outline: 3px solid var(--klab-action, #216e57); outline-offset: 2px;\n}\n.lcw .icon[data-v-land-crosswalk] { flex: 0 0 44px; height: 44px; display: grid; place-items: center;\n}\n.icon svg[data-v-land-crosswalk] { width: 20px; height: 20px;\n}\n.catalogs[data-v-land-crosswalk], .fields[data-v-land-crosswalk], .filters[data-v-land-crosswalk], .directions[data-v-land-crosswalk], .tolerance[data-v-land-crosswalk] { display: grid; gap: .8rem 1rem;\n}\n.catalogs[data-v-land-crosswalk], .filters[data-v-land-crosswalk], .directions[data-v-land-crosswalk] { grid-template-columns: repeat(2, minmax(0, 1fr));\n}\n.fields[data-v-land-crosswalk] { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));\n}\n.lcw details[data-v-land-crosswalk] { min-width: 0;\n}\n.settings[data-v-land-crosswalk] { border-block-start: 1px solid var(--klab-border, #c8d2cc);\n}\n.lcw summary[data-v-land-crosswalk] { display: list-item; list-style: disclosure-closed inside; cursor: pointer; padding: .55rem 0; font-weight: 600;\n}\n.lcw details[open] > summary[data-v-land-crosswalk] { list-style-type: disclosure-open;\n}\n.settings summary small[data-v-land-crosswalk] { margin-inline-start: .55rem; font-weight: 400;\n}\n.settings[open][data-v-land-crosswalk] > :not(summary) { margin-top: .65rem;\n}\n.settings fieldset[data-v-land-crosswalk] { min-width: 0; padding: .75rem; border: 1px solid var(--klab-border, #c8d2cc);\n}\n.settings legend[data-v-land-crosswalk] { padding-inline: .3rem;\n}\n.tolerance[data-v-land-crosswalk] { grid-template-columns: 2fr 1fr 1fr auto; align-items: end; margin-bottom: .65rem;\n}\n.legend[data-v-land-crosswalk], .pagers[data-v-land-crosswalk], .policy-actions[data-v-land-crosswalk] { flex-wrap: wrap;\n}\n.legend[data-v-land-crosswalk] { gap: .4rem 1rem; font-size: .85rem;\n}\n.legend span[data-v-land-crosswalk] { white-space: nowrap;\n}\n.legend b[data-v-land-crosswalk] { display: inline-grid; place-items: center; min-width: 1.55rem; height: 1.55rem; border-radius: .25rem;\n}\n.grid-scroll[data-v-land-crosswalk] { overflow: auto; max-height: 65vh; min-width: 0; border: 1px solid var(--klab-border, #bdc9c1); border-radius: .35rem;\n}\n.grid-scroll table[data-v-land-crosswalk] { width: 100%; border-spacing: 0; font-size: .86rem; line-height: 1.3;\n}\n.grid-scroll[data-v-land-crosswalk] :is(th,td) { border-inline-end: 1px solid var(--klab-border, #cfdbd3); border-block-end: 1px solid var(--klab-border, #cfdbd3);\n}\n.grid-scroll th[data-v-land-crosswalk] { padding: .55rem; text-align: start; background: var(--klab-surface, #fff); overflow-wrap: anywhere;\n}\n.grid-scroll thead th[data-v-land-crosswalk] { position: sticky; top: 0; z-index: 1; min-width: 7.3rem;\n}\n.grid-scroll th[data-v-land-crosswalk]:first-child { position: sticky; left: 0; min-width: 9.5rem; max-width: 15rem; z-index: 1;\n}\n.grid-scroll thead th[data-v-land-crosswalk]:first-child { z-index: 2;\n}\n.grid-scroll code[data-v-land-crosswalk] { display: block; font-size: .8rem; font-weight: 400; color: var(--klab-muted, #53665b);\n}\n.grid-scroll td[data-v-land-crosswalk] { text-align: center; padding: 2px;\n}\n.lcw .cell[data-v-land-crosswalk] { min-height: 44px; width: 100%; border: 0; font-size: 1.2rem; font-weight: 650;\n}\n.lcw .equivalent[data-v-land-crosswalk] { background: var(--klab-success-bg, #d3ecdf); color: var(--klab-success, #155137);\n}\n.lcw .both[data-v-land-crosswalk] { background: var(--klab-success-bg, #e2eee5); color: var(--klab-success, #235d40);\n}\n.lcw[data-v-land-crosswalk] :is(.forward, .reverse) { background: var(--klab-selection, #e4eef6); color: var(--klab-action, #254f6c);\n}\n.lcw .excluded[data-v-land-crosswalk] { background: var(--klab-danger-bg, #f5e5e0); color: var(--klab-danger, #823d31);\n}\n.lcw[data-v-land-crosswalk] :is(.unknown, .unsupported) { background: var(--klab-surface, #fff); color: var(--klab-muted, #53665b);\n}\n.lcw .cell[data-v-land-crosswalk]:hover { box-shadow: inset 0 0 0 2px currentColor;\n}\n.lcw .cell[data-v-land-crosswalk]:focus-visible { outline-offset: -3px;\n}\n.pagers[data-v-land-crosswalk] { font-size: .86rem;\n}\n.pagers button[data-v-land-crosswalk] { min-width: 2rem;\n}\n.lcw-full[data-v-land-crosswalk] { position: fixed; inset: 0; margin: 0; width: 100%; height: 100%; max-height: none; max-width: none; padding: clamp(.8rem, 2vw, 2rem); border: 0; overflow: auto; box-sizing: border-box;\n}\n.lcw-full .grid-scroll[data-v-land-crosswalk] { max-height: 74vh;\n}\n.cell-dialog[data-v-land-crosswalk] { width: min(58rem, calc(100% - 2rem)); max-height: 85vh; padding: clamp(1rem, 2vw, 2rem); border: 1px solid var(--klab-border, #bdc9c1); border-radius: .65rem; overflow: auto; overflow-wrap: anywhere;\n}\n.cell-dialog[data-v-land-crosswalk]::backdrop, .lcw-full[data-v-land-crosswalk]::backdrop { background: rgb(25 40 33 / .45);\n}\n.cell-dialog .directions[data-v-land-crosswalk], .cell-dialog h4[data-v-land-crosswalk], .cell-dialog p[data-v-land-crosswalk], .cell-dialog details[data-v-land-crosswalk] { margin-top: .8rem;\n}\n.cell-dialog .directions section[data-v-land-crosswalk] { padding: .75rem; border-inline-start: 3px solid var(--klab-border, #a9beb0);\n}\n.cell-dialog .directions h4[data-v-land-crosswalk] { margin: 0 0 .4rem;\n}\n.cell-dialog li + li[data-v-land-crosswalk] { margin-top: .3rem;\n}\n.cell-dialog ul[data-v-land-crosswalk] { padding-inline-start: 1.2rem;\n}\n.lcw [role=alert][data-v-land-crosswalk] { color: var(--klab-danger, #9b3422);\n}\n.sr[data-v-land-crosswalk] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);\n}\n@media (max-width: 650px) {\n.catalogs[data-v-land-crosswalk], .filters[data-v-land-crosswalk], .directions[data-v-land-crosswalk], .tolerance[data-v-land-crosswalk] { grid-template-columns: 1fr;\n}\n.grid-scroll th[data-v-land-crosswalk]:first-child { min-width: 7rem; max-width: 9rem;\n}\n}\n";
 document.head.appendChild(style);
 export default Crosswalking;

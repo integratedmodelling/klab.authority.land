@@ -3,12 +3,15 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 
 const props = defineProps(["context", "provider", "binding"]);
 const info = ref(null), draft = ref(null), matrix = ref(null), detail = ref(null), selected = ref(null);
+const appliedPolicy = ref(null), pendingPolicy = ref(null), policyError = ref("");
+const summary = ref(null), summaryError = ref(false);
 const sourceId = ref(""), targetId = ref(""), basis = ref("binding");
 const sourceFilter = ref(""), targetFilter = ref(""), rowStart = ref(0), columnStart = ref(0);
 const hideUnknown = ref(false);
 const error = ref(""), detailError = ref(""), loading = ref(false), describing = ref(false);
 const full = ref(false), fullDialog = ref(null), expandButton = ref(null), detailDialog = ref(null);
 let sequence = 0, descriptorRequest, matrixRequest, detailRequest, timer, refreshTimer, channel, disposed = false;
+let summaryRequest, summaryKey;
 const clone = value => JSON.parse(JSON.stringify(value));
 const providerId = catalog => catalog.providerId ?? catalog.id;
 const catalog = id => info.value?.catalogs.find(c => providerId(c) === id);
@@ -19,9 +22,9 @@ function form(policy) {
   return { ...fields, thresholds: Object.entries(thresholdTolerances || {}).map(([observable, t]) => ({ observable, ...t })),
     contexts: JSON.stringify(configurations || {}, null, 2) };
 }
-const settings = computed(() => {
-  if (!draft.value) return {};
-  const { thresholds, contexts, ...fields } = draft.value;
+function parsePolicyForm(fieldsToParse) {
+  if (!fieldsToParse) return {};
+  const { thresholds, contexts, ...fields } = fieldsToParse;
   try {
     const tolerances = Object.create(null);
     for (const t of thresholds) {
@@ -37,24 +40,38 @@ const settings = computed(() => {
     if (!configurations || typeof configurations !== "object" || Array.isArray(configurations)) throw Error("Quantity configurations must be a JSON object.");
     return { policy: { ...fields, steps: Number(fields.steps), configurations, thresholdTolerances: tolerances } };
   } catch (e) { return { error: e.message }; }
-});
+}
+const settings = computed(() => parsePolicyForm(draft.value));
+const samePolicy = (first, second) => JSON.stringify(first) === JSON.stringify(second);
+const normalizedPolicy = policy => parsePolicyForm(form(policy)).policy;
+const dirty = computed(() => draft.value && (settings.value.error || !samePolicy(settings.value.policy, appliedPolicy.value)));
+const customized = computed(() => info.value && !samePolicy(appliedPolicy.value, normalizedPolicy(info.value.policy)));
 const inputs = computed(() => ({ revision: info.value?.revision, sourceCatalog: catalog(sourceId.value)?.id, targetCatalog: catalog(targetId.value)?.id,
   sourceOffset: rowStart.value, targetOffset: columnStart.value, sourceFilter: sourceFilter.value, targetFilter: targetFilter.value,
-  basis: basis.value, policy: settings.value.policy }));
+  basis: basis.value }));
 const inspected = computed(() => JSON.stringify({ authority: props.binding?.localId, worldview: info.value?.worldview,
-  sourceCatalog: inputs.value.sourceCatalog, targetCatalog: inputs.value.targetCatalog, basis: basis.value, mediation: settings.value.policy }, null, 2));
-const customized = computed(() => draft.value && JSON.stringify(form(info.value.policy)) !== JSON.stringify(draft.value));
+  sourceCatalog: inputs.value.sourceCatalog, targetCatalog: inputs.value.targetCatalog, basis: basis.value, mediation: appliedPolicy.value }, null, 2));
 function remember() {
-  if (!info.value || !settings.value.policy) return;
-  try { sessionStorage.setItem(storageKey(), JSON.stringify({ baseline: info.value.policy, draft: draft.value, ...inputs.value,
+  if (!info.value || !appliedPolicy.value) return;
+  try { sessionStorage.setItem(storageKey(), JSON.stringify({ baseline: info.value.policy, draft: draft.value, policy: appliedPolicy.value, ...inputs.value,
     sourceProviderId: sourceId.value, targetProviderId: targetId.value, hideUnknown: hideUnknown.value })); } catch {}
+}
+function useWorldviewPolicy(policy) {
+  draft.value = form(policy);
+  appliedPolicy.value = settings.value.policy;
+  pendingPolicy.value = null;
+  policyError.value = "";
 }
 function restore(data) {
   let saved;
   try { saved = JSON.parse(sessionStorage.getItem(storageKey())); } catch {}
-  draft.value = form(data.policy);
+  useWorldviewPolicy(data.policy);
   basis.value = data.mode === "RULES" ? "binding" : "interpretations";
-  if (saved?.draft && JSON.stringify(saved.baseline) === JSON.stringify(data.policy)) draft.value = saved.draft;
+  if (saved?.draft && samePolicy(saved.baseline, data.policy)) {
+    draft.value = saved.draft;
+    const savedPolicy = saved.policy && normalizedPolicy(saved.policy);
+    if (savedPolicy && !samePolicy(savedPolicy, appliedPolicy.value)) pendingPolicy.value = savedPolicy;
+  }
   if (saved) {
     sourceId.value = saved.sourceProviderId ?? saved.sourceCatalog;
     targetId.value = saved.targetProviderId ?? saved.targetCatalog;
@@ -85,24 +102,72 @@ function clearMatrix() {
   closeDetail();
   matrix.value = null;
 }
+function summaryQuery(policy) {
+  const { sourceOffset, targetOffset, ...selection } = inputs.value;
+  return { operation: "summary", ...selection, policy };
+}
+function clearSummary() {
+  summaryRequest?.abort();
+  summaryKey = undefined;
+  summary.value = null;
+  summaryError.value = false;
+}
+async function loadSummary() {
+  const query = summaryQuery(appliedPolicy.value);
+  const key = JSON.stringify(query);
+  if (key === summaryKey && !summaryError.value) return;
+  clearSummary();
+  summaryKey = key;
+  const expectedFingerprint = matrix.value.policyFingerprint;
+  const request = summaryRequest = new AbortController();
+  try {
+    const result = await post(query, request);
+    if (request.signal.aborted || disposed) return;
+    if (result.revision !== query.revision || result.policyFingerprint !== expectedFingerprint) {
+      clearSummary();
+      queueRefresh();
+      return;
+    }
+    summary.value = result;
+  } catch (e) {
+    if (request.signal.aborted || disposed) return;
+    if (String(e.message).startsWith("409")) {
+      clearSummary();
+      queueRefresh();
+    } else summaryError.value = true;
+  }
+}
 function schedule() {
   clearMatrix();
   if (disposed || describing.value || !info.value) return;
-  error.value = settings.value.error || "";
+  error.value = "";
   loading.value = false;
-  if (error.value || !sourceId.value || !targetId.value) return;
+  if (!sourceId.value || !targetId.value || !appliedPolicy.value) return;
   const current = sequence;
+  const pending = pendingPolicy.value;
+  if (summaryKey && summaryKey !== JSON.stringify(summaryQuery(pending ?? appliedPolicy.value))) clearSummary();
   loading.value = true;
   timer = setTimeout(async () => {
     const request = matrixRequest = new AbortController();
     try {
-      const result = await post({ operation: "matrix", ...inputs.value }, request);
+      const result = await post({ operation: "matrix", ...inputs.value, policy: pending ?? appliedPolicy.value }, request);
       if (current !== sequence || disposed) return;
+      if (pending) {
+        appliedPolicy.value = pending;
+        pendingPolicy.value = null;
+      }
       matrix.value = result;
       remember();
+      void loadSummary();
     } catch (e) {
       if (current !== sequence || disposed) return;
       if (String(e.message).startsWith("409")) { queueRefresh(); return; }
+      if (pending) {
+        pendingPolicy.value = null;
+        policyError.value = e.message;
+        schedule();
+        return;
+      }
       error.value = e.message;
     } finally { if (current === sequence && !disposed) loading.value = false; }
   }, 180);
@@ -110,7 +175,19 @@ function schedule() {
 watch([sourceId, sourceFilter], () => { rowStart.value = 0; }, { flush: "sync" });
 watch([targetId, targetFilter], () => { columnStart.value = 0; }, { flush: "sync" });
 watch(inputs, schedule, { flush: "sync" });
+watch(draft, () => { policyError.value = ""; }, { deep: true, flush: "sync" });
 watch(hideUnknown, remember);
+function applyPolicy() {
+  if (!settings.value.policy) return;
+  policyError.value = "";
+  pendingPolicy.value = settings.value.policy;
+  schedule();
+}
+function resetPolicy() {
+  draft.value = form(info.value.policy);
+  if (dirty.value) applyPolicy();
+  else remember();
+}
 async function refresh() {
   if (disposed || !props.binding) return;
   descriptorRequest?.abort();
@@ -125,7 +202,7 @@ async function refresh() {
     const previous = info.value;
     info.value = data;
     if (!previous) restore(data);
-    else if (JSON.stringify(previous.policy) !== JSON.stringify(data.policy)) draft.value = form(data.policy);
+    else if (!samePolicy(previous.policy, data.policy)) useWorldviewPolicy(data.policy);
     if (!catalog(sourceId.value)) sourceId.value = data.catalogs.length ? providerId(data.catalogs[0]) : "";
     if (!catalog(targetId.value)) {
       const other = data.catalogs.find(c => providerId(c) !== sourceId.value);
@@ -167,6 +244,7 @@ onBeforeUnmount(() => {
   clearTimeout(refreshTimer);
   descriptorRequest?.abort();
   clearMatrix();
+  clearSummary();
   channel?.close();
   window.removeEventListener("focus", queueRefresh);
   window.removeEventListener("pageshow", queueRefresh);
@@ -224,7 +302,7 @@ async function inspect(source, target) {
   detailDialog.value.showModal();
   const request = detailRequest = new AbortController();
   try {
-    const response = await post({ ...inputs.value, operation: "detail", sourceCode: source.code, targetCode: target.code }, request);
+    const response = await post({ ...inputs.value, policy: appliedPolicy.value, operation: "detail", sourceCode: source.code, targetCode: target.code }, request);
     if (!request.signal.aborted && !disposed) {
       if (response.policyFingerprint !== expected || response.revision !== inputs.value.revision) { queueRefresh(); return; }
       detail.value = response;
@@ -274,7 +352,8 @@ const link = uri => /^https?:\/\//i.test(uri);
             <select v-model="basis"><option value="binding">Published source identities</option><option value="interpretations">Local catalog interpretations</option></select>
             <small>Source identities use explicit ancestry. Local interpretations test available definitions against this worldview.</small>
           </label>
-          <details class="settings"><summary>Mediation parameters <small>{{ customized ? 'Local changes' : 'Worldview defaults' }}</small></summary>
+          <details class="settings"><summary>Mediation parameters <small aria-live="polite">{{ pendingPolicy ? 'Applying changes…' : dirty ? 'Unapplied changes' : customized ? 'Local parameters active' : 'Worldview defaults active' }}</small></summary>
+            <p v-if="basis === 'binding' && info.mode !== 'RULES'">Select Local catalog interpretations above to assess mediation parameters.</p>
             <div class="fields">
               <label>Quantitative mediation<select v-model="draft.version"><option value="disabled">Disabled</option><option value="fuzzy-ratios-1">Fuzzy ratios and thresholds</option></select></label>
               <label>Admission<select v-model="draft.admission" :disabled="draft.version === 'disabled'"><option value="PROVEN_ONLY">Proven only</option><option value="ALPHA_CUT">Alpha cut</option></select></label>
@@ -293,10 +372,14 @@ const link = uri => /^https?:\/\//i.test(uri);
               <button type="button" @click="draft.thresholds.push({observable:'',unit:'1',halfWidth:''})">Add tolerance</button>
             </fieldset>
             <details><summary>Quantity configurations</summary><label>Configuration mappings (JSON)<textarea v-model="draft.contexts" rows="6" spellcheck="false"/></label></details>
-            <button type="button" @click="draft = form(info.policy)">Reset to worldview</button>
+            <div class="policy-actions">
+              <button type="button" :disabled="!dirty || !!settings.error || !!pendingPolicy || describing || !sourceId || !targetId" @click="applyPolicy">Apply and recalculate</button>
+              <button type="button" :disabled="(!dirty && !customized) || !!pendingPolicy || describing || !sourceId || !targetId" @click="resetPolicy">Reset to worldview</button>
+            </div>
+            <p v-if="settings.error || policyError" role="alert">{{ settings.error || policyError }}</p>
           </details>
           <details class="settings"><summary>Inspect local configuration</summary>
-            <p>This browser tab retains the comparison settings for {{ binding.localId }} in {{ info.worldview }}.</p>
+            <p>These are the settings in use for {{ binding.localId }} in {{ info.worldview }} in this browser tab.</p>
             <textarea aria-label="Local comparison configuration" readonly rows="9" :value="inspected" spellcheck="false"/>
           </details>
           <div v-if="info.catalogs.length" class="filters">
@@ -305,9 +388,11 @@ const link = uri => /^https?:\/\//i.test(uri);
             <label class="result-filter"><input v-model="hideUnknown" type="checkbox"> Hide pairs that are unknown in both directions</label>
           </div>
         </template>
-        <p v-if="describing || loading" role="status">{{ describing ? 'Reading current class definitions…' : 'Comparing classes…' }}</p>
+        <p v-if="describing || loading" role="status">{{ describing ? 'Reading current class definitions…' : pendingPolicy ? 'Recalculating with new mediation parameters…' : 'Comparing classes…' }}</p>
         <p v-if="error" role="alert">{{ error }} <button type="button" @click="refresh">Refresh</button></p>
         <template v-if="matrix">
+          <p v-if="summaryError" role="status">Could not count comparisons. <button type="button" @click="loadSummary">Retry count</button></p>
+          <p v-else role="status">{{ summary ? `${summary.nonUnknownCount.toLocaleString()} of ${summary.pairCount.toLocaleString()} pairs with a non-UNKNOWN result across all pages.` : 'Counting comparisons across all pages…' }}</p>
           <div class="legend" aria-label="Match legend"><span v-for="([symbol,label],key) in symbols" :key="key"><b :class="key">{{ symbol }}</b> {{ label }}</span></div>
           <p v-if="!matrix.source.total || !matrix.target.total" role="status">No classes match the selected filters.</p>
           <p v-else-if="!visibleMatrix.rows.length" role="status">All comparisons on this page are unknown in both directions.</p>
@@ -364,7 +449,7 @@ const link = uri => /^https?:\/\//i.test(uri);
 }
 .lcw { display: grid; gap: 1rem; min-width: 0; font: 1rem/1.5 var(--klab-font, system-ui); }
 .lcw * { box-sizing: border-box; }
-.heading, .pagers, .legend, .pagers nav { display: flex; align-items: center; gap: .65rem; }
+.heading, .pagers, .legend, .pagers nav, .policy-actions { display: flex; align-items: center; gap: .65rem; }
 .heading, .pagers { justify-content: space-between; }
 .heading h2, .heading h3, .lcw h4, .lcw p { margin: 0; }
 .heading p, .basis small, .settings summary small { color: var(--klab-muted, #53665b); }
@@ -400,7 +485,7 @@ const link = uri => /^https?:\/\//i.test(uri);
 .settings fieldset { min-width: 0; padding: .75rem; border: 1px solid var(--klab-border, #c8d2cc); }
 .settings legend { padding-inline: .3rem; }
 .tolerance { grid-template-columns: 2fr 1fr 1fr auto; align-items: end; margin-bottom: .65rem; }
-.legend, .pagers { flex-wrap: wrap; }
+.legend, .pagers, .policy-actions { flex-wrap: wrap; }
 .legend { gap: .4rem 1rem; font-size: .85rem; }
 .legend span { white-space: nowrap; }
 .legend b { display: inline-grid; place-items: center; min-width: 1.55rem; height: 1.55rem; border-radius: .25rem; }
