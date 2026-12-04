@@ -104,6 +104,32 @@ class ReasonerPatternSemanticsTest {
     assertNull(semantics.negatedAttribute("test:Cover"));
   }
 
+  @Test void contextualAttributionUsesResolvedConceptsAndRejectsAbstractOrStaleBearers() {
+    var revision = new AtomicLong(1);
+    var delegate = reasoner(revision);
+    var seen = new java.util.ArrayList<String>();
+    var host = proxy(Reasoner.class, (o, m, args) -> switch (m.getName()) {
+      case "resolveConcept" -> proxy(Concept.class, (c, method, parameters) -> switch (method.getName()) {
+        case "getUrn" -> args[0];
+        case "isAbstract" -> "test:Abstract".equals(args[0]);
+        case "is" -> false;
+        default -> throw new UnsupportedOperationException(method.getName());
+      });
+      case "entailsAttributedPredicate" -> {
+        for (var argument : args) seen.add(((Concept) argument).getUrn());
+        yield true;
+      }
+      default -> m.invoke(delegate, args);
+    });
+    var semantics = new ReasonerPatternSemantics(host);
+    assertTrue(semantics.impliesAttributedPredicate("test:Given", "test:Inferred", "test:Patch"));
+    assertFalse(semantics.impliesAttributedPredicate("test:Given", "test:Inferred", "test:Abstract"));
+    assertEquals(java.util.List.of("test:Given", "test:Inferred", "test:Patch"), seen);
+    revision.incrementAndGet();
+    assertThrows(IllegalStateException.class,
+        () -> semantics.impliesAttributedPredicate("test:Given", "test:Inferred", "test:Patch"));
+  }
+
   @Test void typedValidationBuildsCombinedAttributionUnitsAndRelationshipEndpoints() {
     var revision = new AtomicLong(1);
     var seen = new java.util.ArrayList<String>();

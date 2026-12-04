@@ -29,6 +29,14 @@ public interface PatternSemantics {
     return left.equals(right) ? Relation.EQUIVALENT : Relation.UNKNOWN;
   }
 
+  /**
+   * Prove a positive contextual attribution on the same concrete bearer. This does not imply
+   * global predicate subsumption and does not change observation or role state.
+   */
+  default boolean impliesAttributedPredicate(String asserted, String required, String bearer) {
+    return false;
+  }
+
   /** Cost for an already proven strict refinement. A non-asserted proof has unit cost. */
   default int refinementDistance(String narrower, String broader) {
     return 1;

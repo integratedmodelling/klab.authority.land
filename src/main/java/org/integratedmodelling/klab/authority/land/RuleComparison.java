@@ -1,7 +1,9 @@
 package org.integratedmodelling.klab.authority.land;
 
 import java.math.BigDecimal;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.function.BiPredicate;
@@ -57,14 +59,24 @@ public final class RuleComparison {
     }
     int coverageCost = coverage.distance();
     int criteriaCost = 0;
-    for (var clause : mandatoryLeaves(candidate.criteria())) {
-      if (entails(target.criteria(), clause, semantics, (x, y) -> false, 0)) continue;
+    var bearers = explicitBearers(candidate);
+    var candidateLeaves = mandatoryLeaves(candidate.criteria()).stream().distinct().toList();
+    for (var clause : candidateLeaves) {
+      if (entails(target.criteria(), clause, semantics, bearers, (x, y) -> false, 0)) continue;
+      if (clause instanceof Qualification q && redundantAttribution(q, candidateLeaves, semantics, bearers))
+        continue;
       int cost = 1;
       if (clause instanceof Qualification q && q.present()) {
         cost = mandatoryLeaves(target.criteria()).stream()
             .filter(c -> c instanceof Qualification
-                && entails(q, c, semantics, (x, y) -> false, 0))
-            .mapToInt(c -> semantics.refinementDistance(q.predicate(), ((Qualification) c).predicate()))
+                && entails(q, c, semantics, bearers, (x, y) -> false, 0))
+            .mapToInt(c -> {
+              var targetQualification = (Qualification) c;
+              return q.type() == targetQualification.type()
+                      && semantics.relate(q.predicate(), targetQualification.predicate())
+                          == PatternSemantics.Relation.NARROWER
+                  ? semantics.refinementDistance(q.predicate(), targetQualification.predicate()) : 1;
+            })
             .max().orElse(1);
       }
       criteriaCost = Math.min(100, criteriaCost + cost);
@@ -80,11 +92,50 @@ public final class RuleComparison {
     return List.of(clause);
   }
 
+  private static Map<String, String> explicitBearers(PatternRule rule) {
+    var result = new HashMap<String, String>();
+    for (var participant : rule.participants())
+      if (participant.bearer() != null) result.put(participant.id(), participant.bearer());
+    return result;
+  }
+
+  private static boolean sameAttributionScope(Qualification a, Qualification b) {
+    return a.participant().equals(b.participant()) && a.support().equals(b.support());
+  }
+
+  private static boolean contextualImplication(Qualification a, Qualification b,
+      PatternSemantics semantics, Map<String, String> bearers) {
+    if (!a.present() || !b.present()
+        || a.type() == PredicateType.ROLE || b.type() == PredicateType.ROLE
+        || !sameAttributionScope(a, b)) return false;
+    var bearer = bearers.get(a.participant());
+    return bearer != null && semantics.impliesAttributedPredicate(a.predicate(), b.predicate(), bearer);
+  }
+
+  // An additional explicit positive fact already implied by a mandatory assertion is not a
+  // second refinement. For mutual implication keep one deterministic representative.
+  private static boolean redundantAttribution(Qualification clause, List<Clause> leaves,
+      PatternSemantics semantics, Map<String, String> bearers) {
+    for (var leaf : leaves) {
+      if (leaf instanceof Qualification other && !clause.equals(other)
+          && contextualImplication(other, clause, semantics, bearers)
+          && (!entails(clause, other, semantics, bearers, (x, y) -> false, 0)
+              || comparePredicate(other, clause) < 0)) return true;
+    }
+    return false;
+  }
+
+  private static int comparePredicate(Qualification a, Qualification b) {
+    int byReference = a.predicate().compareTo(b.predicate());
+    return byReference == 0 ? a.type().compareTo(b.type()) : byReference;
+  }
+
   /** Bounds of aligned mandatory pairs are checked separately by the fuzzy engine. */
   static PatternComparison compareCanonical(PatternRule a, PatternRule b, PatternSemantics semantics,
       BiPredicate<Constraint, Constraint> aligned) {
     if (!a.participants().equals(b.participants()) || !a.profiles().equals(b.profiles()))
       return unknown();
+    var bearers = explicitBearers(a);
     var composition =
         PatternComparison.compare(
                 PatternParser.parse(a.composition()),
@@ -94,11 +145,11 @@ public final class RuleComparison {
     boolean ab =
         (composition == PatternComparison.Status.EQUIVALENT
                 || composition == PatternComparison.Status.LEFT_REFINES_RIGHT)
-            && entails(a.criteria(), b.criteria(), semantics, aligned, 0);
+            && entails(a.criteria(), b.criteria(), semantics, bearers, aligned, 0);
     boolean ba =
         (composition == PatternComparison.Status.EQUIVALENT
                 || composition == PatternComparison.Status.RIGHT_REFINES_LEFT)
-            && entails(b.criteria(), a.criteria(), semantics, aligned, 0);
+            && entails(b.criteria(), a.criteria(), semantics, bearers, aligned, 0);
     if (!ab && !ba) {
       for (var p : a.participants()) {
         if (!p.path().isEmpty() || p.bearer() == null) continue;
@@ -161,6 +212,7 @@ public final class RuleComparison {
     if (!candidate.participants().equals(target.participants()) || !candidate.profiles().equals(target.profiles()))
       return List.of("Participant bindings or interpretation profiles differ.");
     var missing = new java.util.ArrayList<String>();
+    var bearers = explicitBearers(candidate);
     var composition = PatternComparison.compare(PatternParser.parse(candidate.composition()),
         PatternParser.parse(target.composition()), semantics).status();
     if (composition != PatternComparison.Status.EQUIVALENT && composition != PatternComparison.Status.LEFT_REFINES_RIGHT)
@@ -168,29 +220,29 @@ public final class RuleComparison {
     var clauses = target.criteria() instanceof Group group && group.operator() == Logic.ALL
         ? group.children() : List.of(target.criteria());
     for (var clause : clauses)
-      if (!entails(candidate.criteria(), clause, semantics, (x, y) -> false, 0)) missing.add(RuleDescription.criterion(clause));
+      if (!entails(candidate.criteria(), clause, semantics, bearers, (x, y) -> false, 0)) missing.add(RuleDescription.criterion(clause));
     return List.copyOf(missing);
   }
 
   private static boolean entails(Clause a, Clause b, PatternSemantics s,
-      BiPredicate<Constraint, Constraint> aligned, int depth) {
+      Map<String, String> bearers, BiPredicate<Constraint, Constraint> aligned, int depth) {
     if (depth > 64) return false;
     if (b instanceof Typical) return true;
     if (a.equals(b)) return true;
     if (a instanceof Typical) return false;
     if (b instanceof Group g && g.operator() == Logic.ALL)
-      return g.children().stream().allMatch(c -> entails(a, c, s, aligned, depth + 1));
+      return g.children().stream().allMatch(c -> entails(a, c, s, bearers, aligned, depth + 1));
     if (a instanceof Group g && g.operator() == Logic.ANY)
-      return g.children().stream().allMatch(c -> entails(c, b, s, aligned, depth + 1));
+      return g.children().stream().allMatch(c -> entails(c, b, s, bearers, aligned, depth + 1));
     if (a instanceof Group g && g.operator() == Logic.ALL)
-      return g.children().stream().anyMatch(c -> entails(c, b, s, aligned, depth + 1));
+      return g.children().stream().anyMatch(c -> entails(c, b, s, bearers, aligned, depth + 1));
     if (b instanceof Group g && g.operator() == Logic.ANY)
-      return g.children().stream().anyMatch(c -> entails(a, c, s, aligned, depth + 1));
+      return g.children().stream().anyMatch(c -> entails(a, c, s, bearers, aligned, depth + 1));
     if (a instanceof DurationWhere x && b instanceof DurationWhere y)
       return x.unit().equals(y.unit()) && x.support().equals(y.support())
           && x.windowLength().compareTo(y.windowLength()) == 0
           && lower(x.minimum(), x.minimumInclusive(), y.minimum(), y.minimumInclusive())
-          && entails(x.condition(), y.condition(), s, aligned, depth + 1);
+          && entails(x.condition(), y.condition(), s, bearers, aligned, depth + 1);
     if (a instanceof Constraint x && b instanceof Constraint y)
       return x.participant().equals(y.participant())
           && x.observable().equals(y.observable())
@@ -201,13 +253,14 @@ public final class RuleComparison {
                   && upper(x.maximum(), x.maximumInclusive(), y.maximum(), y.maximumInclusive()));
     if (a instanceof Qualification x
         && b instanceof Qualification y
-        && x.type() == y.type()
         && x.present() == y.present()
-        && x.participant().equals(y.participant())
-        && x.support().equals(y.support())) {
-      var relation = s.relate(x.predicate(), y.predicate());
-      return relation == PatternSemantics.Relation.EQUIVALENT
-          || (x.present() && relation == PatternSemantics.Relation.NARROWER);
+        && sameAttributionScope(x, y)) {
+      if (x.type() == y.type()) {
+        var relation = s.relate(x.predicate(), y.predicate());
+        if (relation == PatternSemantics.Relation.EQUIVALENT
+            || (x.present() && relation == PatternSemantics.Relation.NARROWER)) return true;
+      }
+      return contextualImplication(x, y, s, bearers);
     }
     return false;
   }

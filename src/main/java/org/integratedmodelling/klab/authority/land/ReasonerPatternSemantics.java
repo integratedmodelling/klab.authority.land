@@ -91,6 +91,13 @@ public final class ReasonerPatternSemantics implements RuleSemantics {
   }
 
   @Override
+  public boolean impliesAttributedPredicate(String asserted, String required, String bearer) {
+    var concrete = resolve(bearer);
+    return !concrete.isAbstract()
+        && reasoner.entailsAttributedPredicate(resolve(asserted), resolve(required), concrete);
+  }
+
+  @Override
   public int refinementDistance(String narrower, String broader) {
     return Math.clamp(reasoner.assertedDistance(resolve(narrower), resolve(broader)), 1, 100);
   }
