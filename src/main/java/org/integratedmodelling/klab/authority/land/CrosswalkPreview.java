@@ -65,7 +65,8 @@ final class CrosswalkPreview {
       response = Map.of("revision", revision, "worldview", binding.request().worldview(),
           "mode", binding.request().parameters().getOrDefault("mode", "SOURCE_ENTRIES"),
           "catalogs", catalogs, "policy", policyDocument(binding.mediation()),
-          "coverageComparison", LandAuthority.completeCoverage(binding.request()) ? "COMPLETE" : "OPEN");
+          "coverageComparison", LandAuthority.completeCoverage(binding.request()) ? "COMPLETE" : "OPEN",
+          "quantitativeComparison", binding.quantitative());
     } else {
       if (!revision.equals(request.revision())) throw new ConcurrentModificationException("The binding changed");
       if (!Set.of("matrix", "detail", "summary").contains(request.operation())) throw invalid("Unknown crosswalking operation.");
@@ -79,7 +80,7 @@ final class CrosswalkPreview {
         semantics = new ReasonerPatternSemantics(reasoner, binding.request().worldview());
       var policy = localPolicy(request.policy(), semantics);
       local = new LandAuthority.Bridge(binding.request(), semantics, binding.catalogs(), binding.entries(),
-          policy, new HashMap<>(binding.proofs()), binding.origins(), binding.seeds());
+          policy, new HashMap<>(binding.proofs()), binding.origins(), binding.seeds(), binding.quantitative());
       response = switch (request.operation()) {
         case "matrix" -> matrix(request, source, target);
         case "summary" -> summary(request, source, target);
@@ -149,7 +150,7 @@ final class CrosswalkPreview {
       }
       cells.add(row);
     }
-    return Map.of("revision", revision, "policyFingerprint", local.mediation().fingerprint(),
+    return Map.of("revision", revision, "policyFingerprint", local.comparisonFingerprint(),
         "source", rows.axis(), "target", columns.axis(), "cells", cells);
   }
 
@@ -168,7 +169,7 @@ final class CrosswalkPreview {
         }
       }
     }
-    return Map.of("revision", revision, "policyFingerprint", local.mediation().fingerprint(),
+    return Map.of("revision", revision, "policyFingerprint", local.comparisonFingerprint(),
         "pairCount", (long) rows.size() * columns.size(), "nonUnknownCount", nonUnknown);
   }
 
@@ -222,7 +223,7 @@ final class CrosswalkPreview {
     var pair = pair(left, right);
     var result = new LinkedHashMap<String,Object>();
     result.put("revision", revision);
-    result.put("policyFingerprint", local.mediation().fingerprint());
+    result.put("policyFingerprint", local.comparisonFingerprint());
     result.put("forward", pair.forward());
     result.put("reverse", pair.reverse());
     result.put("exact", pair.exact());
@@ -231,6 +232,16 @@ final class CrosswalkPreview {
     if (left.rule() != null && right.rule() != null) {
       var x = PatternRuleYaml.decode(left.identity());
       var y = PatternRuleYaml.decode(right.identity());
+      if (local.quantitative().active()) {
+        var projected = local.quantitative().project(x, y);
+        var p = projected.left();
+        var q = projected.right();
+        result.put("nativeExact", authority.compareIdentities(local, left.identity(), right.identity(), false));
+        result.put("sourceAdvisory", p.advisoryReasons());
+        result.put("targetAdvisory", q.advisoryReasons());
+        x = p.rule();
+        y = q.rule();
+      }
       result.put("forwardUnproven", RuleComparison.unprovenRequirements(x, y, local.semantics()));
       result.put("reverseUnproven", RuleComparison.unprovenRequirements(y, x, local.semantics()));
     }

@@ -235,6 +235,56 @@ class LandCoverPrototypeTest {
     }
   }
 
+  @Test void worldviewAdvisoryMinimumChangesMediationButNotNativeRuleOrIdentity() throws Exception {
+    var parameters = new HashMap<>(request(CATALOGS, "RULES").parameters());
+    parameters.put(LandAuthority.COVERAGE_COMPARISON, "COMPLETE");
+    parameters.put(QuantitativeComparisonPolicy.PARAMETER, Map.of(
+        "version", QuantitativeComparisonPolicy.VERSION, "advisory", List.of(Map.of(
+            "observable", "land:PerennialSnowIceFraction", "unit", "1",
+            "support", Map.of("space", "reference-patch", "time", "reference-year",
+                "aggregation", "annual-minimum-area-fraction")))));
+    var governed = authority.configure(new Authority.ConfigurationRequest(
+        "prototype.test", "LAND", "land:LandCover", parameters));
+    try {
+      var clc = code(CLC, "335");
+      var wc = code(WC, "70");
+      var igbp = code(IGBP, "15");
+      assertEquals(clc, authority.reconcile(governed, Map.of("catalog", CLC, "code", "335")).getId());
+      assertEquals(Authority.Subsumption.UNKNOWN, authority.subsumption(governed, clc, wc));
+      assertEquals(Authority.DistanceStatus.UNKNOWN, authority.semanticDistance(bridge, clc, wc).status());
+      var operational = authority.semanticDistance(governed, clc, wc);
+      assertEquals(Authority.DistanceStatus.COMPATIBLE, operational.status());
+      assertEquals(0, operational.distance());
+      assertTrue(operational.explanations().stream().anyMatch(x -> x.contains("advisory by worldview")));
+      assertEquals(Authority.DistanceStatus.INCOMPATIBLE, authority.semanticDistance(governed, clc, igbp).status());
+
+      var json = new com.fasterxml.jackson.databind.ObjectMapper();
+      var data = new Authority.PreviewData("governed", Map.of());
+      var descriptor = json.readTree(authority.preview(governed, "crosswalking",
+          "{\"operation\":\"describe\"}", null, data));
+      var request = json.createObjectNode().put("operation", "detail").put("basis", "binding")
+          .put("revision", descriptor.path("revision").asText()).put("sourceCatalog", CLC)
+          .put("targetCatalog", WC).put("sourceCode", "335").put("targetCode", "70");
+      var detail = json.readTree(authority.preview(governed, "crosswalking", request.toString(), null, data));
+      assertEquals("LEFT_REFINES_RIGHT", detail.at("/nativeExact/status").asText());
+      assertEquals("EQUIVALENT", detail.at("/exact/status").asText());
+      assertEquals(0, detail.at("/reverse/distance").asInt(-1));
+      assertTrue(detail.at("/sourceAdvisory/0").asText().contains("PerennialSnowIceFraction"));
+      assertTrue(detail.at("/source/criteria").asText().contains("0.5"));
+      assertEquals(0, detail.path("reverseUnproven").size());
+      request.put("operation","matrix").put("sourceFilter","335").put("targetFilter","70");
+      var matrix = json.readTree(authority.preview(governed, "crosswalking", request.toString(), null, data));
+      assertEquals(detail.path("policyFingerprint"), matrix.path("policyFingerprint"));
+      assertEquals(0, matrix.at("/cells/0/0/reverse/distance").asInt(-1));
+      // Public mediation retains the source IDs even though it compares projected criteria.
+      var mediation = authority.mediate(governed, clc, wc);
+      assertEquals(clc, mediation.leftIdentity());
+      assertEquals(wc, mediation.rightIdentity());
+    } finally {
+      authority.releaseConfiguration(governed);
+    }
+  }
+
   private static String code(String catalog, String sourceCode) {
     var result = authority.reconcile(bridge, Map.of("catalog", catalog, "code", sourceCode));
     assertTrue(result.getNotifications().isEmpty(), result.getDescription());

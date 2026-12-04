@@ -169,6 +169,7 @@ Configuration parameters currently accepted are:
 | `catalogs` | Optional list of registered catalog IDs, empty by default |
 | `mode` | Omit for the standard source-entry binding. Choose `RULES` for validated rule-valued aliases or `ENTRY_ONLY` for offline source entries. |
 | `coverageComparison` | `OPEN` (default) retains positive-presence comparison. Select `COMPLETE` if the chosen rule interpretations fully specify the ordered coverage being compared. |
+| `quantitativeComparison` | Optional binding policy for quantitative statements that remain documented but are advisory in mediation. Omit to keep native requirements. |
 | `semanticBoundaries` | Accepts an empty mapping |
 
 The Reasoner retains the standard reserved `codelists` namespace mapping and removes it before
@@ -184,6 +185,48 @@ with no asserted path has unit cost. Equivalence stays zero and fuzzy tolerance 
 closed coverage miss. In an `ENTRY_ONLY` binding this setting applies only when comparing catalog
 interpretations in Crosswalking, not when resolving source identities.
 
+
+### Worldview policy for native quantities
+
+By default, every required native comparison clause still applies. The existing `mediation`
+settings can give an aligned required interval a tolerance. A separate, immutable accepted
+binding parameter can make named measurements advisory for **comparison only**:
+
+```text
+quantitativeComparison: {
+    version: "advisory-criteria-1",
+    advisory: (
+        {
+            observable: "land:PerennialSnowIceFraction",
+            unit: "1",
+            support: {
+                space: "reference-patch",
+                time: "reference-year",
+                aggregation: "annual-minimum-area-fraction"
+            }
+        }
+    )
+}
+```
+
+This example removes the selected fraction from the mediation decision, not the perennial
+finding or the snow/ice coverage requirement. Selectors match exact observable text, unit,
+space, time and aggregation on the validated root participant. Both rules must declare
+the same spatial and temporal root support before relaxing either one. To select a whole
+`durationWhere` statement, use the inner measurement fields and also give
+`duration: { unit, windowLength, support }` matching the outer duration. A plain interval
+selector never makes a duration advisory. These selectors apply to required clauses reached
+only through `ALL`; `ANY` and `AT_LEAST` alternatives are untouched. Avoid making a
+source's only persistence evidence advisory before a shared persistence profile supplies
+a replacement. The policy does not supply a cross-catalogue interpretation or align
+incompatible composition operators.
+
+Native rule validation and membership, rule/source identities, and native subsumption stay
+unchanged. Crosswalking details show advisory statements and the native exact comparison,
+and preview requests keep a fingerprint of both comparison policies. Browser-local fuzzy
+settings cannot replace the worldview's advisory list. When a selector matches, its clause
+is advisory even if a numerical tolerance is also configured. A selector with no matching
+statement makes no change.
 
 `registerCatalog(PatternCatalog)` accepts immutable legend translations with a provider-local ID,
 domain, pinned version, source URI and entries containing an alias, label and pattern expression.

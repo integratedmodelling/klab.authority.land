@@ -131,12 +131,13 @@ final class EntrySnapshotCodec {
         || !rules && !"ENTRY_ONLY".equals(request.parameters().get("mode")))
       throw new IllegalArgumentException(
           "LAND snapshot format, provider, mode and exact binding must match");
-    var parameters = new HashSet<>(Set.of("urn", "domain", "catalogs", "semanticBoundaries", "mode", "repositoryEntryDefinitions", LandAuthority.COVERAGE_COMPARISON));
+    var parameters = new HashSet<>(Set.of("urn", "domain", "catalogs", "semanticBoundaries", "mode", "repositoryEntryDefinitions", LandAuthority.COVERAGE_COMPARISON, QuantitativeComparisonPolicy.PARAMETER));
     if (rules) parameters.add("mediation");
     if (!parameters.containsAll(request.parameters().keySet()))
       throw new IllegalArgumentException("Unsupported entry snapshot parameter");
     request.requireSupportedBoundaries(Set.of());
     LandAuthority.completeCoverage(request);
+    QuantitativeComparisonPolicy.configured(request.parameters());
     byte[] bytes = snapshot.state();
     if (bytes.length > MAX_BYTES)
       throw new IllegalArgumentException("LAND snapshot exceeds byte bound");

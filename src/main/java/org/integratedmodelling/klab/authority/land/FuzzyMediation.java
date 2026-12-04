@@ -51,12 +51,16 @@ final class FuzzyMediation {
       RuleValidation rightProof,
       PatternSemantics semantics,
       MediationPolicy policy,
-      PatternComparison exact) {
+      PatternComparison exact,
+      String sourceLeftCode,
+      String sourceRightCode) {
     var scopes = new ArrayList<MediationResult.Scope>();
     var leftRule = leftProof == null ? null : leftProof.rule();
     var rightRule = rightProof == null ? null : rightProof.rule();
-    String leftCode = leftRule == null ? left.canonical() : PatternRuleYaml.canonical(leftRule);
-    String rightCode = rightRule == null ? right.canonical() : PatternRuleYaml.canonical(rightRule);
+    String leftCode = sourceLeftCode != null ? sourceLeftCode
+        : leftRule == null ? left.canonical() : PatternRuleYaml.canonical(leftRule);
+    String rightCode = sourceRightCode != null ? sourceRightCode
+        : rightRule == null ? right.canonical() : PatternRuleYaml.canonical(rightRule);
     if (!policy.enabled())
       return unavailable(
           MediationResult.Status.DISABLED,

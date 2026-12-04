@@ -351,6 +351,10 @@ const link = uri => /^https?:\/\//i.test(uri);
           <p v-if="info.coverageComparison === 'COMPLETE' && (info.mode === 'RULES' || basis === 'interpretations')">
             Rule coverage is treated as complete. A missing required coverage rejects that direction without proving disjointness.
           </p>
+          <p v-if="info.quantitativeComparison?.advisory?.length && (info.mode === 'RULES' || basis === 'interpretations')">
+            The worldview marks {{ info.quantitativeComparison.advisory.length }} quantitative selectors advisory for comparison.
+            The native rules still show their original requirements.
+          </p>
           <label v-if="info.mode !== 'RULES'" class="basis">Compare using
             <select v-model="basis"><option value="binding">Published source identities</option><option value="interpretations">Local catalog interpretations</option></select>
             <small>Source identities use explicit ancestry. Local interpretations test available definitions against this worldview.</small>
@@ -428,6 +432,14 @@ const link = uri => /^https?:\/\//i.test(uri);
                 <p v-for="t in detail.thresholds" :key="t.observable">{{ t.observable }} · threshold fit {{ bounds(key === 'forward' ? t.leftForRight : t.rightForLeft) }}</p>
               </section></div>
               <h4 v-if="extraEvidence.length || detail.quantitativeStatus">Comparison evidence</h4><p v-for="text in extraEvidence" :key="text">{{ text }}</p>
+              <details v-if="detail.sourceAdvisory?.length || detail.targetAdvisory?.length">
+                <summary>Worldview advisory quantities</summary>
+                <p v-if="detail.nativeExact">Native exact comparison: {{ detail.nativeExact.status }}.</p>
+                <ul>
+                  <li v-for="reason in detail.sourceAdvisory" :key="'source-' + reason">Source: {{ reason }}</li>
+                  <li v-for="reason in detail.targetAdvisory" :key="'target-' + reason">Target: {{ reason }}</li>
+                </ul>
+              </details>
               <p v-if="detail.quantitativeStatus">Quantitative overlap · {{ bounds(detail.overlap) }} ({{ detail.overlapDecision }})</p>
               <p v-for="t in detail.thresholds" :key="t.observable">{{ t.observable }} · half-width {{ t.halfWidth }} {{ t.unit === '1' ? '(fraction)' : t.unit }}</p>
               <p v-for="s in detail.scopes" :key="s.path.join('.')">{{ s.context.interpretation }} · {{ s.context.measure }} · overlap {{ bounds(s.overlap) }}</p>
