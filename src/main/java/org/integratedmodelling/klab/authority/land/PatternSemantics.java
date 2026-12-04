@@ -29,6 +29,11 @@ public interface PatternSemantics {
     return left.equals(right) ? Relation.EQUIVALENT : Relation.UNKNOWN;
   }
 
+  /** Cost for an already proven strict refinement. A non-asserted proof has unit cost. */
+  default int refinementDistance(String narrower, String broader) {
+    return 1;
+  }
+
   /** Both functors explicitly promise the same positive material slot under specialization. */
   default boolean sameUnaryArgumentContract(String left, String right) {
     return false;

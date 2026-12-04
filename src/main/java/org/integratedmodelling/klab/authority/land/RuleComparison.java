@@ -2,6 +2,8 @@ package org.integratedmodelling.klab.authority.land;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.function.BiPredicate;
 import static org.integratedmodelling.klab.authority.land.PatternRule.*;
 
@@ -16,6 +18,66 @@ public final class RuleComparison {
     var a = PatternRuleYaml.decode(PatternRuleYaml.canonical(left));
     var b = PatternRuleYaml.decode(PatternRuleYaml.canonical(right));
     return compareCanonical(a, b, semantics, (x, y) -> false);
+  }
+
+  static PatternComparison compareComplete(PatternRule left, PatternRule right, PatternSemantics semantics) {
+    var a = PatternRuleYaml.decode(PatternRuleYaml.canonical(left));
+    var b = PatternRuleYaml.decode(PatternRuleYaml.canonical(right));
+    var exact = compareCanonical(a, b, semantics, (x, y) -> false);
+    if (!a.participants().equals(b.participants()) || !a.profiles().equals(b.profiles())) return exact;
+    var leftSupport = rootSupport(a);
+    var rightSupport = rootSupport(b);
+    if (!leftSupport.isEmpty() && !rightSupport.isEmpty() && !leftSupport.equals(rightSupport)) return exact;
+    return new PatternComparison(exact.status(), exact.explanations(),
+        completeDirection(a, b, semantics, exact.status() == PatternComparison.Status.LEFT_REFINES_RIGHT),
+        completeDirection(b, a, semantics, exact.status() == PatternComparison.Status.RIGHT_REFINES_LEFT));
+  }
+
+  private record Extent(String space, String time) {}
+
+  private static Set<Extent> rootSupport(PatternRule rule) {
+    return rule.participants().stream().filter(p -> p.path().isEmpty())
+        .flatMap(p -> requiredFacts(rule.criteria(), p.id()).stream())
+        .map(c -> c instanceof Constraint x ? x.support() : ((Qualification) c).support())
+        .map(s -> new Extent(s.space(), s.time())).collect(Collectors.toSet());
+  }
+
+  private static PatternComparison.Direction completeDirection(
+      PatternRule candidate, PatternRule target, PatternSemantics semantics, boolean refines) {
+    var coverage = PatternComparison.completeCoverage(PatternParser.parse(candidate.composition()),
+        PatternParser.parse(target.composition()), semantics);
+    if (coverage.fit() == PatternComparison.Fit.MISSING)
+      return new PatternComparison.Direction(true, 0, List.of("Complete coverage: " + coverage.reason()));
+    if (!refines) {
+      // A calibrated threshold may later admit this direction. Retain the proven structural
+      // cost, but leave criterion scoring to the fuzzy comparison in that case.
+      return coverage.distance() == 0 ? PatternComparison.Direction.unassessed()
+          : new PatternComparison.Direction(false, coverage.distance(),
+              List.of("Proven coverage refinement cost: " + coverage.distance()));
+    }
+    int coverageCost = coverage.distance();
+    int criteriaCost = 0;
+    for (var clause : mandatoryLeaves(candidate.criteria())) {
+      if (entails(target.criteria(), clause, semantics, (x, y) -> false, 0)) continue;
+      int cost = 1;
+      if (clause instanceof Qualification q && q.present()) {
+        cost = mandatoryLeaves(target.criteria()).stream()
+            .filter(c -> c instanceof Qualification
+                && entails(q, c, semantics, (x, y) -> false, 0))
+            .mapToInt(c -> semantics.refinementDistance(q.predicate(), ((Qualification) c).predicate()))
+            .max().orElse(1);
+      }
+      criteriaCost = Math.min(100, criteriaCost + cost);
+    }
+    return new PatternComparison.Direction(false, Math.clamp(coverageCost + criteriaCost, 1, 100),
+        List.of("Refinement cost: coverage " + coverageCost + ", required criteria " + criteriaCost));
+  }
+
+  private static List<Clause> mandatoryLeaves(Clause clause) {
+    if (clause instanceof Typical) return List.of();
+    if (clause instanceof Group g && g.operator() == Logic.ALL)
+      return g.children().stream().flatMap(c -> mandatoryLeaves(c).stream()).toList();
+    return List.of(clause);
   }
 
   /** Bounds of aligned mandatory pairs are checked separately by the fuzzy engine. */

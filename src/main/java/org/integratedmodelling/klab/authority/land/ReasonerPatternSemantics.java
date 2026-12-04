@@ -91,6 +91,11 @@ public final class ReasonerPatternSemantics implements RuleSemantics {
   }
 
   @Override
+  public int refinementDistance(String narrower, String broader) {
+    return Math.clamp(reasoner.assertedDistance(resolve(narrower), resolve(broader)), 1, 100);
+  }
+
+  @Override
   public boolean sameUnaryArgumentContract(String left, String right) {
     var contract = resolve(left).getMetadata().get(UNARY_ARGUMENT_CONTRACT);
     return contract instanceof String signature && !signature.isBlank()

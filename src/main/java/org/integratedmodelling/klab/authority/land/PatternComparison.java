@@ -6,7 +6,20 @@ import java.util.List;
  * Conservative structural comparison. Configuration-specific quantity semantics need a mediation
  * policy.
  */
-public record PatternComparison(Status status, List<String> explanations) {
+public record PatternComparison(
+    Status status, List<String> explanations, Direction leftForRight, Direction rightForLeft) {
+  /** A closed structural miss is directional; it is not evidence of disjoint classes. */
+  public record Direction(boolean missingCoverage, int refinementDistance, List<String> reasons) {
+    public Direction {
+      reasons = List.copyOf(reasons);
+    }
+    static Direction unassessed() { return new Direction(false, 0, List.of()); }
+  }
+
+  public PatternComparison(Status status, List<String> explanations) {
+    this(status, explanations, Direction.unassessed(), Direction.unassessed());
+  }
+
   public enum Status {
     EQUIVALENT,
     LEFT_REFINES_RIGHT,
@@ -39,6 +52,41 @@ public record PatternComparison(Status status, List<String> explanations) {
               case UNKNOWN ->
                   "Structure, concept relationships or relative quantities require further evidence; incompatibility is not established";
             }));
+  }
+
+  enum Fit { MATCH, MISSING, UNASSESSED }
+
+  record Coverage(Fit fit, int distance, String reason) {
+    static Coverage match(int distance) { return new Coverage(Fit.MATCH, distance, ""); }
+    static Coverage missing(String reason) { return new Coverage(Fit.MISSING, 0, reason); }
+    static Coverage unassessed() { return new Coverage(Fit.UNASSESSED, 0, ""); }
+  }
+
+  /** Compare required, ordered coverage slots, without making any OWL disjointness claim. */
+  static Coverage completeCoverage(CoverPattern candidate, CoverPattern target, PatternSemantics semantics) {
+    if (candidate.marks() != 0 || target.marks() != 0) return Coverage.unassessed();
+    if (candidate.isConfiguration() != target.isConfiguration()) return Coverage.unassessed();
+    var relation = candidate.concept().equals(target.concept()) ? PatternSemantics.Relation.EQUIVALENT
+        : semantics.relate(candidate.concept(), target.concept());
+    if (relation == PatternSemantics.Relation.UNKNOWN)
+      return Coverage.missing("Required coverage " + target.concept() + " is not supplied by " + candidate.concept());
+    if (candidate.arguments().size() != target.arguments().size()) return Coverage.unassessed();
+    if (candidate.isConfiguration() && relation != PatternSemantics.Relation.EQUIVALENT
+        && (candidate.arguments().size() != 1
+            || !semantics.sameUnaryArgumentContract(candidate.concept(), target.concept())))
+      return Coverage.unassessed();
+    if (relation == PatternSemantics.Relation.BROADER)
+      return Coverage.missing("Coverage " + candidate.concept() + " is broader than required " + target.concept());
+    int distance = relation == PatternSemantics.Relation.NARROWER
+        ? semantics.refinementDistance(candidate.concept(), target.concept()) : 0;
+    boolean unassessed = false;
+    for (int i = 0; i < candidate.arguments().size(); i++) {
+      var child = completeCoverage(candidate.arguments().get(i), target.arguments().get(i), semantics);
+      if (child.fit() == Fit.MISSING) return child;
+      unassessed |= child.fit() == Fit.UNASSESSED;
+      distance = Math.min(100, distance + child.distance());
+    }
+    return unassessed ? Coverage.unassessed() : Coverage.match(distance);
   }
 
   private static Status nodes(CoverPattern a, CoverPattern b, PatternSemantics semantics) {

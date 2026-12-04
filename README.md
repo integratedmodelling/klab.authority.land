@@ -168,10 +168,22 @@ Configuration parameters currently accepted are:
 | `domain` | Required, `LULC` or `ECOSYSTEM` |
 | `catalogs` | Optional list of registered catalog IDs, empty by default |
 | `mode` | Omit for the standard source-entry binding. Choose `RULES` for validated rule-valued aliases or `ENTRY_ONLY` for offline source entries. |
+| `coverageComparison` | `OPEN` (default) retains positive-presence comparison. Select `COMPLETE` if the chosen rule interpretations fully specify the ordered coverage being compared. |
 | `semanticBoundaries` | Accepts an empty mapping |
 
 The Reasoner retains the standard reserved `codelists` namespace mapping and removes it before
 provider configuration. Unknown provider parameters are rejected. The optional `mediation` parameter supplies the immutable policy for this binding.
+
+With `COMPLETE`, a missing required coverage in an aligned comparison rejects that direction. This
+does not establish disjointness: a broad class can overlap a class whose required coverage it does
+not supply. The mode applies to validated typed rules on comparable support; it does not change OWL,
+source-entry comparisons or evaluation against incomplete evidence. Unaligned argument contracts,
+unresolved definitions and unsupported quantitative structures can still be unknown. Exact compatible
+refinements count asserted hierarchy steps and additional required criteria; an inferred refinement
+with no asserted path has unit cost. Equivalence stays zero and fuzzy tolerance cannot override a
+closed coverage miss. In an `ENTRY_ONLY` binding this setting applies only when comparing catalog
+interpretations in Crosswalking, not when resolving source identities.
+
 
 `registerCatalog(PatternCatalog)` accepts immutable legend translations with a provider-local ID,
 domain, pinned version, source URI and entries containing an alias, label and pattern expression.

@@ -348,6 +348,9 @@ const link = uri => /^https?:\/\//i.test(uri);
             </label>
           </div>
           <p v-if="!info.catalogs.length" role="status">This binding has no enabled catalogs.</p>
+          <p v-if="info.coverageComparison === 'COMPLETE' && (info.mode === 'RULES' || basis === 'interpretations')">
+            Rule coverage is treated as complete. A missing required coverage rejects that direction without proving disjointness.
+          </p>
           <label v-if="info.mode !== 'RULES'" class="basis">Compare using
             <select v-model="basis"><option value="binding">Published source identities</option><option value="interpretations">Local catalog interpretations</option></select>
             <small>Source identities use explicit ancestry. Local interpretations test available definitions against this worldview.</small>

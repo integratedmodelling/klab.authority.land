@@ -64,7 +64,8 @@ final class CrosswalkPreview {
           c.metadata().sourceVersion(), c.entries().size())).toList();
       response = Map.of("revision", revision, "worldview", binding.request().worldview(),
           "mode", binding.request().parameters().getOrDefault("mode", "SOURCE_ENTRIES"),
-          "catalogs", catalogs, "policy", policyDocument(binding.mediation()));
+          "catalogs", catalogs, "policy", policyDocument(binding.mediation()),
+          "coverageComparison", LandAuthority.completeCoverage(binding.request()) ? "COMPLETE" : "OPEN");
     } else {
       if (!revision.equals(request.revision())) throw new ConcurrentModificationException("The binding changed");
       if (!Set.of("matrix", "detail", "summary").contains(request.operation())) throw invalid("Unknown crosswalking operation.");

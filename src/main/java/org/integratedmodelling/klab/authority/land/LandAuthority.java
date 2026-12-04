@@ -37,6 +37,14 @@ import org.integratedmodelling.klab.api.services.runtime.Notification;
     })
 public final class LandAuthority implements SnapshottingAuthority, WorldviewBoundAuthority {
   public static final String URN = "klab.authority.land";
+  static final String COVERAGE_COMPARISON = "coverageComparison";
+
+  static boolean completeCoverage(ConfigurationRequest request) {
+    Object value = request.parameters().getOrDefault(COVERAGE_COMPARISON, "OPEN");
+    if (!"OPEN".equals(value) && !"COMPLETE".equals(value))
+      throw new IllegalArgumentException("LAND coverageComparison must be OPEN or COMPLETE");
+    return "COMPLETE".equals(value);
+  }
   private final Map<String, PatternSemantics> worldviews = new ConcurrentHashMap<>();
   private final Map<String, PatternCatalog> catalogs = new ConcurrentHashMap<>();
   private final Map<String, Bridge> bridges = new ConcurrentHashMap<>();
@@ -169,9 +177,10 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
     if (!URN.equals(request.parameters().get("urn")))
       throw new IllegalArgumentException("Wrong LAND provider URN");
     for (var key : request.parameters().keySet())
-      if (!Set.of("urn", "domain", "catalogs", "semanticBoundaries", "mediation", "mode", "repositoryEntryDefinitions")
+      if (!Set.of("urn", "domain", "catalogs", "semanticBoundaries", "mediation", "mode", "repositoryEntryDefinitions", COVERAGE_COMPARISON)
           .contains(key)) throw new IllegalArgumentException("Unknown LAND parameter: " + key);
     request.requireSupportedBoundaries(Set.of());
+    completeCoverage(request);
     Object mode = request.parameters().get("mode");
     boolean entriesOnly = "ENTRY_ONLY".equals(mode);
     boolean ruleAliases = "RULES".equals(mode);
@@ -412,7 +421,9 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
     if (left.startsWith(PatternRuleYaml.PREFIX) && right.startsWith(PatternRuleYaml.PREFIX)) {
       var a = ruleForCode(bridge, left);
       var b = ruleForCode(bridge, right);
-      var comparison = RuleComparison.compare(a.rule(), b.rule(), semantics);
+      var comparison = completeCoverage(bridge.request) && a.ready() && b.ready()
+          ? RuleComparison.compareComplete(a.rule(), b.rule(), semantics)
+          : RuleComparison.compare(a.rule(), b.rule(), semantics);
       if (comparison.status() == PatternComparison.Status.DISJOINT && !(a.ready() && b.ready()))
         return new PatternComparison(PatternComparison.Status.UNKNOWN,
             List.of("An exclusion needs validated criteria, unit bindings and bearers"));
@@ -431,7 +442,8 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
     bridge(configurationId);
     try {
       var proof = compareIdentities(configurationId, targetId, candidateId);
-      if (proof.status() == PatternComparison.Status.DISJOINT) return Subsumption.INCOMPATIBLE;
+      if (proof.status() == PatternComparison.Status.DISJOINT || proof.rightForLeft().missingCoverage())
+        return Subsumption.INCOMPATIBLE;
       return proof.status() == PatternComparison.Status.EQUIVALENT
               || proof.status() == PatternComparison.Status.RIGHT_REFINES_LEFT
           ? Subsumption.SUBSUMES
@@ -462,17 +474,22 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
 
   private static SemanticDistance directionalDistance(PatternComparison comparison, boolean entryRoute,
       boolean candidateIsLeft, MediationPolicy policy, java.util.function.Supplier<MediationResult> fuzzy) {
+    var direction = candidateIsLeft ? comparison.leftForRight() : comparison.rightForLeft();
+    if (direction.missingCoverage())
+      return new SemanticDistance(DistanceStatus.INCOMPATIBLE, -1, direction.reasons());
     if (comparison.status() == PatternComparison.Status.DISJOINT && policy.thresholdTolerances().isEmpty())
       return new SemanticDistance(DistanceStatus.INCOMPATIBLE, -1, comparison.explanations());
     if (comparison.status() == PatternComparison.Status.EQUIVALENT)
       return new SemanticDistance(DistanceStatus.COMPATIBLE, 0, comparison.explanations());
     if (comparison.status() == (candidateIsLeft ? PatternComparison.Status.LEFT_REFINES_RIGHT : PatternComparison.Status.RIGHT_REFINES_LEFT))
-      return new SemanticDistance(DistanceStatus.COMPATIBLE, 1, comparison.explanations());
+      return new SemanticDistance(DistanceStatus.COMPATIBLE, Math.max(1, direction.refinementDistance()),
+          java.util.stream.Stream.concat(comparison.explanations().stream(), direction.reasons().stream()).toList());
     if (entryRoute)
       return SemanticDistance.unknown(
           "No reviewed mapping between these source entries or definitions");
     var result = fuzzy.get();
     var explanation = new ArrayList<>(result.explanations());
+    explanation.addAll(direction.reasons());
     var fit = result.overlap() == null ? null : result.overlap().lower();
     for (var criterion : result.thresholds()) {
       var bounds = candidateIsLeft ? criterion.leftForRight() : criterion.rightForLeft();
@@ -497,7 +514,7 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
             .setScale(0, java.math.RoundingMode.CEILING)
             .intValueExact();
     return new SemanticDistance(
-        DistanceStatus.COMPATIBLE, Math.max(1, Math.min(100, distance)), explanation);
+        DistanceStatus.COMPATIBLE, Math.clamp(distance + direction.refinementDistance(), 1, 100), explanation);
   }
 
   /** Immutable snapshot. Changing a policy requires configuring a new independent bridge. */

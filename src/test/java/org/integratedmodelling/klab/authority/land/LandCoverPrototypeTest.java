@@ -43,7 +43,9 @@ class LandCoverPrototypeTest {
     Vocabulary(Ontology ontology) {
       for (var statement : ontology.getConcepts()) {
         var body = statement.getBody();
-        add(text(statement.getConceptType()), body.getName(), body, null);
+        var type = text(statement.getConceptType()).strip().split("\\s+");
+        add(type[type.length - 1], body.getName(), body, null,
+            statement.getConceptType().getDeclarableType().isDeniable());
       }
     }
 
@@ -51,7 +53,7 @@ class LandCoverPrototypeTest {
       return NodeModelUtils.getTokenText(NodeModelUtils.getNode(element));
     }
 
-    private void add(String type, String name, ConceptDefinition body, String enclosing) {
+    private void add(String type, String name, ConceptDefinition body, String enclosing, boolean deniableType) {
       String urn = "land:" + name;
       String parent = body == null || body.getIsClause() == null ? null : text(body.getIsClause().getConcept());
       var metadata = new HashMap<String, String>();
@@ -61,12 +63,16 @@ class LandCoverPrototypeTest {
       var appliesTo = new HashSet<String>();
       if (body != null && body.getAppliesToClause() != null)
         body.getAppliesToClause().getApplicableTargets().forEach(target -> appliesTo.add(text(target)));
+      var parentDeclaration = declarations.get(enclosing);
+      if (appliesTo.isEmpty() && parentDeclaration != null) appliesTo.addAll(parentDeclaration.appliesTo());
+      boolean deniable = deniableType || body != null && body.getDeniabilityClause() != null
+          || parentDeclaration != null && parentDeclaration.deniable();
       assertNull(declarations.put(urn, new Declaration(type, enclosing, parent, appliesTo,
-          body != null && body.getDeniabilityClause() != null, metadata)), urn);
+          deniable, metadata)), urn);
       if (body != null && body.getChildrenClause() != null) {
         for (var child : body.getChildrenClause().getChildren()) {
           var definition = child.getChildDefinition();
-          add(type, definition == null ? child.getChildId() : definition.getName(), definition, urn);
+          add(type, definition == null ? child.getChildId() : definition.getName(), definition, urn, false);
         }
       }
     }
@@ -193,6 +199,40 @@ class LandCoverPrototypeTest {
     assertEquals(changed.path("cells"), renamedMatrix.path("cells"));
     query.put("operation","detail");
     assertEquals(detail.path("exact"), json.readTree(authority.preview(bridge,"crosswalking",query.toString(),null,renamed)).path("exact"));
+  }
+
+  @Test void completeCoverageReportsDirectionalMissInTheCrosswalkingMatrix() throws Exception {
+    var baseline = request(CATALOGS, "RULES");
+    var parameters = new HashMap<>(baseline.parameters());
+    parameters.put(LandAuthority.COVERAGE_COMPARISON, "COMPLETE");
+    var closed = authority.configure(new Authority.ConfigurationRequest(
+        baseline.worldview(), "LAND", baseline.rootIdentity(), parameters));
+    try {
+      var json = new com.fasterxml.jackson.databind.ObjectMapper();
+      var published = new Authority.PreviewData("complete", Map.of());
+      var descriptor = json.readTree(authority.preview(closed, "crosswalking",
+          "{\"operation\":\"describe\"}", null, published));
+      assertEquals("COMPLETE", descriptor.path("coverageComparison").asText());
+      var query = json.createObjectNode().put("operation", "matrix")
+          .put("revision", descriptor.path("revision").asText()).put("basis", "binding")
+          .put("sourceCatalog", CLC).put("targetCatalog", IGBP)
+          .put("sourceFilter", "111").put("targetFilter", "13");
+      var matrix = json.readTree(authority.preview(closed, "crosswalking", query.toString(), null, published));
+      assertEquals("COMPATIBLE", matrix.at("/cells/0/0/forward/status").asText());
+      assertTrue(matrix.at("/cells/0/0/forward/distance").asInt() > 0);
+      assertEquals("INCOMPATIBLE", matrix.at("/cells/0/0/reverse/status").asText());
+      assertEquals(Authority.DistanceStatus.INCOMPATIBLE,
+          authority.semanticDistance(closed, code(CLC, "111"), code(IGBP, "13")).status());
+      assertEquals(Authority.Subsumption.INCOMPATIBLE,
+          authority.subsumption(closed, code(CLC, "111"), code(IGBP, "13")));
+
+      query.put("operation", "detail").put("sourceCode", "111").put("targetCode", "13");
+      var detail = json.readTree(authority.preview(closed, "crosswalking", query.toString(), null, published));
+      assertTrue(detail.at("/reverse/explanations/0").asText().startsWith("Complete coverage:"));
+      assertNotEquals("DISJOINT", detail.at("/exact/status").asText());
+    } finally {
+      authority.releaseConfiguration(closed);
+    }
   }
 
   private static String code(String catalog, String sourceCode) {
