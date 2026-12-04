@@ -182,7 +182,8 @@ interpretations, mixed expression/rule identities or unsupported logic produce U
 When the loaded Reasoner proves a contextual predicate implication, a positive attribute, identity
 or realm qualification can establish another positive qualification on the same participant and
 support. This needs an explicit concrete bearer and applies only to typed rule comparison. It
-does not add observations, confer roles, alter the composition-only matcher, or change source
+does not expand alternative source branches, add observations, confer roles, alter the
+composition-only matcher, or change source
 catalog membership. When calculating a refinement cost, a mandatory finding already implied by
 another mandatory finding on that participant is not counted twice.
 

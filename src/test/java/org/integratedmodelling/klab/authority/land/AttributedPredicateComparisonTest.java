@@ -97,6 +97,30 @@ class AttributedPredicateComparisonTest {
     assertEquals(0, host.probes.get());
   }
 
+  @Test void onlyMandatorySourceFindingsUseContextualImplication() {
+    var host = new Host() {
+      @Override public boolean impliesAttributedPredicate(String asserted, String required, String bearer) {
+        return super.impliesAttributedPredicate(asserted, required, bearer)
+            || asserted.equals(C.predicate()) && required.equals(B.predicate()) && bearer.equals(PATCH);
+      }
+    };
+    assertEquals(PatternComparison.Status.LEFT_REFINES_RIGHT,
+        RuleComparison.compare(rule(all(A, C)), rule(B), host).status());
+    assertEquals(PatternComparison.Status.UNKNOWN,
+        RuleComparison.compare(rule(new Group(Logic.ANY, 0, List.of(A, C))), rule(B), host).status());
+    var ordinaryHost = new Host() {
+      @Override public Relation relate(String asserted, String required) {
+        if (asserted.equals(required)) return Relation.EQUIVALENT;
+        if ((asserted.equals(A.predicate()) || asserted.equals(C.predicate()))
+            && required.equals("land:GlobalParent")) return Relation.NARROWER;
+        return Relation.UNKNOWN;
+      }
+    };
+    assertEquals(PatternComparison.Status.LEFT_REFINES_RIGHT,
+        RuleComparison.compare(rule(new Group(Logic.ANY, 0, List.of(A, C))),
+            rule(positive("land:GlobalParent")), ordinaryHost).status());
+  }
+
   @Test void mandatoryDenialOfAnImpliedFindingCannotMatch() {
     var host = new Host();
     var denial = new Qualification("patch", B.type(), B.predicate(), false, SUPPORT);

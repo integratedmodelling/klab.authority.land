@@ -268,23 +268,30 @@ public final class RuleComparison {
 
   private static boolean entails(Clause a, Clause b, PatternSemantics s,
       Map<String, String> bearers, BiPredicate<Constraint, Constraint> aligned, int depth) {
+    return entails(a, b, s, bearers, aligned, depth, true);
+  }
+
+  private static boolean entails(Clause a, Clause b, PatternSemantics s,
+      Map<String, String> bearers, BiPredicate<Constraint, Constraint> aligned, int depth,
+      boolean allowContextualImplication) {
     if (depth > 64) return false;
     if (b instanceof Typical) return true;
     if (a.equals(b)) return true;
     if (a instanceof Typical) return false;
     if (b instanceof Group g && g.operator() == Logic.ALL)
-      return g.children().stream().allMatch(c -> entails(a, c, s, bearers, aligned, depth + 1));
+      return g.children().stream().allMatch(c -> entails(a, c, s, bearers, aligned, depth + 1, allowContextualImplication));
     if (a instanceof Group g && g.operator() == Logic.ANY)
-      return g.children().stream().allMatch(c -> entails(c, b, s, bearers, aligned, depth + 1));
+      // Contextual attribution expansion is deliberately limited to mandatory positive findings.
+      return g.children().stream().allMatch(c -> entails(c, b, s, bearers, aligned, depth + 1, false));
     if (a instanceof Group g && g.operator() == Logic.ALL)
-      return g.children().stream().anyMatch(c -> entails(c, b, s, bearers, aligned, depth + 1));
+      return g.children().stream().anyMatch(c -> entails(c, b, s, bearers, aligned, depth + 1, allowContextualImplication));
     if (b instanceof Group g && g.operator() == Logic.ANY)
-      return g.children().stream().anyMatch(c -> entails(a, c, s, bearers, aligned, depth + 1));
+      return g.children().stream().anyMatch(c -> entails(a, c, s, bearers, aligned, depth + 1, allowContextualImplication));
     if (a instanceof DurationWhere x && b instanceof DurationWhere y)
       return x.unit().equals(y.unit()) && x.support().equals(y.support())
           && x.windowLength().compareTo(y.windowLength()) == 0
           && lower(x.minimum(), x.minimumInclusive(), y.minimum(), y.minimumInclusive())
-          && entails(x.condition(), y.condition(), s, bearers, aligned, depth + 1);
+          && entails(x.condition(), y.condition(), s, bearers, aligned, depth + 1, allowContextualImplication);
     if (a instanceof Constraint x && b instanceof Constraint y)
       return x.participant().equals(y.participant())
           && x.observable().equals(y.observable())
@@ -302,7 +309,7 @@ public final class RuleComparison {
         if (relation == PatternSemantics.Relation.EQUIVALENT
             || (x.present() && relation == PatternSemantics.Relation.NARROWER)) return true;
       }
-      return contextualImplication(x, y, s, bearers);
+      return allowContextualImplication && contextualImplication(x, y, s, bearers);
     }
     return false;
   }
