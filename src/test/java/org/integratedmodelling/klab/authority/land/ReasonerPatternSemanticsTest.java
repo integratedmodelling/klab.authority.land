@@ -177,5 +177,20 @@ class ReasonerPatternSemanticsTest {
     assertThrows(IllegalArgumentException.class,()->s.validateObservableBinding("test:PH","test:Soil","bad"));
     revision.incrementAndGet();
     assertThrows(IllegalStateException.class,()->s.validateObservable("test:PH"));
+
+    seen.clear();
+    var admission = new ReasonerPatternSemantics(reasoner, "test.worldview");
+    for (int i = 0; i < 2; i++) {
+      assertEquals("test:PH", admission.validateObservable("test:PH"));
+      assertTrue(admission.validateAttribution("test:Soil", java.util.List.of("test:Acid")));
+      assertTrue(admission.validateObservableBinding("test:PH", "test:Soil", "1"));
+    }
+    assertEquals(java.util.List.of("test:PH", "test:Acid test:Soil", "(test:PH) of test:Soil", "1"), seen);
+    assertThrows(IllegalArgumentException.class,
+        () -> admission.validateObservableBinding("test:PH", "test:Soil", "bad"));
+    admission.sealCatalog();
+    seen.clear();
+    assertTrue(admission.validateObservableBinding("test:PH", "test:Soil", "1"));
+    assertEquals(java.util.List.of("(test:PH) of test:Soil", "1"), seen);
   }
 }

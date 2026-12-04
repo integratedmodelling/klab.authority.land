@@ -15,7 +15,16 @@ public final class ReasonerPatternSemantics implements RuleSemantics {
   private final String worldviewId;
   private final long revision;
   private Map<String, Concept> catalogConcepts = Map.of();
-  private boolean collectingCatalog;
+  private AdmissionChecks admission;
+
+  private record ObservableBinding(String observable, String bearer, String unit) {}
+
+  /** Reuse semantic checks within one admission to a compiled worldview. */
+  private static final class AdmissionChecks {
+    final Map<String, String> observables = new HashMap<>();
+    final Map<ObservableBinding, Boolean> bindings = new HashMap<>();
+    final Map<String, Boolean> attributions = new HashMap<>();
+  }
 
   /** The host owns the actor and replaces its bridge proofs after each ontology compilation. */
   ReasonerPatternSemantics(Reasoner reasoner, String worldview) {
@@ -24,7 +33,7 @@ public final class ReasonerPatternSemantics implements RuleSemantics {
     this.worldviewId = null;
     this.revision = -1;
     catalogConcepts = new HashMap<>();
-    collectingCatalog = true;
+    admission = new AdmissionChecks();
   }
 
   boolean actorOwned() { return worldviewId == null; }
@@ -32,7 +41,7 @@ public final class ReasonerPatternSemantics implements RuleSemantics {
   /** Only catalog references validated during this actor's admission occupy the persistent map. */
   void sealCatalog() {
     catalogConcepts = Map.copyOf(catalogConcepts);
-    collectingCatalog = false;
+    admission = null;
   }
 
   public ReasonerPatternSemantics(Reasoner reasoner) {
@@ -67,7 +76,7 @@ public final class ReasonerPatternSemantics implements RuleSemantics {
     var concept = reasoner.resolveConcept(reference);
     if (concept == null || concept.is(SemanticType.NOTHING) || !reasoner.satisfiable(concept))
       throw new IllegalArgumentException("Unresolved or unsatisfiable concept: " + reference);
-    if (collectingCatalog) catalogConcepts.put(reference, concept);
+    if (admission != null) catalogConcepts.put(reference, concept);
     return concept;
   }
 
@@ -129,8 +138,12 @@ public final class ReasonerPatternSemantics implements RuleSemantics {
   @Override
   public String validateObservable(String expression) {
     PatternRule.text(expression);
-    // Reuse the revision guard even when resolving a complete observable expression.
     checkRevision();
+    return admission == null ? requireNumericObservable(expression)
+        : admission.observables.computeIfAbsent(expression, this::requireNumericObservable);
+  }
+
+  private String requireNumericObservable(String expression) {
     var observable = reasoner.resolveObservable(expression);
     if (observable == null
         || !observable.is(SemanticType.QUALITY)
@@ -154,7 +167,13 @@ public final class ReasonerPatternSemantics implements RuleSemantics {
   public boolean validateAttribution(String bearer, java.util.List<String> predicates) {
     resolve(bearer);
     if (predicates.isEmpty()) return true;
-    var observable = reasoner.resolveObservable(String.join(" ", predicates) + " " + bearer);
+    String expression = String.join(" ", predicates) + " " + bearer;
+    return admission == null ? requireAttribution(expression, bearer)
+        : admission.attributions.computeIfAbsent(expression, key -> requireAttribution(key, bearer));
+  }
+
+  private boolean requireAttribution(String expression, String bearer) {
+    var observable = reasoner.resolveObservable(expression);
     if (observable == null || !reasoner.satisfiable(observable))
       throw new IllegalArgumentException("Inconsistent participant attribution on " + bearer);
     return true;
@@ -163,6 +182,14 @@ public final class ReasonerPatternSemantics implements RuleSemantics {
   @Override
   public boolean validateObservableBinding(String observable, String bearer, String unit) {
     resolve(bearer);
+    if (admission != null) {
+      return admission.bindings.computeIfAbsent(new ObservableBinding(observable, bearer, unit),
+          key -> checkObservableBinding(key.observable(), key.bearer(), key.unit()));
+    }
+    return checkObservableBinding(observable, bearer, unit);
+  }
+
+  private boolean checkObservableBinding(String observable, String bearer, String unit) {
     // The observable grammar accepts named unit elements. Dimensionless "1" and reciprocal
     // area are valid measurement units and must go through the typed builder instead.
     var base = reasoner.resolveObservable("(" + observable + ") of " + bearer);
