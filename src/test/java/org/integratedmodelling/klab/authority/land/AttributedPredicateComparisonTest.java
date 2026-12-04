@@ -97,6 +97,41 @@ class AttributedPredicateComparisonTest {
     assertEquals(0, host.probes.get());
   }
 
+  @Test void mandatoryDenialOfAnImpliedFindingCannotMatch() {
+    var host = new Host();
+    var denial = new Qualification("patch", B.type(), B.predicate(), false, SUPPORT);
+    var contradiction = rule(all(A, denial));
+    for (var target : List.of(rule(B), contradiction)) {
+      var result = RuleComparison.compareComplete(contradiction, target, host);
+      assertEquals(PatternComparison.Status.UNKNOWN, result.status());
+      assertFalse(result.leftForRight().missingCoverage());
+      assertTrue(result.explanations().getFirst().contains("explicitly denies"));
+    }
+    var offSupport = new Qualification("patch", B.type(), B.predicate(), false,
+        new Support("patch", "other-year", "character"));
+    assertEquals(PatternComparison.Status.LEFT_REFINES_RIGHT,
+        RuleComparison.compare(rule(all(A, offSupport)), rule(B), host).status());
+  }
+
+  @Test void admissionRejectsContradictoryRequiredAttributionWithoutChangingEvaluation() {
+    var host = new Host();
+    var typedHost = new RuleSemantics() {
+      public String worldview() { return host.worldview(); }
+      public String validate(String reference, Role role) { return reference; }
+      public String validateTyped(String reference, String type) { return reference; }
+      public String validateObservable(String expression) { return expression; }
+      public boolean validateAttribution(String bearer, List<String> predicates) { return true; }
+      public boolean impliesAttributedPredicate(String asserted, String required, String bearer) {
+        return host.impliesAttributedPredicate(asserted, required, bearer);
+      }
+    };
+    var contradictory = rule(all(A, new Qualification("patch", B.type(), B.predicate(), false, SUPPORT)));
+    var error = assertThrows(IllegalArgumentException.class, () -> RuleValidation.validate(contradictory, typedHost));
+    assertTrue(error.getMessage().contains("explicitly denies"));
+    assertEquals(RuleEvaluation.Truth.UNKNOWN,
+        RuleEvaluation.evaluate(contradictory, new RuleEvaluation.Evidence() {}).truth());
+  }
+
   @Test void reassertingAnAlreadyImpliedFindingDoesNotAddRefinementCost() {
     var host = new Host();
     var target = rule(C);

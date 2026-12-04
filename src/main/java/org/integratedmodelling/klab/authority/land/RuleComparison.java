@@ -25,7 +25,9 @@ public final class RuleComparison {
   static PatternComparison compareComplete(PatternRule left, PatternRule right, PatternSemantics semantics) {
     var a = PatternRuleYaml.decode(PatternRuleYaml.canonical(left));
     var b = PatternRuleYaml.decode(PatternRuleYaml.canonical(right));
-    var exact = compareCanonical(a, b, semantics, (x, y) -> false);
+    var refusal = contradictoryRules(a, b, semantics);
+    if (refusal != null) return refusal;
+    var exact = compareConsistent(a, b, semantics, (x, y) -> false);
     if (!a.participants().equals(b.participants()) || !a.profiles().equals(b.profiles())) return exact;
     var leftSupport = rootSupport(a);
     var rightSupport = rootSupport(b);
@@ -105,11 +107,43 @@ public final class RuleComparison {
 
   private static boolean contextualImplication(Qualification a, Qualification b,
       PatternSemantics semantics, Map<String, String> bearers) {
-    if (!a.present() || !b.present()
-        || a.type() == PredicateType.ROLE || b.type() == PredicateType.ROLE
-        || !sameAttributionScope(a, b)) return false;
-    var bearer = bearers.get(a.participant());
-    return bearer != null && semantics.impliesAttributedPredicate(a.predicate(), b.predicate(), bearer);
+    return a.present() && b.present() && positiveProof(a, b, semantics, bearers);
+  }
+
+  private static boolean positiveProof(Qualification asserted, Qualification required,
+      PatternSemantics semantics, Map<String, String> bearers) {
+    if (asserted.type() == PredicateType.ROLE || required.type() == PredicateType.ROLE
+        || !sameAttributionScope(asserted, required)) return false;
+    var bearer = bearers.get(asserted.participant());
+    return bearer != null
+        && semantics.impliesAttributedPredicate(asserted.predicate(), required.predicate(), bearer);
+  }
+
+  /** A proven positive implication can invalidate a simultaneous explicit negative requirement.
+   * Neither the negative requirement nor a missing finding is itself used as a proof. */
+  static String attributionContradiction(PatternRule rule, PatternSemantics semantics) {
+    var bearers = explicitBearers(rule);
+    if (bearers.isEmpty()) return null;
+    var qualifications = mandatoryLeaves(rule.criteria()).stream()
+        .filter(Qualification.class::isInstance).map(Qualification.class::cast).toList();
+    for (var positive : qualifications) {
+      if (!positive.present()) continue;
+      for (var negative : qualifications)
+        if (!negative.present() && !positive.predicate().equals(negative.predicate())
+            && positiveProof(positive, negative, semantics, bearers))
+          return "Inconsistent required attribution on " + positive.participant() + " at "
+              + positive.support() + ": " + positive.predicate() + " implies " + negative.predicate()
+              + ", which the rule explicitly denies";
+    }
+    return null;
+  }
+
+  private static PatternComparison contradictoryRules(PatternRule a, PatternRule b, PatternSemantics semantics) {
+    var left = attributionContradiction(a, semantics);
+    if (left != null) return new PatternComparison(PatternComparison.Status.UNKNOWN, List.of("Left rule: " + left));
+    var right = attributionContradiction(b, semantics);
+    return right == null ? null
+        : new PatternComparison(PatternComparison.Status.UNKNOWN, List.of("Right rule: " + right));
   }
 
   // An additional explicit positive fact already implied by a mandatory assertion is not a
@@ -132,6 +166,12 @@ public final class RuleComparison {
 
   /** Bounds of aligned mandatory pairs are checked separately by the fuzzy engine. */
   static PatternComparison compareCanonical(PatternRule a, PatternRule b, PatternSemantics semantics,
+      BiPredicate<Constraint, Constraint> aligned) {
+    var refusal = contradictoryRules(a, b, semantics);
+    return refusal == null ? compareConsistent(a, b, semantics, aligned) : refusal;
+  }
+
+  private static PatternComparison compareConsistent(PatternRule a, PatternRule b, PatternSemantics semantics,
       BiPredicate<Constraint, Constraint> aligned) {
     if (!a.participants().equals(b.participants()) || !a.profiles().equals(b.profiles()))
       return unknown();
@@ -211,6 +251,8 @@ public final class RuleComparison {
   static List<String> unprovenRequirements(PatternRule candidate, PatternRule target, PatternSemantics semantics) {
     if (!candidate.participants().equals(target.participants()) || !candidate.profiles().equals(target.profiles()))
       return List.of("Participant bindings or interpretation profiles differ.");
+    var refusal = contradictoryRules(candidate, target, semantics);
+    if (refusal != null) return refusal.explanations();
     var missing = new java.util.ArrayList<String>();
     var bearers = explicitBearers(candidate);
     var composition = PatternComparison.compare(PatternParser.parse(candidate.composition()),

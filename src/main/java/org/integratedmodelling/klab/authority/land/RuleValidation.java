@@ -36,6 +36,8 @@ public record RuleValidation(
       else dependencies.put("bearer:" + p.id(), typed.validateTyped(p.bearer(), "SUBSTANTIAL"));
     }
     visit(rule.criteria(), typed, participants, predicates, pending, dependencies, false);
+    var contradiction = RuleComparison.attributionContradiction(rule, typed);
+    if (contradiction != null) throw new IllegalArgumentException(contradiction);
     for (var p : rule.participants())
       if (p.bearer() != null) {
         var component = node(rule.composition(), p.path());
