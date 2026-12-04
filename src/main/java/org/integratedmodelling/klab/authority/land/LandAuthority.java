@@ -47,6 +47,7 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
   }
   private final Map<String, PatternSemantics> worldviews = new ConcurrentHashMap<>();
   private final Map<String, PatternCatalog> catalogs = new ConcurrentHashMap<>();
+  private final CatalogRationales rationales;
   private final Map<String, Bridge> bridges = new ConcurrentHashMap<>();
   private boolean closed;
 
@@ -107,6 +108,11 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
     registerCatalog(PatternCatalogYaml.loadClasspath("/catalogs/eunis2022_marine_pilot.yaml"));
     registerCatalog(PatternCatalogYaml.loadClasspath("/catalogs/eunis2012_inland_pilot.yaml"));
     registerCatalog(PatternCatalogYaml.loadClasspath("/catalogs/ecosystem_rules_pilot.yaml"));
+    rationales = CatalogRationales.load();
+  }
+
+  String ruleRationale(PatternCatalog catalog, PatternCatalog.Entry entry) {
+    return rationales.match(catalog, entry);
   }
 
   /** Includes provenance and known losses; registration does not attest semantic validity. */

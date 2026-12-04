@@ -5,7 +5,7 @@ const props = defineProps(["context", "provider", "binding"]);
 const info = ref(null), draft = ref(null), matrix = ref(null), detail = ref(null), selected = ref(null);
 const appliedPolicy = ref(null), pendingPolicy = ref(null), policyError = ref("");
 const summary = ref(null), summaryError = ref(false);
-const sourceId = ref(""), targetId = ref(""), basis = ref("binding");
+const sourceId = ref(""), targetId = ref(""), basis = ref("binding"), profileId = ref("");
 const sourceFilter = ref(""), targetFilter = ref(""), rowStart = ref(0), columnStart = ref(0);
 const hideUnknown = ref(false), assumeCommonEvidence = ref(false);
 const error = ref(""), detailError = ref(""), loading = ref(false), describing = ref(false);
@@ -46,16 +46,20 @@ const samePolicy = (first, second) => JSON.stringify(first) === JSON.stringify(s
 const normalizedPolicy = policy => parsePolicyForm(form(policy)).policy;
 const dirty = computed(() => draft.value && (settings.value.error || !samePolicy(settings.value.policy, appliedPolicy.value)));
 const customized = computed(() => info.value && !samePolicy(appliedPolicy.value, normalizedPolicy(info.value.policy)));
+const availableProfiles = data => data?.harmonizedProfiles ?? (data?.harmonizedProfile ? [data.harmonizedProfile] : []);
+const profiles = computed(() => availableProfiles(info.value));
+const activeProfile = computed(() => profiles.value.find(profile => profile.id === profileId.value) ?? profiles.value[0]);
 const inputs = computed(() => ({ revision: info.value?.revision, sourceCatalog: catalog(sourceId.value)?.id, targetCatalog: catalog(targetId.value)?.id,
   sourceOffset: rowStart.value, targetOffset: columnStart.value, sourceFilter: sourceFilter.value, targetFilter: targetFilter.value,
-  basis: basis.value, assumeCommonEvidence: basis.value === "harmonized" && assumeCommonEvidence.value }));
+  basis: basis.value, assumeCommonEvidence: basis.value === "harmonized" && assumeCommonEvidence.value,
+  harmonizedProfileId: basis.value === "harmonized" && info.value?.harmonizedProfiles ? activeProfile.value?.id : undefined }));
 const inspected = computed(() => JSON.stringify({ authority: props.binding?.localId, worldview: info.value?.worldview,
   sourceCatalog: inputs.value.sourceCatalog, targetCatalog: inputs.value.targetCatalog, basis: basis.value,
-  ...(basis.value === "harmonized" ? { harmonizedProfile: info.value.harmonizedProfile, assumeCommonEvidence: assumeCommonEvidence.value } : { mediation: appliedPolicy.value }) }, null, 2));
+  ...(basis.value === "harmonized" ? { harmonizedProfile: activeProfile.value, assumeCommonEvidence: assumeCommonEvidence.value } : { mediation: appliedPolicy.value }) }, null, 2));
 function remember() {
   if (!info.value || !appliedPolicy.value) return;
   const { assumeCommonEvidence: _scenario, ...selection } = inputs.value;
-  try { sessionStorage.setItem(storageKey(), JSON.stringify({ baseline: info.value.policy, draft: draft.value, policy: appliedPolicy.value, ...selection,
+  try { sessionStorage.setItem(storageKey(), JSON.stringify({ baseline: info.value.policy, draft: draft.value, policy: appliedPolicy.value, ...selection, selectedProfileId: profileId.value,
     sourceProviderId: sourceId.value, targetProviderId: targetId.value, hideUnknown: hideUnknown.value })); } catch {}
 }
 function useWorldviewPolicy(policy) {
@@ -69,6 +73,9 @@ function restore(data) {
   try { saved = JSON.parse(sessionStorage.getItem(storageKey())); } catch {}
   useWorldviewPolicy(data.policy);
   basis.value = data.mode === "RULES" ? "binding" : "interpretations";
+  const choices = availableProfiles(data);
+  profileId.value = choices.some(profile => profile.id === saved?.selectedProfileId)
+    ? saved.selectedProfileId : (choices[0]?.id ?? "");
   if (saved?.draft && samePolicy(saved.baseline, data.policy)) {
     draft.value = saved.draft;
     const savedPolicy = saved.policy && normalizedPolicy(saved.policy);
@@ -77,7 +84,7 @@ function restore(data) {
   if (saved) {
     sourceId.value = saved.sourceProviderId ?? saved.sourceCatalog;
     targetId.value = saved.targetProviderId ?? saved.targetCatalog;
-    basis.value = data.harmonizedProfile && saved.basis === "harmonized" ? "harmonized"
+    basis.value = choices.length && saved.basis === "harmonized" ? "harmonized"
       : data.mode !== "RULES" && saved.basis === "interpretations" ? "interpretations" : "binding";
     sourceFilter.value = saved.sourceFilter || "";
     targetFilter.value = saved.targetFilter || "";
@@ -181,6 +188,7 @@ watch(basis, value => {
   assumeCommonEvidence.value = false;
   if (value === "harmonized") pendingPolicy.value = null;
 }, { flush: "sync" });
+watch(profileId, () => { assumeCommonEvidence.value = false; }, { flush: "sync" });
 watch(inputs, schedule, { flush: "sync" });
 watch(draft, () => { policyError.value = ""; }, { deep: true, flush: "sync" });
 watch(hideUnknown, remember);
@@ -215,9 +223,10 @@ async function refresh() {
       const other = data.catalogs.find(c => providerId(c) !== sourceId.value);
       targetId.value = other ? providerId(other) : sourceId.value;
     }
-    if (!data.harmonizedProfile && basis.value === "harmonized") basis.value = "binding";
-    if (previous?.harmonizedProfile?.id !== data.harmonizedProfile?.id ||
-        previous?.harmonizedProfile?.revision !== data.harmonizedProfile?.revision)
+    const choices = availableProfiles(data);
+    if (!choices.length && basis.value === "harmonized") basis.value = "binding";
+    if (!choices.some(profile => profile.id === profileId.value)) profileId.value = choices[0]?.id ?? "";
+    if (previous?.revision !== data.revision)
       assumeCommonEvidence.value = false;
     if (data.mode === "RULES" && basis.value === "interpretations") basis.value = "binding";
     describing.value = false;
@@ -366,18 +375,23 @@ const link = uri => /^https?:\/\//i.test(uri);
             The worldview marks {{ info.quantitativeComparison.advisory.length }} quantitative selectors advisory for comparison.
             The native rules still show their original requirements.
           </p>
-          <label v-if="info.mode !== 'RULES' || info.harmonizedProfile" class="basis">Compare using
+          <label v-if="info.mode !== 'RULES' || profiles.length" class="basis">Compare using
             <select v-model="basis">
               <option value="binding">{{ info.mode === 'RULES' ? 'Published rules' : 'Published source identities' }}</option>
               <option v-if="info.mode !== 'RULES'" value="interpretations">Local catalog interpretations</option>
-              <option v-if="info.harmonizedProfile" value="harmonized">Harmonized meaning</option>
+              <option v-if="profiles.length" value="harmonized">Harmonized meaning</option>
             </select>
             <small v-if="basis === 'harmonized'">Harmonized meaning does not change native class membership.</small>
             <small v-else-if="info.mode !== 'RULES'">Source identities use explicit ancestry. Local interpretations test available definitions against this worldview.</small>
           </label>
-          <section v-if="basis === 'harmonized' && info.harmonizedProfile">
-            <h4>{{ info.harmonizedProfile.label }} · {{ info.harmonizedProfile.revision }}</h4>
-            <ul><li v-for="condition in info.harmonizedProfile.preconditions" :key="condition">{{ condition }}</li></ul>
+          <section v-if="basis === 'harmonized' && activeProfile">
+            <label v-if="profiles.length > 1">Shared comparison profile
+              <select v-model="profileId">
+                <option v-for="profile in profiles" :key="profile.id" :value="profile.id">{{ profile.label }} · {{ profile.revision }}</option>
+              </select>
+            </label>
+            <h4>{{ activeProfile.label }} · {{ activeProfile.revision }}</h4>
+            <ul><li v-for="condition in activeProfile.preconditions" :key="condition">{{ condition }}</li></ul>
             <label><input v-model="assumeCommonEvidence" type="checkbox"> Illustrate the comparison assuming these conditions hold</label>
             <p>This does not test any observations. Without the assumption, the harmonized comparison is unknown.</p>
           </section>
@@ -483,7 +497,9 @@ const link = uri => /^https?:\/\//i.test(uri);
               <details v-if="detail.quantitativeReasons?.length"><summary>Quantitative method</summary><ul><li v-for="reason in detail.quantitativeReasons" :key="reason">{{ reason }}</li></ul></details>
               <details v-for="axis in ['source','target']" :key="axis"><summary>{{ axis === 'source' ? 'Source definition' : 'Target definition' }} · {{ detail[axis].code }}</summary>
                 <p>{{ detail[axis].label }} · {{ detail[axis].edition }} · {{ detail[axis].review }}</p><code>{{ detail[axis].composition }}</code>
-                <p>{{ detail[axis].criteria }}</p><a v-if="link(detail[axis].source)" :href="detail[axis].source" target="_blank" rel="noopener noreferrer">Catalog source</a>
+                <p>{{ detail[axis].criteria }}</p>
+                <p v-if="detail[axis].rationale"><strong>Why this rule:</strong> {{ detail[axis].rationale }}</p>
+                <a v-if="link(detail[axis].source)" :href="detail[axis].source" target="_blank" rel="noopener noreferrer">Catalog source</a>
               </details>
             </template>
           </template>

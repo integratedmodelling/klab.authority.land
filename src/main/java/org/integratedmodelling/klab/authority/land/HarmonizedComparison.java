@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
@@ -13,7 +14,7 @@ import java.util.Map;
 import java.util.Objects;
 import org.integratedmodelling.klab.api.services.Authority;
 
-/** One pinned, worldview-authorized comparison profile. It is not a native class definition. */
+/** Pinned, worldview-authorized comparison profiles, separate from native class definitions. */
 final class HarmonizedComparison {
   static final String PARAMETER = "harmonizedComparison";
   private static final ObjectMapper JSON = new ObjectMapper()
@@ -41,7 +42,8 @@ final class HarmonizedComparison {
   }
 
   record Profile(String id, String revision, String label, String composition, String bearer,
-      String persistenceAttribute, PatternRule.Support support, List<String> preconditions,
+      String persistenceAttribute, List<String> additionalAttributes, PatternRule.Support support,
+      List<String> preconditions,
       List<Pin> projections) {
     Profile {
       PatternRule.text(id);
@@ -50,6 +52,16 @@ final class HarmonizedComparison {
       PatternParser.parse(composition);
       PatternRule.reference(bearer);
       PatternRule.reference(persistenceAttribute);
+      additionalAttributes = List.copyOf(additionalAttributes);
+      if (additionalAttributes.size() > 8)
+        throw new IllegalArgumentException("Expected at most 8 additional comparison attributes");
+      var qualifications = new HashSet<String>();
+      qualifications.add(persistenceAttribute);
+      for (var attribute : additionalAttributes) {
+        PatternRule.reference(attribute);
+        if (!qualifications.add(attribute))
+          throw new IllegalArgumentException("Duplicate shared profile attribute: " + attribute);
+      }
       Objects.requireNonNull(support);
       preconditions = List.copyOf(preconditions);
       if (preconditions.isEmpty() || preconditions.size() > 16)
@@ -65,17 +77,23 @@ final class HarmonizedComparison {
     }
 
     PatternRule rule() {
+      var criteria = new ArrayList<PatternRule.Clause>();
+      criteria.add(new PatternRule.Qualification("patch", PatternRule.PredicateType.ATTRIBUTE,
+          persistenceAttribute, true, support));
+      for (var attribute : additionalAttributes)
+        criteria.add(new PatternRule.Qualification("patch", PatternRule.PredicateType.ATTRIBUTE,
+            attribute, true, support));
       return new PatternRule(2, composition,
           List.of(new PatternRule.Participant("patch", List.of(), bearer)), List.of(),
-          new PatternRule.Qualification("patch", PatternRule.PredicateType.ATTRIBUTE,
-              persistenceAttribute, true, support),
+          criteria.size() == 1 ? criteria.getFirst()
+              : new PatternRule.Group(PatternRule.Logic.ALL, 0, criteria),
           new PatternRule.Provenance("urn:land:harmonized-comparison", id + "/" + revision, label));
     }
 
     Map<String, Object> descriptor() {
       return Map.of("id", id, "revision", revision, "label", label,
           "composition", composition, "bearer", bearer, "persistenceAttribute", persistenceAttribute,
-          "support", support, "preconditions", preconditions);
+          "additionalAttributes", additionalAttributes, "support", support, "preconditions", preconditions);
     }
 
     Projection project(PatternCatalog catalog, PatternCatalog.Entry entry) {
@@ -91,11 +109,27 @@ final class HarmonizedComparison {
 
   record Projection(Pin pin, String issue) {}
 
-  static Profile configured(Map<String, Object> parameters) {
-    if (!parameters.containsKey(PARAMETER)) return null;
-    if (!(parameters.get(PARAMETER) instanceof Map<?, ?> map))
-      throw new IllegalArgumentException(PARAMETER + " must be a named profile with pinned projections");
-    return JSON.convertValue(map, Profile.class);
+  static List<Profile> configured(Map<String, Object> parameters) {
+    if (!parameters.containsKey(PARAMETER)) return List.of();
+    var value = parameters.get(PARAMETER);
+    Collection<?> entries = value instanceof Collection<?> list
+        ? list : java.util.Collections.singletonList(value);
+    if (entries.isEmpty() || entries.size() > 16)
+      throw new IllegalArgumentException("Expected 1 to 16 harmonized comparison profiles");
+    var profiles = new ArrayList<Profile>();
+    var ids = new HashSet<String>();
+    for (var entry : entries) {
+      if (!(entry instanceof Map<?, ?> map))
+        throw new IllegalArgumentException(PARAMETER + " must contain named profiles with pinned projections");
+      com.fasterxml.jackson.databind.node.ObjectNode fields = JSON.valueToTree(map);
+      // This member was absent in the original single-profile contract and its saved snapshots.
+      if (!fields.has("additionalAttributes")) fields.putArray("additionalAttributes");
+      var profile = JSON.convertValue(fields, Profile.class);
+      if (!ids.add(profile.id()))
+        throw new IllegalArgumentException("Duplicate harmonized profile id: " + profile.id());
+      profiles.add(profile);
+    }
+    return List.copyOf(profiles);
   }
 
   static String ruleDigest(PatternRule rule) {

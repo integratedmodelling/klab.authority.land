@@ -1,0 +1,56 @@
+{
+  "id": "persistent-inland-open-water",
+  "revision": "1",
+  "label": "Persistent inland open water",
+  "composition": "land:ArealCoverage(land:StandingWater)",
+  "bearer": "land:CoverPatch",
+  "persistenceAttribute": "land:WaterPresentMostOfYear",
+  "additionalAttributes": [
+    "land:InlandSetting"
+  ],
+  "support": {
+    "space": "reference-patch",
+    "time": "reference-year",
+    "aggregation": "patch-character"
+  },
+  "preconditions": [
+    "Use the same reference patch and explicitly align the reference year and valid observation support.",
+    "Establish inland standing surface water as a characteristic areal cover for most of that year, with enough season-spanning evidence to distinguish persistent water from episodic inundation.",
+    "Distinguish seasonal ice on a continuing water body from absence of water; do not infer standing water or persistence from a source label, a single inundation event or missing observations."
+  ],
+  "projections": [
+    {
+      "residual": [
+        "Retain the CLC inland standing-water criterion, including eligible reservoirs and inland saline water, and apply CLC mapping and generalization on its own support.",
+        "The CLC most-of-year criterion does not prescribe a nine-month threshold."
+      ],
+      "nativeRuleSha256": "c345485e7630795e0dca5bb4faca823a7d42ffd2f5079ae58cd8d236920a12f4",
+      "code": "512",
+      "version": "prototype-1",
+      "edition": "CLC 1990–2018 nomenclature, illustrated guidelines v10 (2019)",
+      "catalog": "corine_2018_rules_v1"
+    },
+    {
+      "residual": [
+        "Retain the native areal fraction of permanent water bodies of at least 60%; the threshold is not a duration.",
+        "Prove the inland, standing-water part independently. The broader name and native composition do not establish it."
+      ],
+      "nativeRuleSha256": "716fdaac35926247968536580dc6008ec5bd50dfd2922e8c85472ac8ebf93781",
+      "code": "17",
+      "version": "prototype-1",
+      "edition": "MCD12Q1 Collection 6.1, LC_Type1, Table 3",
+      "catalog": "igbp_modis61_rules_v1"
+    },
+    {
+      "residual": [
+        "Keep the native water-body duration longer than nine months and frozen-water duration shorter than nine months as separate, strict bounds.",
+        "WorldCover also includes rivers. Only the inland standing-water part projects; seasonal surface ice is not automatically absence of the water body."
+      ],
+      "nativeRuleSha256": "919da947238bd24fb975101a92decd5f4a4713214342ae09963dd0734022e524",
+      "code": "80",
+      "version": "prototype-1",
+      "edition": "WorldCover 2021 v200, Product User Manual v2.0, Table 3",
+      "catalog": "worldcover_2021_rules_v1"
+    }
+  ]
+}

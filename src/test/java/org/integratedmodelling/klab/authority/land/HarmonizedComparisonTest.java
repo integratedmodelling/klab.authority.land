@@ -41,7 +41,7 @@ class HarmonizedComparisonTest {
     }
   }
 
-  private static Authority.ConfigurationRequest request(Map<String, Object> profile, boolean entryOnly) {
+  private static Authority.ConfigurationRequest request(Object profile, boolean entryOnly) {
     var params = new LinkedHashMap<String,Object>(Map.of(
         "urn", LandAuthority.URN, "domain", "LULC", "catalogs", IDS,
         LandAuthority.COVERAGE_COMPARISON, "COMPLETE"));
@@ -50,7 +50,7 @@ class HarmonizedComparisonTest {
     return new Authority.ConfigurationRequest("test", "LAND", "land:Cover", params);
   }
 
-  private static String configure(LandAuthority provider, Host host, Map<String, Object> profile) {
+  private static String configure(LandAuthority provider, Host host, Object profile) {
     provider.bindWorldview(host);
     return provider.configure(request(profile, false));
   }
@@ -61,11 +61,18 @@ class HarmonizedComparisonTest {
 
   private static JsonNode detail(LandAuthority provider, String configuration, String source, String sourceCode,
       String target, String targetCode, String basis, Boolean assume, Authority.PreviewData published) throws Exception {
+    return detail(provider, configuration, source, sourceCode, target, targetCode, basis, assume, published, null);
+  }
+
+  private static JsonNode detail(LandAuthority provider, String configuration, String source, String sourceCode,
+      String target, String targetCode, String basis, Boolean assume, Authority.PreviewData published,
+      String profileId) throws Exception {
     var query = JSON.createObjectNode().put("operation", "detail")
         .put("revision", describe(provider, configuration, published).path("revision").asText())
         .put("sourceCatalog", source).put("sourceCode", sourceCode)
         .put("targetCatalog", target).put("targetCode", targetCode).put("basis", basis);
     if (assume != null) query.put("assumeCommonEvidence", assume);
+    if (profileId != null) query.put("harmonizedProfileId", profileId);
     return JSON.readTree(provider.preview(configuration, "crosswalking", query.toString(), null, published));
   }
 
@@ -73,18 +80,95 @@ class HarmonizedComparisonTest {
     return catalog.entries().stream().filter(e -> e.sourceCode().equals(code)).findFirst().orElseThrow();
   }
 
+  private static Map<String,Object> waterProfile() throws Exception {
+    try (var input = HarmonizedComparisonTest.class.getResourceAsStream(
+        "/harmonized/persistent-inland-open-water-v1.json")) {
+      assertNotNull(input);
+      return JSON.readValue(input, new TypeReference<>() {});
+    }
+  }
+
+  @Test void waterAndSnowCoexistWithoutSharingEvidenceOrClassPins() throws Exception {
+    var water = waterProfile();
+    var waterId = (String) water.get("id");
+    var waterCodes = List.of("512", "17", "80");
+    try (var provider = new LandAuthority()) {
+      var cfg = configure(provider, new Host(), List.of(profile(), water));
+      var descriptor = describe(provider, cfg, null);
+      assertEquals("persistent-land-snow-ice", descriptor.at("/harmonizedProfile/id").asText());
+      assertEquals(waterId, descriptor.at("/harmonizedProfiles/1/id").asText());
+      assertEquals("land:InlandSetting", descriptor.at("/harmonizedProfiles/1/additionalAttributes/0").asText());
+
+      for (int i = 0; i < IDS.size(); i++) for (int j = i + 1; j < IDS.size(); j++) {
+        var hypothetic = detail(provider, cfg, IDS.get(i), waterCodes.get(i), IDS.get(j), waterCodes.get(j),
+            "harmonized", true, null, waterId);
+        assertEquals("EQUIVALENT", hypothetic.at("/exact/status").asText());
+        assertEquals(0, hypothetic.at("/forward/distance").asInt());
+        assertEquals(0, hypothetic.at("/reverse/distance").asInt());
+        assertNotEquals("EQUIVALENT", hypothetic.at("/nativeExact/status").asText());
+        var missing = detail(provider, cfg, IDS.get(i), waterCodes.get(i), IDS.get(j), waterCodes.get(j),
+            "harmonized", false, null, waterId);
+        assertEquals("UNKNOWN", missing.at("/forward/status").asText());
+        assertNotEquals(hypothetic.path("policyFingerprint"), missing.path("policyFingerprint"));
+      }
+      var wrongProfile = detail(provider, cfg, CLC, "512", WC, "80", "harmonized", true, null);
+      assertEquals("UNKNOWN", wrongProfile.at("/forward/status").asText());
+      assertTrue(wrongProfile.at("/policyFingerprint").asText().contains("persistent-land-snow-ice"));
+      for (var code : List.of("511", "521", "522", "523", "335")) {
+        var wrongClass = detail(provider, cfg, CLC, code, WC, "80", "harmonized", true, null, waterId);
+        assertEquals("UNKNOWN", wrongClass.at("/forward/status").asText(), code);
+      }
+      assertThrows(Authority.PreviewInputException.class,
+          () -> detail(provider, cfg, CLC, "512", WC, "80", "harmonized", true, null, "unconfigured"));
+      assertThrows(IllegalArgumentException.class,
+          () -> provider.configure(request(List.of(water, water), false)));
+
+      var request = request(List.of(profile(), water), true);
+      var entryOnly = provider.configure(request);
+      var restored = provider.restoreConfiguration(request, provider.captureConfiguration(entryOnly));
+      assertEquals(waterId, describe(provider, restored, null).at("/harmonizedProfiles/1/id").asText());
+    }
+  }
+
+  @Test void waterRetainsHumanRationaleOutsideExactRuleAndWithholdsItForEdits() throws Exception {
+    try (var provider = new LandAuthority()) {
+      var cfg = configure(provider, new Host(), waterProfile());
+      var original = detail(provider, cfg, CLC, "512", WC, "80", "binding", null, null);
+      assertFalse(original.at("/source/rationale").asText().isBlank());
+      assertFalse(original.at("/target/rationale").asText().isBlank());
+      var catalog = provider.getCatalogs().get(CLC);
+      var seed = sourceEntry(catalog, "512");
+      var edited = sourceEntry(catalog, "521").rule();
+      var raw = JSON.writeValueAsString(edited);
+      var published = new Authority.PreviewData("edited-water", Map.of(CLC, Map.of(catalog.identityCode(seed), raw)));
+      var changed = detail(provider, cfg, CLC, "512", WC, "80", "binding", null, published);
+      assertTrue(changed.at("/source/rationale").isMissingNode());
+      assertEquals(original.at("/target/rationale"), changed.at("/target/rationale"));
+      for (var id : IDS) {
+        var rules = provider.getCatalogs().get(id);
+        for (var entry : rules.entries()) assertNotNull(provider.ruleRationale(rules, entry), id + "/" + entry.sourceCode());
+      }
+    }
+  }
+
   @Test void documentedWorldviewOptInParsesUsingTheProductionGrammar() throws Exception {
-    var docs = Files.readString(Path.of("docs/HARMONIZED_COMPARISON.md"));
-    var start = docs.indexOf("harmonizedComparison: {");
-    var end = docs.indexOf("\n```", start);
-    assertTrue(start >= 0 && end > start);
+    var maps = new java.util.ArrayList<String>();
+    for (var file : List.of("HARMONIZED_COMPARISON.md", "HARMONIZED_INLAND_WATER.md")) {
+      var docs = Files.readString(Path.of("docs", file));
+      var start = docs.indexOf("harmonizedComparison: {");
+      var end = docs.indexOf("\n```", start);
+      assertTrue(start >= 0 && end > start);
+      maps.add(docs.substring(docs.indexOf('{', start), end));
+    }
     var parser = new WorldviewStandaloneSetup().createInjectorAndDoEMFRegistration().getInstance(IParser.class);
-    var parsed = parser.parse(new StringReader("ontology example in domain root version 1.0.0;\n"
-        + "identity Cover requires authority LAND { urn: \"klab.authority.land\", "
-        + docs.substring(start, end) + " };"));
-    var issues = new java.util.ArrayList<String>();
-    parsed.getSyntaxErrors().forEach(error -> issues.add(error.getSyntaxErrorMessage() + " at " + error.getText()));
-    assertFalse(parsed.hasSyntaxErrors(), issues.toString());
+    for (var value : List.of(maps.getFirst(), maps.getLast(), "(" + String.join(",\n", maps) + ")")) {
+      var parsed = parser.parse(new StringReader("ontology example in domain root version 1.0.0;\n"
+          + "identity Cover requires authority LAND { urn: \"klab.authority.land\", harmonizedComparison: "
+          + value + " };"));
+      var issues = new java.util.ArrayList<String>();
+      parsed.getSyntaxErrors().forEach(error -> issues.add(error.getSyntaxErrorMessage() + " at " + error.getText()));
+      assertFalse(parsed.hasSyntaxErrors(), issues.toString());
+    }
   }
 
   @Test void unconfiguredWorldviewCannotRunAnAssumedProjection() throws Exception {

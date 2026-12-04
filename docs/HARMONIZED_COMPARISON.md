@@ -22,6 +22,11 @@ attest observation membership. Native criteria and the native exact
 comparison remain separate in the detail view. There is no global
 equivalence between the DominantCover and ArealCoverage configurations.
 
+To enable snow and ice alongside [persistent inland open water](HARMONIZED_INLAND_WATER.md),
+supply both reviewed maps as a tuple under one binding parameter. A single
+map still works; Crosswalking shows a selector if more than one profile is
+configured. Evidence assumed for one profile is not carried into the other.
+
 ## Use the opt-in profile
 
 After reviewing the conditions and pins against the chosen editions, insert

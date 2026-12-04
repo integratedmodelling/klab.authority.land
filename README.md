@@ -111,6 +111,19 @@ Each cell answers two questions. The right arrow means the source class can sati
 
 With a `RULES` binding the table evaluates the class rules. For source-entry bindings the page initially tests the available catalog interpretations against the accepted worldview. Choose **Published source identities** to inspect the binding's explicit identity and ancestry relationships. An absent interpretation or a missing worldview concept yields an unknown result with an explanation.
 
+In a comparison cell, expand **Source definition** or **Target definition** to see
+**Why this rule** for the three rule-based land-cover catalogues. These notes
+are [catalogue documentation](src/main/resources/catalogs/land-rule-rationales.json),
+not executable clauses. Each note is pinned to the provider version, source
+edition, class code, and canonical native rule digest. A changed definition
+does not display the old note. When revising a bundled rule, review its note
+and renew the digest together.
+
+Worldviews can opt into [persistent inland open water](docs/HARMONIZED_INLAND_WATER.md)
+alongside [persistent land snow or glacier ice](docs/HARMONIZED_COMPARISON.md).
+Harmonized meaning illustrates a common interpretation under explicitly
+assumed conditions; it does not change native membership or test observations.
+
 Saving a definition in **Codelists** invalidates open comparisons for that binding. Returning to Crosswalking or bringing the browser tab back into focus reads the current published definitions, including edits made by another client, and recalculates both directions using the local parameters. A revision check keeps the matrix and its cell explanations on the same definitions. Unsaved editor text becomes available to the comparison when the edit is saved.
 
 The three land-cover rule catalogs contain 72 executable interpretations. Every class guide gives the source description, rule and rationale. The entries record `VERIFIED` for their source and `DRAFT` for their interpretation pending review. [Catalog configuration and worldview vocabulary](docs/landcover/README.md)

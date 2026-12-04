@@ -23,7 +23,7 @@ final class CrosswalkPreview {
   record Request(String operation, String revision, String basis, Map<String,Object> policy,
       String sourceCatalog, String targetCatalog, Integer sourceOffset, Integer targetOffset,
       String sourceFilter, String targetFilter, String sourceCode, String targetCode,
-      Boolean assumeCommonEvidence) {}
+      Boolean assumeCommonEvidence, String harmonizedProfileId) {}
   record Catalog(String id, String providerId, String title, String edition, int count) {}
   record Item(String code, String label, String alias) {
     Item(PatternCatalog.Entry e) { this(e.sourceCode(), e.label(), e.alias()); }
@@ -49,7 +49,8 @@ final class CrosswalkPreview {
   private boolean interpretations;
   private boolean harmonized;
   private boolean assumeCommonEvidence;
-  private final HarmonizedComparison.Profile profile;
+  private final List<HarmonizedComparison.Profile> profiles;
+  private HarmonizedComparison.Profile profile;
   private String sharedRuleIssue;
 
   CrosswalkPreview(LandAuthority authority, LandAuthority.Bridge binding, String revision, Reasoner reasoner, Authority.PreviewData published) {
@@ -58,7 +59,7 @@ final class CrosswalkPreview {
     this.revision = published == null ? revision : revision + "." + published.revision();
     this.reasoner = reasoner;
     this.published = published;
-    this.profile = HarmonizedComparison.configured(binding.request().parameters());
+    this.profiles = HarmonizedComparison.configured(binding.request().parameters());
   }
 
   String execute(String json) {
@@ -76,7 +77,11 @@ final class CrosswalkPreview {
           "catalogs", catalogs, "policy", policyDocument(binding.mediation()),
           "coverageComparison", LandAuthority.completeCoverage(binding.request()) ? "COMPLETE" : "OPEN",
           "quantitativeComparison", binding.quantitative()));
-      if (profile != null) descriptor.put("harmonizedProfile", profile.descriptor());
+      if (!profiles.isEmpty()) {
+        descriptor.put("harmonizedProfile", profiles.getFirst().descriptor());
+        descriptor.put("harmonizedProfiles", profiles.stream()
+            .map(HarmonizedComparison.Profile::descriptor).toList());
+      }
       response = descriptor;
     } else {
       if (!revision.equals(request.revision())) throw new ConcurrentModificationException("The binding changed");
@@ -87,6 +92,11 @@ final class CrosswalkPreview {
           && !"harmonized".equals(request.basis()))
         throw invalid("Choose binding identities, local interpretations or harmonized meaning.");
       harmonized = "harmonized".equals(request.basis());
+      if (harmonized) {
+        profile = request.harmonizedProfileId() == null ? profiles.stream().findFirst().orElse(null)
+            : profiles.stream().filter(p -> p.id().equals(request.harmonizedProfileId())).findFirst()
+                .orElseThrow(() -> invalid("Unknown harmonized comparison profile."));
+      }
       interpretations = harmonized || "interpretations".equals(request.basis());
       assumeCommonEvidence = Boolean.TRUE.equals(request.assumeCommonEvidence());
       var semantics = binding.semantics();
@@ -317,12 +327,16 @@ final class CrosswalkPreview {
     return result;
   }
 
-  private static Object describeClass(PatternCatalog catalog, PatternCatalog.Entry entry) {
+  private Object describeClass(PatternCatalog catalog, PatternCatalog.Entry entry) {
     String criteria = entry.rule() == null ? "" : RuleDescription.criterion(entry.rule().criteria());
-    return Map.of("code", entry.sourceCode(), "label", entry.label(), "alias", entry.alias(),
+    var result = new LinkedHashMap<String,Object>(Map.of(
+        "code", entry.sourceCode(), "label", entry.label(), "alias", entry.alias(),
         "edition", catalog.metadata().sourceVersion(), "review", entry.definitionReview(),
         "composition", Objects.toString(entry.expression(), ""), "criteria", criteria,
-        "source", Objects.toString(entry.source() == null ? catalog.source() : entry.source(), ""));
+        "source", Objects.toString(entry.source() == null ? catalog.source() : entry.source(), "")));
+    var rationale = authority.ruleRationale(catalog, entry);
+    if (rationale != null) result.put("rationale", rationale);
+    return result;
   }
 
   private static Authority.PreviewInputException invalid(String message) { return new Authority.PreviewInputException(message); }
