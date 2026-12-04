@@ -183,10 +183,11 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
     if (!URN.equals(request.parameters().get("urn")))
       throw new IllegalArgumentException("Wrong LAND provider URN");
     for (var key : request.parameters().keySet())
-      if (!Set.of("urn", "domain", "catalogs", "semanticBoundaries", "mediation", "mode", "repositoryEntryDefinitions", COVERAGE_COMPARISON, QuantitativeComparisonPolicy.PARAMETER)
+      if (!Set.of("urn", "domain", "catalogs", "semanticBoundaries", "mediation", "mode", "repositoryEntryDefinitions", COVERAGE_COMPARISON, QuantitativeComparisonPolicy.PARAMETER, HarmonizedComparison.PARAMETER)
           .contains(key)) throw new IllegalArgumentException("Unknown LAND parameter: " + key);
     request.requireSupportedBoundaries(Set.of());
     completeCoverage(request);
+    HarmonizedComparison.configured(request.parameters());
     Object mode = request.parameters().get("mode");
     boolean entriesOnly = "ENTRY_ONLY".equals(mode);
     boolean ruleAliases = "RULES".equals(mode);

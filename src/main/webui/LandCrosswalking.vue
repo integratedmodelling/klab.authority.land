@@ -7,7 +7,7 @@ const appliedPolicy = ref(null), pendingPolicy = ref(null), policyError = ref(""
 const summary = ref(null), summaryError = ref(false);
 const sourceId = ref(""), targetId = ref(""), basis = ref("binding");
 const sourceFilter = ref(""), targetFilter = ref(""), rowStart = ref(0), columnStart = ref(0);
-const hideUnknown = ref(false);
+const hideUnknown = ref(false), assumeCommonEvidence = ref(false);
 const error = ref(""), detailError = ref(""), loading = ref(false), describing = ref(false);
 const full = ref(false), fullDialog = ref(null), expandButton = ref(null), detailDialog = ref(null);
 let sequence = 0, descriptorRequest, matrixRequest, detailRequest, timer, refreshTimer, channel, disposed = false;
@@ -48,12 +48,14 @@ const dirty = computed(() => draft.value && (settings.value.error || !samePolicy
 const customized = computed(() => info.value && !samePolicy(appliedPolicy.value, normalizedPolicy(info.value.policy)));
 const inputs = computed(() => ({ revision: info.value?.revision, sourceCatalog: catalog(sourceId.value)?.id, targetCatalog: catalog(targetId.value)?.id,
   sourceOffset: rowStart.value, targetOffset: columnStart.value, sourceFilter: sourceFilter.value, targetFilter: targetFilter.value,
-  basis: basis.value }));
+  basis: basis.value, assumeCommonEvidence: basis.value === "harmonized" && assumeCommonEvidence.value }));
 const inspected = computed(() => JSON.stringify({ authority: props.binding?.localId, worldview: info.value?.worldview,
-  sourceCatalog: inputs.value.sourceCatalog, targetCatalog: inputs.value.targetCatalog, basis: basis.value, mediation: appliedPolicy.value }, null, 2));
+  sourceCatalog: inputs.value.sourceCatalog, targetCatalog: inputs.value.targetCatalog, basis: basis.value,
+  ...(basis.value === "harmonized" ? { harmonizedProfile: info.value.harmonizedProfile, assumeCommonEvidence: assumeCommonEvidence.value } : { mediation: appliedPolicy.value }) }, null, 2));
 function remember() {
   if (!info.value || !appliedPolicy.value) return;
-  try { sessionStorage.setItem(storageKey(), JSON.stringify({ baseline: info.value.policy, draft: draft.value, policy: appliedPolicy.value, ...inputs.value,
+  const { assumeCommonEvidence: _scenario, ...selection } = inputs.value;
+  try { sessionStorage.setItem(storageKey(), JSON.stringify({ baseline: info.value.policy, draft: draft.value, policy: appliedPolicy.value, ...selection,
     sourceProviderId: sourceId.value, targetProviderId: targetId.value, hideUnknown: hideUnknown.value })); } catch {}
 }
 function useWorldviewPolicy(policy) {
@@ -75,7 +77,8 @@ function restore(data) {
   if (saved) {
     sourceId.value = saved.sourceProviderId ?? saved.sourceCatalog;
     targetId.value = saved.targetProviderId ?? saved.targetCatalog;
-    basis.value = saved.basis === "interpretations" ? "interpretations" : "binding";
+    basis.value = data.harmonizedProfile && saved.basis === "harmonized" ? "harmonized"
+      : data.mode !== "RULES" && saved.basis === "interpretations" ? "interpretations" : "binding";
     sourceFilter.value = saved.sourceFilter || "";
     targetFilter.value = saved.targetFilter || "";
     hideUnknown.value = saved.hideUnknown === true;
@@ -174,6 +177,10 @@ function schedule() {
 }
 watch([sourceId, sourceFilter], () => { rowStart.value = 0; }, { flush: "sync" });
 watch([targetId, targetFilter], () => { columnStart.value = 0; }, { flush: "sync" });
+watch(basis, value => {
+  assumeCommonEvidence.value = false;
+  if (value === "harmonized") pendingPolicy.value = null;
+}, { flush: "sync" });
 watch(inputs, schedule, { flush: "sync" });
 watch(draft, () => { policyError.value = ""; }, { deep: true, flush: "sync" });
 watch(hideUnknown, remember);
@@ -208,7 +215,11 @@ async function refresh() {
       const other = data.catalogs.find(c => providerId(c) !== sourceId.value);
       targetId.value = other ? providerId(other) : sourceId.value;
     }
-    if (data.mode === "RULES") basis.value = "binding";
+    if (!data.harmonizedProfile && basis.value === "harmonized") basis.value = "binding";
+    if (previous?.harmonizedProfile?.id !== data.harmonizedProfile?.id ||
+        previous?.harmonizedProfile?.revision !== data.harmonizedProfile?.revision)
+      assumeCommonEvidence.value = false;
+    if (data.mode === "RULES" && basis.value === "interpretations") basis.value = "binding";
     describing.value = false;
     schedule();
   } catch (e) {
@@ -348,18 +359,29 @@ const link = uri => /^https?:\/\//i.test(uri);
             </label>
           </div>
           <p v-if="!info.catalogs.length" role="status">This binding has no enabled catalogs.</p>
-          <p v-if="info.coverageComparison === 'COMPLETE' && (info.mode === 'RULES' || basis === 'interpretations')">
+          <p v-if="info.coverageComparison === 'COMPLETE' && basis !== 'harmonized' && (info.mode === 'RULES' || basis === 'interpretations')">
             Rule coverage is treated as complete. A missing required coverage rejects that direction without proving disjointness.
           </p>
-          <p v-if="info.quantitativeComparison?.advisory?.length && (info.mode === 'RULES' || basis === 'interpretations')">
+          <p v-if="info.quantitativeComparison?.advisory?.length && basis !== 'harmonized' && (info.mode === 'RULES' || basis === 'interpretations')">
             The worldview marks {{ info.quantitativeComparison.advisory.length }} quantitative selectors advisory for comparison.
             The native rules still show their original requirements.
           </p>
-          <label v-if="info.mode !== 'RULES'" class="basis">Compare using
-            <select v-model="basis"><option value="binding">Published source identities</option><option value="interpretations">Local catalog interpretations</option></select>
-            <small>Source identities use explicit ancestry. Local interpretations test available definitions against this worldview.</small>
+          <label v-if="info.mode !== 'RULES' || info.harmonizedProfile" class="basis">Compare using
+            <select v-model="basis">
+              <option value="binding">{{ info.mode === 'RULES' ? 'Published rules' : 'Published source identities' }}</option>
+              <option v-if="info.mode !== 'RULES'" value="interpretations">Local catalog interpretations</option>
+              <option v-if="info.harmonizedProfile" value="harmonized">Harmonized meaning</option>
+            </select>
+            <small v-if="basis === 'harmonized'">Harmonized meaning does not change native class membership.</small>
+            <small v-else-if="info.mode !== 'RULES'">Source identities use explicit ancestry. Local interpretations test available definitions against this worldview.</small>
           </label>
-          <details class="settings"><summary>Mediation parameters <small aria-live="polite">{{ pendingPolicy ? 'Applying changes…' : dirty ? 'Unapplied changes' : customized ? 'Local parameters active' : 'Worldview defaults active' }}</small></summary>
+          <section v-if="basis === 'harmonized' && info.harmonizedProfile">
+            <h4>{{ info.harmonizedProfile.label }} · {{ info.harmonizedProfile.revision }}</h4>
+            <ul><li v-for="condition in info.harmonizedProfile.preconditions" :key="condition">{{ condition }}</li></ul>
+            <label><input v-model="assumeCommonEvidence" type="checkbox"> Illustrate the comparison assuming these conditions hold</label>
+            <p>This does not test any observations. Without the assumption, the harmonized comparison is unknown.</p>
+          </section>
+          <details v-if="basis !== 'harmonized'" class="settings"><summary>Mediation parameters <small aria-live="polite">{{ pendingPolicy ? 'Applying changes…' : dirty ? 'Unapplied changes' : customized ? 'Local parameters active' : 'Worldview defaults active' }}</small></summary>
             <p v-if="basis === 'binding' && info.mode !== 'RULES'">Select Local catalog interpretations above to assess mediation parameters.</p>
             <div class="fields">
               <label>Quantitative mediation<select v-model="draft.version"><option value="disabled">Disabled</option><option value="fuzzy-ratios-1">Fuzzy ratios and thresholds</option></select></label>
@@ -424,6 +446,21 @@ const link = uri => /^https?:\/\//i.test(uri);
             <button type="button" autofocus @click="closeDetail">Close</button></header>
             <p v-if="detailError" role="alert">{{ detailError }}</p><p v-else-if="!detail" role="status">Reading comparison evidence…</p>
             <template v-else>
+              <section v-if="detail.basis === 'harmonized'">
+                <h4>Harmonized meaning · {{ detail.harmonizedProfile?.label }}</h4>
+                <p v-if="detail.harmonizedProfile">Profile {{ detail.harmonizedProfile.id }} · {{ detail.harmonizedProfile.revision }}</p>
+                <p>{{ detail.assumeCommonEvidence ? 'Illustration with shared evidence assumed. No observations were checked.' : 'Common evidence is not established.' }}</p>
+                <p v-if="detail.nativeExact">Native exact comparison: {{ detail.nativeExact.status }}.</p>
+                <details v-if="detail.sourceProjection || detail.targetProjection"><summary>Projection pins and native conditions retained</summary>
+                  <section v-for="axis in ['source','target']" :key="axis">
+                    <template v-if="detail[axis+'Projection']">
+                      <h5>{{ axis === 'source' ? 'Source' : 'Target' }}</h5>
+                      <p>{{ detail[axis+'Projection'].catalog }} · {{ detail[axis+'Projection'].version }} · code {{ detail[axis+'Projection'].code }} · {{ detail[axis+'Projection'].edition }}</p>
+                      <ul><li v-for="note in detail[axis+'Projection'].residual" :key="note">{{ note }}</li></ul>
+                    </template>
+                  </section>
+                </details>
+              </section>
               <div class="directions"><section v-for="key in ['forward','reverse']" :key="key">
                 <h4>{{ key === 'forward' ? 'Source → target' : 'Target → source' }}</h4>
                 <strong>{{ verdicts[detail[key].status] }}<template v-if="detail[key].distance >= 0"> · distance {{ detail[key].distance }}</template></strong>

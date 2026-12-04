@@ -22,7 +22,8 @@ final class CrosswalkPreview {
 
   record Request(String operation, String revision, String basis, Map<String,Object> policy,
       String sourceCatalog, String targetCatalog, Integer sourceOffset, Integer targetOffset,
-      String sourceFilter, String targetFilter, String sourceCode, String targetCode) {}
+      String sourceFilter, String targetFilter, String sourceCode, String targetCode,
+      Boolean assumeCommonEvidence) {}
   record Catalog(String id, String providerId, String title, String edition, int count) {}
   record Item(String code, String label, String alias) {
     Item(PatternCatalog.Entry e) { this(e.sourceCode(), e.label(), e.alias()); }
@@ -32,7 +33,9 @@ final class CrosswalkPreview {
     Verdict(Authority.SemanticDistance result) { this(result.status(), result.distance()); }
   }
   record Cell(Verdict forward, Verdict reverse) {}
-  record Evidence(String identity, PatternRule rule, String issue) {}
+  record Evidence(String identity, PatternRule rule, String issue, HarmonizedComparison.Projection projection) {
+    Evidence(String identity, PatternRule rule, String issue) { this(identity, rule, issue, null); }
+  }
   record Window(Axis axis, List<PatternCatalog.Entry> entries) {}
 
   private final LandAuthority authority;
@@ -44,6 +47,10 @@ final class CrosswalkPreview {
   private final Map<String,Evidence> prepared = new HashMap<>();
   private LandAuthority.Bridge local;
   private boolean interpretations;
+  private boolean harmonized;
+  private boolean assumeCommonEvidence;
+  private final HarmonizedComparison.Profile profile;
+  private String sharedRuleIssue;
 
   CrosswalkPreview(LandAuthority authority, LandAuthority.Bridge binding, String revision, Reasoner reasoner, Authority.PreviewData published) {
     this.authority = authority;
@@ -51,6 +58,7 @@ final class CrosswalkPreview {
     this.revision = published == null ? revision : revision + "." + published.revision();
     this.reasoner = reasoner;
     this.published = published;
+    this.profile = HarmonizedComparison.configured(binding.request().parameters());
   }
 
   String execute(String json) {
@@ -62,23 +70,37 @@ final class CrosswalkPreview {
     if (request.operation().equals("describe")) {
       var catalogs = binding.catalogs().stream().map(c -> new Catalog(catalogName(c), c.id(), c.metadata().title(),
           c.metadata().sourceVersion(), c.entries().size())).toList();
-      response = Map.of("revision", revision, "worldview", binding.request().worldview(),
+      var descriptor = new LinkedHashMap<String, Object>(Map.of(
+          "revision", revision, "worldview", binding.request().worldview(),
           "mode", binding.request().parameters().getOrDefault("mode", "SOURCE_ENTRIES"),
           "catalogs", catalogs, "policy", policyDocument(binding.mediation()),
           "coverageComparison", LandAuthority.completeCoverage(binding.request()) ? "COMPLETE" : "OPEN",
-          "quantitativeComparison", binding.quantitative());
+          "quantitativeComparison", binding.quantitative()));
+      if (profile != null) descriptor.put("harmonizedProfile", profile.descriptor());
+      response = descriptor;
     } else {
       if (!revision.equals(request.revision())) throw new ConcurrentModificationException("The binding changed");
       if (!Set.of("matrix", "detail", "summary").contains(request.operation())) throw invalid("Unknown crosswalking operation.");
       var source = catalog(request.sourceCatalog());
       var target = catalog(request.targetCatalog());
-      if (!"binding".equals(request.basis()) && !"interpretations".equals(request.basis()))
-        throw invalid("Choose binding identities or local interpretations.");
-      interpretations = "interpretations".equals(request.basis());
+      if (!"binding".equals(request.basis()) && !"interpretations".equals(request.basis())
+          && !"harmonized".equals(request.basis()))
+        throw invalid("Choose binding identities, local interpretations or harmonized meaning.");
+      harmonized = "harmonized".equals(request.basis());
+      interpretations = harmonized || "interpretations".equals(request.basis());
+      assumeCommonEvidence = Boolean.TRUE.equals(request.assumeCommonEvidence());
       var semantics = binding.semantics();
       if ("ENTRY_ONLY".equals(binding.request().parameters().get("mode")) && reasoner != null)
         semantics = new ReasonerPatternSemantics(reasoner, binding.request().worldview());
-      var policy = localPolicy(request.policy(), semantics);
+      var policy = harmonized ? binding.mediation() : localPolicy(request.policy(), semantics);
+      if (harmonized && profile != null) {
+        try {
+          var proof = authority.validateRule(profile.rule(), semantics);
+          if (!proof.ready()) sharedRuleIssue = "The shared profile is unvalidated: " + String.join("; ", proof.obligations());
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+          sharedRuleIssue = "The shared profile could not be validated: " + ex.getMessage();
+        }
+      }
       local = new LandAuthority.Bridge(binding.request(), semantics, binding.catalogs(), binding.entries(),
           policy, new HashMap<>(binding.proofs()), binding.origins(), binding.seeds(), binding.quantitative());
       response = switch (request.operation()) {
@@ -89,6 +111,13 @@ final class CrosswalkPreview {
     }
     try { return JSON.writeValueAsString(response); }
     catch (JsonProcessingException e) { throw new IllegalStateException("Cannot serialize crosswalk", e); }
+  }
+
+  private String comparisonFingerprint() {
+    return harmonized
+        ? "harmonized/" + (profile == null ? "unconfigured" : profile.id() + "/" + profile.revision())
+            + "/" + (assumeCommonEvidence ? "assumed" : "unestablished")
+        : local.comparisonFingerprint();
   }
 
   private static ObjectNode policyDocument(MediationPolicy policy) {
@@ -150,7 +179,7 @@ final class CrosswalkPreview {
       }
       cells.add(row);
     }
-    return Map.of("revision", revision, "policyFingerprint", local.comparisonFingerprint(),
+    return Map.of("revision", revision, "policyFingerprint", comparisonFingerprint(),
         "source", rows.axis(), "target", columns.axis(), "cells", cells);
   }
 
@@ -169,7 +198,7 @@ final class CrosswalkPreview {
         }
       }
     }
-    return Map.of("revision", revision, "policyFingerprint", local.comparisonFingerprint(),
+    return Map.of("revision", revision, "policyFingerprint", comparisonFingerprint(),
         "pairCount", (long) rows.size() * columns.size(), "nonUnknownCount", nonUnknown);
   }
 
@@ -186,6 +215,22 @@ final class CrosswalkPreview {
   private Evidence evidence(PatternCatalog catalog, PatternCatalog.Entry admitted) {
     String key = catalog.identityCode(admitted);
     return prepared.computeIfAbsent(key, ignored -> {
+      if (harmonized) {
+        var definition = definition(catalog, admitted);
+        var projection = profile == null ? new HarmonizedComparison.Projection(null, null)
+            : profile.project(catalog, definition);
+        if (projection.pin() == null || projection.issue() != null)
+          return new Evidence(null, null, null, projection);
+        try {
+          var proof = authority.validateRule(definition.rule(), local.semantics());
+          if (proof.ready()) return new Evidence(null, proof.rule(), null, projection);
+          return new Evidence(null, null, null, new HarmonizedComparison.Projection(projection.pin(),
+              "The native rule is unvalidated: " + String.join("; ", proof.obligations())));
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+          return new Evidence(null, null, null, new HarmonizedComparison.Projection(projection.pin(),
+              "The native rule could not be validated: " + ex.getMessage()));
+        }
+      }
       String id = binding.entries().get(key).aliasValue();
       if (!interpretations && CatalogEntryId.isEntryCode(id)) return new Evidence(id, null, null);
       try {
@@ -208,6 +253,8 @@ final class CrosswalkPreview {
   }
 
   private LandAuthority.CrosswalkPair pair(Evidence left, Evidence right) {
+    if (harmonized)
+      return HarmonizedComparison.compare(profile, sharedRuleIssue, left.projection(), right.projection(), assumeCommonEvidence);
     if (left.issue() == null && right.issue() == null) return authority.crosswalkPair(local, left.identity(), right.identity());
     var issues = new ArrayList<String>();
     if (left.issue() != null) issues.add("Source: " + left.issue());
@@ -223,13 +270,26 @@ final class CrosswalkPreview {
     var pair = pair(left, right);
     var result = new LinkedHashMap<String,Object>();
     result.put("revision", revision);
-    result.put("policyFingerprint", local.comparisonFingerprint());
+    result.put("policyFingerprint", comparisonFingerprint());
     result.put("forward", pair.forward());
     result.put("reverse", pair.reverse());
     result.put("exact", pair.exact());
     result.put("source", describeClass(a, definition(a, source)));
     result.put("target", describeClass(b, definition(b, target)));
-    if (left.rule() != null && right.rule() != null) {
+    if (harmonized) {
+      result.put("basis", "harmonized");
+      result.put("assumeCommonEvidence", assumeCommonEvidence);
+      if (profile != null) result.put("harmonizedProfile", profile.descriptor());
+      if (left.projection().pin() != null) result.put("sourceProjection", left.projection().pin());
+      if (right.projection().pin() != null) result.put("targetProjection", right.projection().pin());
+      if (left.rule() != null && right.rule() != null) {
+        var exact = LandAuthority.completeCoverage(binding.request())
+            ? RuleComparison.compareComplete(left.rule(), right.rule(), local.semantics())
+            : RuleComparison.compare(left.rule(), right.rule(), local.semantics());
+        result.put("nativeExact", exact);
+      }
+    }
+    if (!harmonized && left.rule() != null && right.rule() != null) {
       var x = PatternRuleYaml.decode(left.identity());
       var y = PatternRuleYaml.decode(right.identity());
       if (local.quantitative().active()) {

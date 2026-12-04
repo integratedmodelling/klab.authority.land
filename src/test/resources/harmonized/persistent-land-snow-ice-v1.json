@@ -1,0 +1,52 @@
+{
+  "id": "persistent-land-snow-ice",
+  "revision": "1",
+  "label": "Persistent land snow or glacier ice",
+  "composition": "land:PersistentCoverage(land:SnowOrIce)",
+  "bearer": "land:CoverPatch",
+  "persistenceAttribute": "land:Perennial",
+  "support": {
+    "space": "reference-patch",
+    "time": "reference-year",
+    "aggregation": "patch-character"
+  },
+  "preconditions": [
+    "Use the same land footprint and explicitly aligned reference period.",
+    "Establish snow or glacier ice occurrence and persistence on that support using stable annual-minimum or season-spanning evidence, or an applicable glacier inventory.",
+    "A native label, moving seasonal snow, or threshold duration by itself does not establish the common finding."
+  ],
+  "projections": [
+    {
+      "residual": [
+        "Retain seasonal-minimum delineation and the mixed-rock half-area prototype threshold.",
+        "Orthoimagery alone may miss debris-covered glacier ice; an applicable inventory can supply evidence."
+      ],
+      "nativeRuleSha256": "716210ad4e4b4b37458fbdc91b7fa8ffb73ec5b13e727555efeb3a6f73f604ab",
+      "code": "335",
+      "version": "prototype-1",
+      "edition": "CLC 1990–2018 nomenclature, illustrated guidelines v10 (2019)",
+      "catalog": "corine_2018_rules_v1"
+    },
+    {
+      "residual": [
+        "Retain the coupled 60% cover / ten months condition on the native grid; verify the processing convention for fragmented intervals.",
+        "Threshold duration alone does not establish common persistence."
+      ],
+      "nativeRuleSha256": "e321dc9cb426ee1770dbaebdd74829bc46ce44ee418b1326070e80f6b5728174",
+      "code": "15",
+      "version": "prototype-1",
+      "edition": "MCD12Q1 Collection 6.1, LC_Type1, Table 3",
+      "catalog": "igbp_modis61_rules_v1"
+    },
+    {
+      "residual": [
+        "Retain the published persistence requirement; do not invent a numeric fraction or month threshold."
+      ],
+      "nativeRuleSha256": "0e32a035538615732ce5846406ed2fe192c06afb3cd80b735fe80943dbb6d819",
+      "code": "70",
+      "version": "prototype-1",
+      "edition": "WorldCover 2021 v200, Product User Manual v2.0, Table 3",
+      "catalog": "worldcover_2021_rules_v1"
+    }
+  ]
+}
