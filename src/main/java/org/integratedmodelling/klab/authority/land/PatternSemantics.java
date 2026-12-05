@@ -30,7 +30,7 @@ public interface PatternSemantics {
   }
 
   /**
-   * Prove a positive contextual attribution on the same concrete bearer. This does not imply
+   * Prove a positive worldview implication on the same concrete bearer. This does not imply
    * global predicate subsumption and does not change observation or role state.
    */
   default boolean impliesAttributedPredicate(String asserted, String required, String bearer) {
@@ -45,5 +45,13 @@ public interface PatternSemantics {
   /** Both functors explicitly promise the same positive material slot under specialization. */
   default boolean sameUnaryArgumentContract(String left, String right) {
     return false;
+  }
+
+  /** The configuration's direct identity arguments assert presence on the classified patch. */
+  default boolean isArealCoverage(String configuration) {
+    return switch (configuration) {
+      case "land:ArealCoverage", "land:ContinuousCoverage", "land:DiscontinuousCoverage" -> true;
+      default -> false;
+    };
   }
 }

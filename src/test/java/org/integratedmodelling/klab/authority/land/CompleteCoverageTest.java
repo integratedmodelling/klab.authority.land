@@ -16,6 +16,8 @@ class CompleteCoverageTest {
   private static final String AREAL = "land:Areal(land:Artificial)";
   private static final String CONTINUOUS = "land:Continuous(land:Artificial)";
   private static final String INDUSTRIAL = "land:Dominant(land:Artificial)";
+  private static final String ATTRIBUTED = "land:ContinuousCoverage(land:Artificial)";
+  private static final String IMPLIED = "land:ArealCoverage(land:Developed)";
   private static final Qualification USE =
       new Qualification("patch", PredicateType.ATTRIBUTE, "land:Use", true, PATCH);
   private static final Qualification HOME =
@@ -32,7 +34,13 @@ class CompleteCoverageTest {
       if (a.equals(b)) return Relation.EQUIVALENT;
       if (a.equals("land:Continuous") && b.equals("land:Areal")) return Relation.NARROWER;
       if (a.equals("land:Areal") && b.equals("land:Continuous")) return Relation.BROADER;
+      if (a.equals("land:ContinuousCoverage") && b.equals("land:ArealCoverage")) return Relation.NARROWER;
+      if (a.equals("land:ArealCoverage") && b.equals("land:ContinuousCoverage")) return Relation.BROADER;
       return Relation.UNKNOWN;
+    }
+    public boolean impliesAttributedPredicate(String asserted, String required, String bearer) {
+      return asserted.equals("land:Artificial") && required.equals("land:Developed")
+          && bearer.equals("land:Patch");
     }
   };
 
@@ -68,6 +76,68 @@ class CompleteCoverageTest {
         rule("land:Areal(land:Water)", USE), SEMANTICS);
     assertTrue(result.leftForRight().missingCoverage());
     assertTrue(result.rightForLeft().missingCoverage());
+  }
+
+  @Test void arealIdentityAttributionSuppliesDirectionalCoverageThroughTheAuthority() {
+    var source = rule(ATTRIBUTED, USE);
+    var target = rule(IMPLIED, USE);
+    var catalog = new PatternCatalog("attribution_fixture", PatternCatalog.Domain.LULC, "v1",
+        URI.create("urn:test:attribution"), List.of(
+            new PatternCatalog.Entry("Source", "Source", ATTRIBUTED, "1", null, List.of(), source),
+            new PatternCatalog.Entry("Target", "Target", IMPLIED, "2", null, List.of(), target)));
+    var sourceCode = PatternRuleYaml.canonical(source);
+    var targetCode = PatternRuleYaml.canonical(target);
+    try (var provider = new LandAuthority()) {
+      provider.registerCatalog(catalog);
+      provider.bindWorldview(SEMANTICS);
+      for (String mode : List.of("OPEN", "COMPLETE")) {
+        var request = new Authority.ConfigurationRequest(SEMANTICS.worldview(), "LAND", "land:Cover",
+            Map.of("urn", LandAuthority.URN, "domain", "LULC", "catalogs", List.of(catalog.id()),
+                "mode", "RULES", LandAuthority.COVERAGE_COMPARISON, mode,
+                "mediation", Map.of("version", "fuzzy-ratios-1")));
+        String id = provider.configure(request);
+        assertEquals(Authority.DistanceStatus.COMPATIBLE,
+            provider.semanticDistance(id, targetCode, sourceCode).status());
+        var comparison = provider.compareIdentities(id, sourceCode, targetCode);
+        assertEquals(PatternComparison.Status.LEFT_REFINES_RIGHT, comparison.status());
+        assertFalse(comparison.leftForRight().missingCoverage());
+        var mediation = provider.mediate(id, sourceCode, targetCode);
+        assertEquals(MediationResult.Status.DEFINED, mediation.status());
+        assertTrue(mediation.leftAdmittedForRight());
+        assertFalse(mediation.rightAdmittedForLeft());
+        if (mode.equals("COMPLETE")) {
+          assertEquals(3, comparison.leftForRight().refinementDistance());
+          assertTrue(comparison.rightForLeft().missingCoverage());
+        }
+        provider.releaseConfiguration(id);
+      }
+    }
+  }
+
+  @Test void arealAttributionRequiresTheSameBearerAndAnAlignedPositiveSlot() {
+    var sameConfiguration = RuleComparison.compareComplete(rule(IMPLIED, USE),
+        rule("land:ArealCoverage(land:Artificial)", USE), SEMANTICS);
+    assertEquals(PatternComparison.Status.RIGHT_REFINES_LEFT, sameConfiguration.status());
+    assertTrue(sameConfiguration.leftForRight().missingCoverage());
+    assertEquals(1, sameConfiguration.rightForLeft().refinementDistance());
+
+    var source = rule("land:ArealCoverage(land:Artificial,land:Water)", USE);
+    var swapped = rule("land:ArealCoverage(land:Water,land:Developed)", USE);
+    assertEquals(PatternComparison.Status.UNKNOWN, RuleComparison.compare(source, swapped, SEMANTICS).status());
+
+    var shifted = new Qualification("patch", PredicateType.ATTRIBUTE, "land:Use", true,
+        new Support("different-patch", PATCH.time(), PATCH.aggregation()));
+    assertEquals(PatternComparison.Status.UNKNOWN,
+        RuleComparison.compare(rule(ATTRIBUTED, USE), rule(IMPLIED, shifted), SEMANTICS).status());
+
+    var slots = List.of(new Participant("patch", List.of(), "land:Patch"),
+        new Participant("material", List.of(0), "land:Other"));
+    var boundSource = new PatternRule(2, ATTRIBUTED, slots, List.of(), USE, source.provenance());
+    var boundTarget = new PatternRule(2, IMPLIED, slots, List.of(), USE, source.provenance());
+    assertEquals(PatternComparison.Status.UNKNOWN,
+        RuleComparison.compare(boundSource, boundTarget, SEMANTICS).status());
+    assertTrue(RuleComparison.compareComplete(boundSource, boundTarget, SEMANTICS)
+        .leftForRight().missingCoverage());
   }
 
   @Test void differentSupportsOrUnknownArgumentContractsAreNotClosed() {

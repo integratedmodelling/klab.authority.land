@@ -1,6 +1,9 @@
 package org.integratedmodelling.klab.authority.land;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import org.integratedmodelling.klab.authority.land.PatternSemantics.Relation;
 
 /**
  * Conservative structural comparison. Configuration-specific quantity semantics need a mediation
@@ -33,11 +36,16 @@ public record PatternComparison(
   }
 
   static PatternComparison compare(CoverPattern a, CoverPattern b, PatternSemantics semantics) {
+    return compare(a, b, semantics, Map.of());
+  }
+
+  static PatternComparison compare(
+      CoverPattern a, CoverPattern b, PatternSemantics semantics, Map<List<Integer>, String> bearers) {
     if (a.marks() != b.marks())
       return new PatternComparison(
           Status.UNKNOWN,
           List.of("Root quantitative marks have no shared enclosing configuration"));
-    var status = nodes(a, b, semantics);
+    var status = nodes(a, b, semantics, bearers, List.of());
     return new PatternComparison(
         status,
         List.of(
@@ -63,11 +71,17 @@ public record PatternComparison(
   }
 
   /** Compare required, ordered coverage slots, without making any OWL disjointness claim. */
-  static Coverage completeCoverage(CoverPattern candidate, CoverPattern target, PatternSemantics semantics) {
+  static Coverage completeCoverage(CoverPattern candidate, CoverPattern target,
+      PatternSemantics semantics, Map<List<Integer>, String> bearers) {
+    return completeCoverage(candidate, target, semantics, bearers, List.of());
+  }
+
+  private static Coverage completeCoverage(CoverPattern candidate, CoverPattern target,
+      PatternSemantics semantics, Map<List<Integer>, String> bearers, List<Integer> path) {
     if (candidate.marks() != 0 || target.marks() != 0) return Coverage.unassessed();
     if (candidate.isConfiguration() != target.isConfiguration()) return Coverage.unassessed();
-    var relation = candidate.concept().equals(target.concept()) ? PatternSemantics.Relation.EQUIVALENT
-        : semantics.relate(candidate.concept(), target.concept());
+    var match = relation(candidate, target, semantics, bearers.get(path));
+    var relation = match.relation();
     if (relation == PatternSemantics.Relation.UNKNOWN)
       return Coverage.missing("Required coverage " + target.concept() + " is not supplied by " + candidate.concept());
     if (candidate.arguments().size() != target.arguments().size()) return Coverage.unassessed();
@@ -78,10 +92,12 @@ public record PatternComparison(
     if (relation == PatternSemantics.Relation.BROADER)
       return Coverage.missing("Coverage " + candidate.concept() + " is broader than required " + target.concept());
     int distance = relation == PatternSemantics.Relation.NARROWER
-        ? semantics.refinementDistance(candidate.concept(), target.concept()) : 0;
+        ? (match.attributed() ? 1 : semantics.refinementDistance(candidate.concept(), target.concept()))
+        : 0;
     boolean unassessed = false;
     for (int i = 0; i < candidate.arguments().size(); i++) {
-      var child = completeCoverage(candidate.arguments().get(i), target.arguments().get(i), semantics);
+      var child = completeCoverage(candidate.arguments().get(i), target.arguments().get(i),
+          semantics, bearers, childPath(path, i));
       if (child.fit() == Fit.MISSING) return child;
       unassessed |= child.fit() == Fit.UNASSESSED;
       distance = Math.min(100, distance + child.distance());
@@ -89,10 +105,34 @@ public record PatternComparison(
     return unassessed ? Coverage.unassessed() : Coverage.match(distance);
   }
 
-  private static Status nodes(CoverPattern a, CoverPattern b, PatternSemantics semantics) {
+  private record ConceptMatch(Relation relation, boolean attributed) {}
+
+  private static ConceptMatch relation(
+      CoverPattern a, CoverPattern b, PatternSemantics semantics, String bearer) {
+    var ordinary = a.concept().equals(b.concept()) ? Relation.EQUIVALENT
+        : semantics.relate(a.concept(), b.concept());
+    if (a.isConfiguration() || bearer == null || ordinary == Relation.EQUIVALENT)
+      return new ConceptMatch(ordinary, false);
+    boolean ab = ordinary == Relation.NARROWER
+        || semantics.impliesAttributedPredicate(a.concept(), b.concept(), bearer);
+    boolean ba = ordinary == Relation.BROADER
+        || semantics.impliesAttributedPredicate(b.concept(), a.concept(), bearer);
+    var effective = ab && ba ? Relation.EQUIVALENT
+        : ab ? Relation.NARROWER : ba ? Relation.BROADER : Relation.UNKNOWN;
+    return new ConceptMatch(effective, effective != ordinary);
+  }
+
+  private static List<Integer> childPath(List<Integer> path, int index) {
+    var child = new ArrayList<>(path);
+    child.add(index);
+    return child;
+  }
+
+  private static Status nodes(CoverPattern a, CoverPattern b, PatternSemantics semantics,
+      Map<List<Integer>, String> bearers, List<Integer> path) {
     if (a.isConfiguration() != b.isConfiguration() || a.arguments().size() != b.arguments().size())
       return Status.UNKNOWN;
-    var relation = semantics.relate(a.concept(), b.concept());
+    var relation = relation(a, b, semantics, bearers.get(path)).relation();
     if (a.isConfiguration() && relation != PatternSemantics.Relation.EQUIVALENT) {
       if (relation == PatternSemantics.Relation.UNKNOWN || a.arguments().size() != 1
           || !semantics.sameUnaryArgumentContract(a.concept(), b.concept())) return Status.UNKNOWN;
@@ -106,7 +146,7 @@ public record PatternComparison(
         };
     boolean coupled = hasRatios(a.arguments()) || hasRatios(b.arguments());
     for (int i = 0; i < a.arguments().size(); i++) {
-      var child = nodes(a.arguments().get(i), b.arguments().get(i), semantics);
+      var child = nodes(a.arguments().get(i), b.arguments().get(i), semantics, bearers, childPath(path, i));
       // Abundance of a taxon does not entail the same abundance of its broader genus.
       if (child != Status.EQUIVALENT && coupled) return Status.UNKNOWN;
       result = merge(result, child);

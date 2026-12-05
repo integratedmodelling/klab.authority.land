@@ -119,6 +119,13 @@ public final class ReasonerPatternSemantics implements RuleSemantics {
   }
 
   @Override
+  public boolean isArealCoverage(String configuration) {
+    return RuleSemantics.super.isArealCoverage(configuration)
+        || "urn:land:arguments:areal-material:1".equals(
+            resolve(configuration).getMetadata().get(UNARY_ARGUMENT_CONTRACT));
+  }
+
+  @Override
   public String validateTyped(String reference, String type) {
     PatternRule.reference(reference);
     var concept = resolve(reference);
