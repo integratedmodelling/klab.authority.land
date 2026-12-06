@@ -328,11 +328,13 @@ final class CrosswalkPreview {
   }
 
   private Object describeClass(PatternCatalog catalog, PatternCatalog.Entry entry) {
-    String criteria = entry.rule() == null ? "" : RuleDescription.criterion(entry.rule().criteria());
+    String composition = Objects.toString(entry.expression(), "");
+    String criteria = entry.rule() == null ? "" : RuleDescription.criteria(entry.rule().criteria());
     var result = new LinkedHashMap<String,Object>(Map.of(
         "code", entry.sourceCode(), "label", entry.label(), "alias", entry.alias(),
         "edition", catalog.metadata().sourceVersion(), "review", entry.definitionReview(),
-        "composition", Objects.toString(entry.expression(), ""), "criteria", criteria,
+        "composition", composition, "criteria", criteria,
+        "formattedComposition", entry.expression() == null ? "" : RuleDescription.formatCover(composition),
         "source", Objects.toString(entry.source() == null ? catalog.source() : entry.source(), "")));
     var rationale = authority.ruleRationale(catalog, entry);
     if (rationale != null) result.put("rationale", rationale);

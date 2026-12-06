@@ -401,7 +401,7 @@ public final class RuleComparison {
             : List.of(target.criteria());
     for (var clause : clauses)
       if (!entails(candidate.criteria(), clause, semantics, bearers, (x, y) -> false, 0))
-        missing.add(RuleDescription.criterion(clause));
+        missing.add(RuleDescription.criteria(clause));
     return List.copyOf(missing);
   }
 

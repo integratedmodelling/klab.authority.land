@@ -478,7 +478,7 @@ const link = uri => /^https?:\/\//i.test(uri);
               <div class="directions"><section v-for="key in ['forward','reverse']" :key="key">
                 <h4>{{ key === 'forward' ? 'Source → target' : 'Target → source' }}</h4>
                 <strong>{{ verdicts[detail[key].status] }}<template v-if="detail[key].distance >= 0"> · distance {{ detail[key].distance }}</template></strong>
-                <template v-if="detail[key+'Unproven']?.length"><p><b>Exact requirements without proof</b></p><ul><li v-for="text in detail[key+'Unproven']" :key="text">{{ text }}</li></ul></template>
+                <template v-if="detail[key+'Unproven']?.length"><p><b>Exact requirements without proof</b></p><ul><li v-for="text in detail[key+'Unproven']" :key="text" class="requirement">{{ text }}</li></ul></template>
                 <p v-for="reason in directionReasons(key)" :key="reason">{{ reason }}</p>
                 <p v-for="t in detail.thresholds" :key="t.observable">{{ t.observable }} · threshold fit {{ bounds(key === 'forward' ? t.leftForRight : t.rightForLeft) }}</p>
               </section></div>
@@ -496,8 +496,15 @@ const link = uri => /^https?:\/\//i.test(uri);
               <p v-for="s in detail.scopes" :key="s.path.join('.')">{{ s.context.interpretation }} · {{ s.context.measure }} · overlap {{ bounds(s.overlap) }}</p>
               <details v-if="detail.quantitativeReasons?.length"><summary>Quantitative method</summary><ul><li v-for="reason in detail.quantitativeReasons" :key="reason">{{ reason }}</li></ul></details>
               <details v-for="axis in ['source','target']" :key="axis"><summary>{{ axis === 'source' ? 'Source definition' : 'Target definition' }} · {{ detail[axis].code }}</summary>
-                <p>{{ detail[axis].label }} · {{ detail[axis].edition }} · {{ detail[axis].review }}</p><code>{{ detail[axis].composition }}</code>
-                <p>{{ detail[axis].criteria }}</p>
+                <p>{{ detail[axis].label }} · {{ detail[axis].edition }} · {{ detail[axis].review }}</p>
+                <template v-if="detail[axis].composition">
+                  <p class="rule-label"><strong>Cover pattern</strong></p>
+                  <pre class="rule-text"><code>{{ detail[axis].formattedComposition ?? detail[axis].composition }}</code></pre>
+                </template>
+                <template v-if="detail[axis].criteria">
+                  <p class="rule-label"><strong>Criteria</strong></p>
+                  <pre class="rule-text"><code>{{ detail[axis].criteria }}</code></pre>
+                </template>
                 <p v-if="detail[axis].rationale"><strong>Why this rule:</strong> {{ detail[axis].rationale }}</p>
                 <a v-if="link(detail[axis].source)" :href="detail[axis].source" target="_blank" rel="noopener noreferrer">Catalog source</a>
               </details>
@@ -581,14 +588,27 @@ const link = uri => /^https?:\/\//i.test(uri);
 .cell-dialog { width: min(58rem, calc(100% - 2rem)); max-height: 85vh; padding: clamp(1rem, 2vw, 2rem); border: 1px solid var(--klab-border, #bdc9c1); border-radius: .65rem; overflow: auto; overflow-wrap: anywhere; }
 .cell-dialog::backdrop, .lcw-full::backdrop { background: rgb(25 40 33 / .45); }
 .cell-dialog .directions, .cell-dialog h4, .cell-dialog p, .cell-dialog details { margin-top: .8rem; }
-.cell-dialog .directions section { padding: .75rem; border-inline-start: 3px solid var(--klab-border, #a9beb0); }
+.cell-dialog .directions section { padding: .75rem; }
+.cell-dialog .directions section + section { border-inline-start: 1px solid var(--klab-border, #bdc9c1); }
 .cell-dialog .directions h4 { margin: 0 0 .4rem; }
 .cell-dialog li + li { margin-top: .3rem; }
 .cell-dialog ul { padding-inline-start: 1.2rem; }
+.cell-dialog .rule-label { margin-bottom: .25rem; }
+.rule-text {
+  margin: 0 0 .8rem;
+  padding: .65rem .75rem;
+  background: var(--klab-surface-alt, #f3f6f4);
+  font: .9rem/1.5 ui-monospace, monospace;
+}
+.rule-text, .requirement { white-space: pre-wrap; overflow-wrap: anywhere; }
 .lcw [role=alert] { color: var(--klab-danger, #9b3422); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 650px) {
   .catalogs, .filters, .directions, .tolerance { grid-template-columns: 1fr; }
+  .cell-dialog .directions section + section {
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--klab-border, #bdc9c1);
+  }
   .grid-scroll th:first-child { min-width: 7rem; max-width: 9rem; }
 }
 </style>

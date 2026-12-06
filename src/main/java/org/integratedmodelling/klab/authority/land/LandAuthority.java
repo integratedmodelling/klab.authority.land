@@ -740,7 +740,7 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
         descriptions.addFirst(RuleDescription.describe(rule));
       } else {
         label = RuleDescription.name(PatternParser.parse(canonical).concept());
-        descriptions.addFirst("**Cover pattern**\n\n`" + canonical + "`");
+        descriptions.addFirst(RuleDescription.describeCover(canonical));
       }
       return new LandIdentity(
           canonical,
@@ -1006,7 +1006,7 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
 
   private static String entryDescription(PatternCatalog catalog, PatternCatalog.Entry entry) {
     String pattern = entry.rule() != null ? RuleDescription.describe(entry.rule())
-        : entry.expression() == null ? "" : "**Cover pattern**\n\n`" + entry.expression() + "`";
+        : entry.expression() == null ? "" : RuleDescription.describeCover(entry.expression());
     return (pattern.isEmpty() ? "" : pattern + "\n\n") + (catalog.metadata().tentative() ? "**Tentative test translation.** " : "")
         + entry.label()
         + " ("

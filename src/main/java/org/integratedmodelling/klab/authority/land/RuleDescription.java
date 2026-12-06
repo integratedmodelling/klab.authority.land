@@ -8,7 +8,33 @@ final class RuleDescription {
   private RuleDescription() {}
 
   static String describe(PatternRule rule) {
-    return "**Cover pattern**\n\n`" + rule.composition() + "`\n\n**Criteria**\n\n" + criterion(rule.criteria());
+    return describeCover(rule.composition()) + "\n\n" + codeBlock("Criteria", criteria(rule.criteria()));
+  }
+
+  static String describeCover(String expression) {
+    return codeBlock("Cover pattern", formatCover(expression));
+  }
+
+  static String formatCover(String expression) {
+    try {
+      return formatCover(PatternParser.parse(expression), "");
+    } catch (IllegalArgumentException invalidDraft) {
+      // Draft catalog entries may contain expressions that are not yet valid patterns.
+      return expression;
+    }
+  }
+
+  private static String formatCover(CoverPattern pattern, String indent) {
+    String head = "+".repeat(pattern.marks()) + pattern.concept();
+    if (!pattern.isConfiguration()) return head;
+    String childIndent = indent + "  ";
+    return head + pattern.arguments().stream()
+        .map(child -> childIndent + formatCover(child, childIndent))
+        .collect(Collectors.joining(",\n", "(\n", "\n" + indent + ")"));
+  }
+
+  private static String codeBlock(String label, String text) {
+    return "**" + label + "**\n\n```\n" + text + "\n```";
   }
 
   static String name(String reference) {
@@ -17,6 +43,14 @@ final class RuleDescription {
   }
 
   static String criterion(PatternRule.Clause clause) {
+    return criterion(clause, "", false);
+  }
+
+  static String criteria(PatternRule.Clause clause) {
+    return criterion(clause, "", true);
+  }
+
+  private static String criterion(PatternRule.Clause clause, String indent, boolean multiline) {
     return switch (clause) {
       case PatternRule.Qualification q -> name(q.participant()) + (q.present() ? " has " : " lacks ") + name(q.predicate());
       case PatternRule.Constraint c -> {
@@ -31,14 +65,25 @@ final class RuleDescription {
           + " in a window of " + d.windowLength().toPlainString() + " " + d.unit();
       case PatternRule.Occurrent o -> name(o.concept()) + (o.present() ? " occurs for " : " is absent for ") + name(o.participant());
       case PatternRule.Relationship r -> name(r.source()) + " " + name(r.relation()) + " " + name(r.target());
-      case PatternRule.Typical t -> "typically (" + criterion(t.criterion()) + ") — " + t.note();
+      case PatternRule.Typical t -> {
+        String childIndent = indent + "  ";
+        yield (multiline
+            ? "typically (\n" + childIndent + criterion(t.criterion(), childIndent, true) + "\n" + indent + ")"
+            : "typically (" + criterion(t.criterion()) + ")") + " — " + t.note();
+      }
       case PatternRule.Group group -> {
         String quantifier = switch (group.operator()) {
           case ALL -> "all of";
           case ANY -> "any of";
           case AT_LEAST -> "at least " + group.minimum() + " of";
         };
-        yield group.children().stream().map(RuleDescription::criterion).collect(Collectors.joining(", ", quantifier + " (", ")"));
+        String childIndent = multiline ? indent + "  " : "";
+        yield group.children().stream()
+            .map(child -> childIndent + criterion(child, childIndent, multiline))
+            .collect(Collectors.joining(
+                multiline ? ",\n" : ", ",
+                quantifier + (multiline ? " (\n" : " ("),
+                multiline ? "\n" + indent + ")" : ")"));
       }
     };
   }
