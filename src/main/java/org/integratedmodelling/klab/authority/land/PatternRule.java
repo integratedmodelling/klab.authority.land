@@ -15,6 +15,14 @@ public record PatternRule(
     List<Profile> profiles,
     Clause criteria,
     Provenance provenance) {
+  Map<String, String> explicitBearers() {
+    var result = new HashMap<String, String>();
+    for (var participant : participants) {
+      if (participant.bearer() != null) result.put(participant.id(), participant.bearer());
+    }
+    return result;
+  }
+
   public enum PredicateType {
     IDENTITY,
     ATTRIBUTE,

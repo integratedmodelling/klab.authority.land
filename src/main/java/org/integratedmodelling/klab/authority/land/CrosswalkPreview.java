@@ -329,7 +329,7 @@ final class CrosswalkPreview {
 
   private Object describeClass(PatternCatalog catalog, PatternCatalog.Entry entry) {
     String composition = Objects.toString(entry.expression(), "");
-    String criteria = entry.rule() == null ? "" : RuleDescription.criteria(entry.rule().criteria());
+    String criteria = entry.rule() == null ? "" : RuleDescription.criteria(entry.rule());
     var result = new LinkedHashMap<String,Object>(Map.of(
         "code", entry.sourceCode(), "label", entry.label(), "alias", entry.alias(),
         "edition", catalog.metadata().sourceVersion(), "review", entry.definitionReview(),

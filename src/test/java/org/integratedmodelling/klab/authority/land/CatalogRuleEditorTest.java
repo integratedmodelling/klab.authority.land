@@ -34,7 +34,8 @@ class CatalogRuleEditorTest {
       var urban = land.resolveIdentity(original, (String) list.value("ContinuousUrbanFabric"));
       assertEquals("Continuous urban fabric", urban.getLabel());
       assertTrue(urban.getDescription().contains("land:ContinuousCoverage"));
-      assertTrue(urban.getDescription().contains("greater than 0.8"));
+      assertTrue(urban.getDescription().contains("land:CoverPatch has land:ResidentialFabric"));
+      assertTrue(urban.getDescription().contains("land:ImperviousFraction of land:CoverPatch is greater than 0.8"));
       assertFalse(urban.getDescription().contains(urban.getId()));
       var code = urban.getId();
       var form = land.codelistEntryEditor(original, catalog, code);
@@ -61,7 +62,8 @@ class CatalogRuleEditorTest {
         String query = json.writeValueAsString(Map.of("operation", "detail", "revision", revision, "basis", "binding",
             "sourceCatalog", catalog, "sourceCode", "111", "targetCatalog", catalog, "targetCode", "111"));
         var source = json.readTree(land.preview(id, "crosswalking", query, null, removed)).path("source");
-        assertTrue(source.path("criteria").asText().contains("greater than 0.8"));
+        assertTrue(source.path("criteria").asText()
+            .contains("land:ImperviousFraction of land:CoverPatch is greater than 0.8"));
         assertEquals(changed, land.codelistEntryEditor(id, catalog, code).value());
       }
       assertEquals(changed, land.codelistEntryEditor(restored, catalog, code).value());

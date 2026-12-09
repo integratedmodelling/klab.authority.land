@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -164,18 +165,22 @@ record QuantitativeComparisonPolicy(String version, List<Selector> advisory) {
   Projection project(PatternRule rule) {
     if (!active()) return new Projection(rule, List.of());
     var reasons = new ArrayList<String>();
-    var criterion = required(rule.criteria(), reasons,
-        rule.participants().stream().filter(p -> p.path().isEmpty() && p.bearer() != null).map(Participant::id).toList());
+    var rootBearers = new HashMap<String, String>();
+    for (var participant : rule.participants()) {
+      if (participant.path().isEmpty() && participant.bearer() != null)
+        rootBearers.put(participant.id(), participant.bearer());
+    }
+    var criterion = required(rule.criteria(), reasons, rootBearers);
     return new Projection(criterion.equals(rule.criteria()) ? rule : new PatternRule(
         rule.schemaVersion(), rule.composition(), rule.participants(), rule.profiles(), criterion, rule.provenance()), reasons);
   }
 
-  private Clause required(Clause clause, List<String> reasons, List<String> rootIds) {
+  private Clause required(Clause clause, List<String> reasons, Map<String, String> rootBearers) {
     if (clause instanceof Group g && g.operator() == Logic.ALL) {
       var children = new ArrayList<Clause>();
       Typical neutral = null;
       for (var child : g.children()) {
-        var effective = required(child, reasons, rootIds);
+        var effective = required(child, reasons, rootBearers);
         if (!effective.equals(child) && effective instanceof Typical t) neutral = t;
         else children.add(effective);
       }
@@ -188,9 +193,9 @@ record QuantitativeComparisonPolicy(String version, List<Selector> advisory) {
     // lower its importance; no recursion into those clauses (or pre-existing Typical clauses).
     String participant = clause instanceof Constraint c ? c.participant()
         : clause instanceof DurationWhere d ? d.condition().participant() : null;
-    if (participant == null || !rootIds.contains(participant)) return clause;
+    if (participant == null || !rootBearers.containsKey(participant)) return clause;
     for (var selector : advisory) if (selector.matches(clause)) {
-      reasons.add(RuleDescription.criterion(clause) + " (" + selector.label() + ")");
+      reasons.add(RuleDescription.criterion(clause, rootBearers) + " (" + selector.label() + ")");
       return new Typical(clause, NOTE);
     }
     return clause;

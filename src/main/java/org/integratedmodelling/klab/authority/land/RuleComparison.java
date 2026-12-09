@@ -147,7 +147,7 @@ public final class RuleComparison {
     }
     int coverageCost = coverage.distance();
     int criteriaCost = 0;
-    var bearers = explicitBearers(candidate);
+    var bearers = candidate.explicitBearers();
     var candidateLeaves = mandatoryLeaves(candidate.criteria()).stream().distinct().toList();
     for (var clause : candidateLeaves) {
       if (entails(target.criteria(), clause, semantics, bearers, (x, y) -> false, 0)) continue;
@@ -187,13 +187,6 @@ public final class RuleComparison {
     return List.of(clause);
   }
 
-  private static Map<String, String> explicitBearers(PatternRule rule) {
-    var result = new HashMap<String, String>();
-    for (var participant : rule.participants())
-      if (participant.bearer() != null) result.put(participant.id(), participant.bearer());
-    return result;
-  }
-
   private static boolean sameAttributionScope(Qualification a, Qualification b) {
     return a.participant().equals(b.participant()) && a.support().equals(b.support());
   }
@@ -221,7 +214,7 @@ public final class RuleComparison {
    * Neither the negative requirement nor a missing finding is itself used as a proof.
    */
   static String attributionContradiction(PatternRule rule, PatternSemantics semantics) {
-    var bearers = explicitBearers(rule);
+    var bearers = rule.explicitBearers();
     if (bearers.isEmpty()) return null;
     var qualifications =
         mandatoryLeaves(rule.criteria()).stream()
@@ -297,7 +290,7 @@ public final class RuleComparison {
       BiPredicate<Constraint, Constraint> aligned) {
     if (!a.participants().equals(b.participants()) || !a.profiles().equals(b.profiles()))
       return unknown();
-    var bearers = explicitBearers(a);
+    var bearers = a.explicitBearers();
     var composition = compareComposition(a, b, semantics).status();
     boolean ab =
         (composition == PatternComparison.Status.EQUIVALENT
@@ -390,7 +383,7 @@ public final class RuleComparison {
     var refusal = contradictoryRules(candidate, target, semantics);
     if (refusal != null) return refusal.explanations();
     var missing = new java.util.ArrayList<String>();
-    var bearers = explicitBearers(candidate);
+    var bearers = candidate.explicitBearers();
     var composition = compareComposition(candidate, target, semantics).status();
     if (composition != PatternComparison.Status.EQUIVALENT
         && composition != PatternComparison.Status.LEFT_REFINES_RIGHT)
@@ -401,7 +394,7 @@ public final class RuleComparison {
             : List.of(target.criteria());
     for (var clause : clauses)
       if (!entails(candidate.criteria(), clause, semantics, bearers, (x, y) -> false, 0))
-        missing.add(RuleDescription.criteria(clause));
+        missing.add(RuleDescription.criteria(clause, bearers));
     return List.copyOf(missing);
   }
 
