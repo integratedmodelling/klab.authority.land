@@ -59,7 +59,10 @@ class PatternCatalogYamlTest {
     var catalogs = new LandAuthority().getCatalogs();
     assertEquals(Set.of("corine_entry_hierarchy_example", CORINE, IGBP, "get21_ecosystem_pilot", "eunis2021_terrestrial_pilot",
         "eunis2022_marine_pilot", "eunis2012_inland_pilot", "ecosystem_rules_pilot",
-        "corine_2018_rules_v1", "igbp_modis61_rules_v1", "worldcover_2021_rules_v1"), catalogs.keySet());
+        "corine_2018_rules_v1", "igbp_modis61_rules_v1", "worldcover_2021_rules_v1",
+        "nlcd_us_rules_v1", "land_dependencies_v1"), catalogs.keySet());
+    assertEquals(catalogs.keySet(), Set.of(LandAuthority.class.getAnnotation(
+        org.integratedmodelling.klab.api.services.reasoner.Authority.class).codelists()));
     assertEquals(44, catalogs.get(CORINE).entries().size());
     assertEquals(17, catalogs.get(IGBP).entries().size());
     assertEquals(Set.of("111", "112", "121", "122", "123", "124", "131", "132", "133", "141", "142",

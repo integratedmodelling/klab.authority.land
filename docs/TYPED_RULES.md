@@ -41,7 +41,7 @@ identity EcosystemClass requires authority ECOSYSTEM {
 In this source-entry binding an alias such as `ecosystems.rules:ChemosyntheticAlternativesRule`
 identifies the pinned catalog entry. A `RULES` binding additionally requires every selected rule
 to validate against the compiled worldview, including its bearer and evaluator obligations.
-The three land-cover catalogs exercise this binding. [Hosted rule example](landcover/LIVE_REASONER.md)
+The [local `imod` LAND binding](landcover/README.md#connect-a-worldview) selects four source legends and the shared dependency hierarchy in `RULES` mode. The [hosted rule example](landcover/LIVE_REASONER.md) covers the original three legends.
 
 ## Representation
 
@@ -138,9 +138,10 @@ Composition patterns use `PatternSemantics`.
 
 Catalog schema 2 adds an optional inline `rule` field to entries. `expression` remains required and
 must equal the envelope's composition. Schema 1 is unchanged and rejects the additional key. Catalog
-IDs/aliases stay separate from canonical identity codes. Catalog schema 3, used for the three land-cover
-legends, can take the composition directly from the entry's `rule`. The expanded rule uses schema 2
-in both catalog formats. Legacy Java entry constructors remain valid.
+IDs/aliases stay separate from canonical identity codes. Catalog schema 3, used for the four land-cover
+legends, can take the composition directly from the entry's `rule`. The [shared LAND requests](landcover/DEPENDENCIES.md)
+use schema 4 for explicit class parents. The expanded rule uses schema 2 in all three catalog formats.
+Legacy Java entry constructors remain valid.
 
 ## Canonical identity and transport
 
@@ -167,8 +168,8 @@ updated sibling API; see the [shared patch handoff](patches/README.md).
 ## Comparison through normal Reasoner distance
 
 LAND implements the shared `Authority.semanticDistance(configurationId, targetId, candidateId)` hook.
-Direction matters: exact equivalence returns COMPATIBLE/0 and proven candidate refinement returns
-COMPATIBLE/1. Optional [fuzzy mediation](../README.md#fuzzy-mediation) adds relative-quantity containment
+Exact equivalence returns COMPATIBLE/0. A proven refinement costs one in open mode. Complete
+coverage also counts hierarchy steps and additional criteria. Optional [fuzzy mediation](../README.md#fuzzy-mediation) adds relative-quantity containment
 or explicitly configured alpha-cut admission. Overlap alone does not admit a candidate, and UNKNOWN
 does not assert ecological disjointness. The exact APIs below remain policy-independent.
 
@@ -196,9 +197,154 @@ can prove INCOMPATIBLE. Alternative and advisory criteria cannot supply that pro
 
 The worldview can calibrate required numeric bounds on the root patch through the authority's
 `mediation.thresholdTolerances`. Calibrated distance compares allowed observations at an alpha cut.
-Exact subsumption and the evidence evaluator use the published endpoints. [Worldview calibration](../README.md#calibrating-published-thresholds) · [Mediation specification](MEDIATION.md#measured-thresholds)
+Exact subsumption and the evidence evaluator use the endpoints in the effective rule. The [LAND guides](landcover/README.md) document local interpretations of shared boundaries. [Worldview calibration](../README.md#calibrating-published-thresholds) · [Mediation specification](MEDIATION.md#measured-thresholds)
 Distance is uncached, and the shared matcher bypasses
 aggregate distance caches while authorities are configured pending a policy-revision contract.
+
+### Joint validation of qualifications
+
+A rule consisting of a single advisory positive attribute on the root participant has
+no required branch. LAND checks that example on its own bearer. It supplies no asserted
+fact, denial, implication or membership threshold. Nested, negative and conditional
+examples retain their validation obligations. The [shared LAND catalog](landcover/DEPENDENCIES.md)
+uses this form to illustrate requests that require only a composition.
+
+For a branch with several predicates the LAND adapter builds one typed observable on
+the explicit bearer. Each trait and role is attached directly to that bearer. The
+adapter checks satisfiability and verifies that every requested predicate is present
+on the result. This matters when an expression mixes attributes with denials, or
+when adding a trait could replace a previous member of the same family. All
+conjuncts stay in scope for each alternative. A rejected joint assertion cannot pass
+by validating its predicates in isolation.
+
+### Material presence from a patch finding
+
+An alternative-only target can anchor a request if every alternative identifies the
+same root participant and all supports agree with the source witness. This allows
+inundation to establish a material for the wet-ground request without choosing a
+hydrological alternative on the source's behalf. Only a mandatory positive source
+finding can establish the material through implication. The target criteria still
+have to be proved independently.
+
+When ordinary composition comparison cannot prove a direction, LAND can use the host's
+`impliesAttributedPredicate` on a mandatory positive patch finding. For example,
+`PaddyRiceCultivation` inherits the consequence of `ArableCultivation`. This can prove
+`land:ArealCoverage(land:Cropland)` for that patch. It leaves an additional cropland
+fraction test outstanding. The explanation identifies the finding, material and support.
+
+* Both rules must use the same single concrete root `land:CoverPatch` and no profiles.
+  The source must have flat unmarked arguments. The target must ask only for areal
+  presence of one unmarked `land:SurfaceComponent` or descendant. A configuration
+  with several materials can supply an independent patch finding.
+* The finding must be required directly or through conjunction, with `patch-character`
+  support. Qualifications share its full support and measurements share its space
+  and time. A sole advisory measurement can specify the request window in a general
+  dependency. Advisory evidence, alternatives, roles, absence and reverse implication
+  cannot establish presence.
+* All remaining target criteria still need proof. The result gives no amount, rank,
+  continuity, arrangement, occupied parcel, component identity or child participant.
+  Stripping quantity marks for fuzzy comparison cannot enable this inference.
+* Ordinary composition proofs take precedence. In COMPLETE mode a successful
+  implication costs one coverage step. The witnessing finding is counted once.
+  A contradiction with an explicit denial invalidates a rule, including when a
+  direct areal identity has no named child participant.
+
+This is a directional comparison between validated rules. An observed attribute
+in a live digital twin follows the separate consequence runtime. See the
+[Stage 4 results](landcover/MEDIATION_PLAN.md#4-audit-implications-and-connect-facts-to-coverage).
+
+### Minimum area from an included footprint
+
+A worldview can annotate a named area fraction with `land:areaFractionSubsetOf` and the
+exact URN of a second named fraction. This declares inclusion of the **numerator**
+on the same reference patch. The host checks both qualities and their native unit
+`1`. No inclusion follows just from a common quantity parent, an identity hierarchy,
+a conversion factor or a shared unit.
+
+A required lower bound on the smaller footprint can prove a lower-bound-only
+requirement on the larger one. Both quantities must describe the same concrete root
+`land:CoverPatch` with identical spatial and temporal support and `area-fraction`
+aggregation. The source must entail the target endpoint, including strictness.
+A contradictory required cap blocks the transfer. Optional alternatives, typical
+examples, durations, annual extrema and nested participants cannot supply the bound.
+All other requirements and the composition comparison still apply.
+
+For example, the declared exposed rock footprint counts toward barren mineral ground.
+A rock fraction of at least 0.9 proves a barren fraction of at least 0.6. A cap on
+rock gives no cap on barren ground. The comparison explains both quantities, preserves
+the source rule and supplies no missing values to the observation evaluator. This
+one-step numerical proof is independent of negative closure. It gives CLC 332
+to IGBP 16 cost 2 with COMPLETE comparison and the flat refinement cost 1 in open mode.
+
+### Closed-world exclusions
+
+The `LULC` domain with `coverageComparison: "COMPLETE"` interprets a validated rule as
+an exhaustive class description. A “none of” condition is an `ALL` group of qualifications
+with `present: false`. Each exclusion concerns one deniable attribute. An explicit matching
+denial works in both modes. In `OPEN`, omission supplies no proof.
+
+In `COMPLETE`, the matcher can discharge an exclusion by omission when all of the following hold.
+
+* Both rules have passed validation, their participant paths and bearers align, and the host
+  confirms a concrete bearer. A custom `RuleSemantics` implementation must opt in through
+  `isConcreteBearer`. The Reasoner adapter checks the compiled concept.
+* Every branch anchors the candidate participant on the requested support. A categorical
+  finding needs the same space, time and aggregation. A numeric constraint can establish space
+  and time even though it measures a different quantity, such as a fraction of patch area.
+* No branch supplies or could supply the excluded attribute. The check covers nested alternatives,
+  narrower predicates, positive worldview implications and identity slots attributed to that bearer.
+  An ambiguous broader finding or a mention on different support prevents the default. A positive
+  in an alternative cannot by itself prove a contradiction. A mandatory opposite finding on the
+  same root patch and support can.
+
+The matcher checks the whole candidate before using the default. Advisory descriptions supply
+no mandatory evidence. Numeric bounds, required positive predicates and missing constituents
+still need their own proofs. An explicit exclusion still counts when scoring extra requirements
+in the reverse direction. Crosswalking and threshold calibration apply the same check and report
+the omitted attribute. The comparison leaves the canonical rule and its source entry unchanged.
+
+The default has no effect on ECOSYSTEM, source-entry comparison or field evidence. In particular,
+an IGBP forest can satisfy the WorldCover tree rule by omitting mangroves in a complete catalog.
+Evaluating an actual patch against that rule still requires an appropriate mangrove finding.
+
+### Incompatibility in an exhaustive definition
+
+The exact proof and the directional coverage test answer different questions.
+An exact contradiction concerns two classes on the same support. A missing
+requirement prevents an exhaustive source from supplying a requested class.
+Only the first proves disjointness of the conditions themselves.
+
+* Opposite findings can also rule out a choice. On the same explicit root,
+  compare each branch with the other rule's mandatory facts. One contradiction
+  defeats an ALL. Every branch of an ANY must be contradicted. For AT_LEAST
+  count how many alternatives are still possible. An advisory description
+  never supplies a contradiction.
+* A lower bound for a declared area subset can contradict an upper bound
+  for its superset on the same unit, patch and support. Permanent water is
+  included in total water. At least 60% permanent water conflicts with less
+  than 60% water. An inclusive 60% cap would still allow the shared endpoint.
+* For two flat areal presence lists of different lengths, an absent required
+  material can establish a directional miss. Each requested slot is checked
+  against all offered materials, with no ranking or positional binding.
+  Finding all materials in a longer list leaves ordinary entailment to the
+  ordered comparison. The check never grants a match by dropping a slot.
+* A required patch characteristic can anchor a shared coverage window when
+  the rule also measures something on a separate clock in the same footprint.
+  All mandatory patch findings must agree on that window. This allows a
+  WorldCover annual crop to be compared structurally in the reference year,
+  while its sowing-to-harvest interval retains crop-cycle support. This
+  does not align the measurements or extend implication to a different time.
+* In COMPLETE mode a positive site use with the explicit declaration
+  `"land:diagnosticUse": "true"` must be supplied when the target requires it.
+  The host must confirm a deniable attribute. The same safeguards as for an
+  omitted exclusion apply. An alternative that could supply a use prevents
+  this shortcut. Urban green space, sport and leisure are the three declared
+  cases. A grass surface alone cannot supply the dedicated use of a sports
+  ground. No negative finding is written into the rule or inferred about a
+  field observation.
+
+See [the catalog review](landcover/MEDIATION_PLAN.md#5-revise-the-72-native-interpretations-in-small-batches)
+for the endpoint conventions and migration checks.
 
 ## Reference observation evaluation
 

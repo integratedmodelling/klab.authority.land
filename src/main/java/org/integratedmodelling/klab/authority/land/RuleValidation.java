@@ -35,13 +35,21 @@ public record RuleValidation(
       if (p.bearer() == null) pending.add("Infer bearer for participant " + p.id());
       else dependencies.put("bearer:" + p.id(), typed.validateTyped(p.bearer(), "SUBSTANTIAL"));
     }
-    visit(rule.criteria(), typed, participants, predicates, pending, dependencies, false);
+    // A standalone example has no required branch on which to condition it. Check the
+    // positive attribute on the root bearer in isolation, retaining Typical on the rule
+    // for contradiction checks, comparison and evaluation. Nested examples stay conditional.
+    var validationClause = rule.criteria();
+    if (validationClause instanceof Typical t && t.criterion() instanceof Qualification q
+        && q.present() && q.type() == PredicateType.ATTRIBUTE
+        && participants.get(q.participant()).path().isEmpty())
+      validationClause = q;
+    visit(validationClause, typed, participants, predicates, pending, dependencies, false);
     var contradiction = RuleComparison.attributionContradiction(rule, typed);
     if (contradiction != null) throw new IllegalArgumentException(contradiction);
     for (var p : rule.participants())
       if (p.bearer() != null) {
         var component = node(rule.composition(), p.path());
-        for (var branch : attributionBranches(rule.criteria(), p.id(), predicates)) {
+        for (var branch : attributionBranches(validationClause, p.id(), predicates)) {
           var assertions = new ArrayList<>(branch);
           if (!component.isConfiguration()) assertions.add(component.concept());
           if (!typed.validateAttribution(p.bearer(), assertions))

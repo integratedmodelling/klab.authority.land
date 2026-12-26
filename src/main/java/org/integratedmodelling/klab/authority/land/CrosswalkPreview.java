@@ -40,7 +40,7 @@ final class CrosswalkPreview {
 
   private final LandAuthority authority;
   private final LandAuthority.Bridge binding;
-  private final String revision;
+  final String revision;
   private final Reasoner reasoner;
   private final Authority.PreviewData published;
   private final Map<String,PatternCatalog.Entry> definitions = new HashMap<>();
@@ -111,14 +111,23 @@ final class CrosswalkPreview {
           sharedRuleIssue = "The shared profile could not be validated: " + ex.getMessage();
         }
       }
-      local = new LandAuthority.Bridge(binding.request(), semantics, binding.catalogs(), binding.entries(),
-          policy, new HashMap<>(binding.proofs()), binding.origins(), binding.seeds(), binding.quantitative());
+      prepare(semantics, policy);
       response = switch (request.operation()) {
         case "matrix" -> matrix(request, source, target);
         case "summary" -> summary(request, source, target);
         default -> detail(source, entry(source, request.sourceCode()), target, entry(target, request.targetCode()));
       };
     }
+    return render(response);
+  }
+
+  /** Evidence for a preview, including revalidated edits, never changes the admitted proofs. */
+  void prepare(PatternSemantics semantics, MediationPolicy policy) {
+    local = new LandAuthority.Bridge(binding.request(), semantics, binding.catalogs(), binding.entries(),
+        policy, new HashMap<>(binding.proofs()), binding.origins(), binding.seeds(), binding.quantitative(), binding.audit());
+  }
+
+  static String render(Object response) {
     try { return JSON.writeValueAsString(response); }
     catch (JsonProcessingException e) { throw new IllegalStateException("Cannot serialize crosswalk", e); }
   }
@@ -156,7 +165,7 @@ final class CrosswalkPreview {
     return binding.catalogs().stream().filter(c -> catalogName(c).equals(id)).findFirst()
         .orElseThrow(() -> invalid("Choose a catalog enabled in this binding."));
   }
-  private static PatternCatalog.Entry entry(PatternCatalog catalog, String code) {
+  static PatternCatalog.Entry entry(PatternCatalog catalog, String code) {
     return catalog.entries().stream().filter(e -> e.sourceCode().equals(code)).findFirst()
         .orElseThrow(() -> invalid("The selected class is outside this catalog."));
   }
@@ -222,7 +231,7 @@ final class CrosswalkPreview {
     });
   }
 
-  private Evidence evidence(PatternCatalog catalog, PatternCatalog.Entry admitted) {
+  Evidence evidence(PatternCatalog catalog, PatternCatalog.Entry admitted) {
     String key = catalog.identityCode(admitted);
     return prepared.computeIfAbsent(key, ignored -> {
       if (harmonized) {
@@ -257,12 +266,13 @@ final class CrosswalkPreview {
         if (entry.expression() == null) return new Evidence(null, null, "No catalog interpretation is available.");
         return new Evidence(authority.validate(PatternParser.parse(entry.expression()), local.semantics()).canonical(), null, null);
       } catch (IllegalArgumentException | IllegalStateException e) {
-        return new Evidence(null, null, "The interpretation could not be validated: " + e.getMessage());
+        return new Evidence(null, null, "The interpretation could not be validated: "
+            + Objects.toString(e.getMessage(), e.getClass().getSimpleName()));
       }
     });
   }
 
-  private LandAuthority.CrosswalkPair pair(Evidence left, Evidence right) {
+  LandAuthority.CrosswalkPair pair(Evidence left, Evidence right) {
     if (harmonized)
       return HarmonizedComparison.compare(profile, sharedRuleIssue, left.projection(), right.projection(), assumeCommonEvidence);
     if (left.issue() == null && right.issue() == null) return authority.crosswalkPair(local, left.identity(), right.identity());
@@ -274,7 +284,7 @@ final class CrosswalkPreview {
         new PatternComparison(PatternComparison.Status.UNKNOWN, issues), null);
   }
 
-  private Object detail(PatternCatalog a, PatternCatalog.Entry source, PatternCatalog b, PatternCatalog.Entry target) {
+  Object detail(PatternCatalog a, PatternCatalog.Entry source, PatternCatalog b, PatternCatalog.Entry target) {
     var left = evidence(a, source);
     var right = evidence(b, target);
     var pair = pair(left, right);
@@ -284,8 +294,8 @@ final class CrosswalkPreview {
     result.put("forward", pair.forward());
     result.put("reverse", pair.reverse());
     result.put("exact", pair.exact());
-    result.put("source", describeClass(a, definition(a, source)));
-    result.put("target", describeClass(b, definition(b, target)));
+    result.put("source", describeClass(a, source, left));
+    result.put("target", describeClass(b, target, right));
     if (harmonized) {
       result.put("basis", "harmonized");
       result.put("assumeCommonEvidence", assumeCommonEvidence);
@@ -294,7 +304,7 @@ final class CrosswalkPreview {
       if (right.projection().pin() != null) result.put("targetProjection", right.projection().pin());
       if (left.rule() != null && right.rule() != null) {
         var exact = LandAuthority.completeCoverage(binding.request())
-            ? RuleComparison.compareComplete(left.rule(), right.rule(), local.semantics())
+            ? RuleComparison.compareComplete(left.rule(), right.rule(), local.semantics(), local.closeExclusions())
             : RuleComparison.compare(left.rule(), right.rule(), local.semantics());
         result.put("nativeExact", exact);
       }
@@ -312,8 +322,8 @@ final class CrosswalkPreview {
         x = p.rule();
         y = q.rule();
       }
-      result.put("forwardUnproven", RuleComparison.unprovenRequirements(x, y, local.semantics()));
-      result.put("reverseUnproven", RuleComparison.unprovenRequirements(y, x, local.semantics()));
+      result.put("forwardUnproven", RuleComparison.unprovenRequirements(x, y, local.semantics(), local.closeExclusions()));
+      result.put("reverseUnproven", RuleComparison.unprovenRequirements(y, x, local.semantics(), local.closeExclusions()));
     }
     var fuzzy = pair.fuzzy();
     if (fuzzy != null) {
@@ -327,19 +337,24 @@ final class CrosswalkPreview {
     return result;
   }
 
-  private Object describeClass(PatternCatalog catalog, PatternCatalog.Entry entry) {
-    String composition = Objects.toString(entry.expression(), "");
-    String criteria = entry.rule() == null ? "" : RuleDescription.criteria(entry.rule());
+  private Object describeClass(PatternCatalog catalog, PatternCatalog.Entry admitted, Evidence evidence) {
+    // A malformed published edit never entered the definition cache. Preserve its diagnostic
+    // without parsing it twice or attributing the accepted rule to the failed preview.
+    var entry = published != null && evidence.issue() != null
+        ? definitions.get(catalog.identityCode(admitted)) : definition(catalog, admitted);
+    String composition = entry == null ? "" : Objects.toString(entry.expression(), "");
+    String criteria = entry == null || entry.rule() == null ? "" : RuleDescription.criteria(entry.rule());
     var result = new LinkedHashMap<String,Object>(Map.of(
-        "code", entry.sourceCode(), "label", entry.label(), "alias", entry.alias(),
-        "edition", catalog.metadata().sourceVersion(), "review", entry.definitionReview(),
+        "code", admitted.sourceCode(), "label", admitted.label(), "alias", admitted.alias(),
+        "edition", catalog.metadata().sourceVersion(), "review", entry == null ? PatternCatalog.DefinitionReview.ABSENT : entry.definitionReview(),
         "composition", composition, "criteria", criteria,
-        "formattedComposition", entry.expression() == null ? "" : RuleDescription.formatCover(composition),
-        "source", Objects.toString(entry.source() == null ? catalog.source() : entry.source(), "")));
+        "formattedComposition", composition.isEmpty() ? "" : RuleDescription.formatCover(composition),
+        "source", Objects.toString(admitted.source() == null ? catalog.source() : admitted.source(), "")));
+    if (entry == null) return result;
     var rationale = authority.ruleRationale(catalog, entry);
     if (rationale != null) result.put("rationale", rationale);
     return result;
   }
 
-  private static Authority.PreviewInputException invalid(String message) { return new Authority.PreviewInputException(message); }
+  static Authority.PreviewInputException invalid(String message) { return new Authority.PreviewInputException(message); }
 }

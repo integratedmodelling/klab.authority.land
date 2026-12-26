@@ -29,6 +29,8 @@ import org.integratedmodelling.klab.api.services.runtime.Notification;
       "corine_2018_rules_v1",
       "igbp_modis61_rules_v1",
       "worldcover_2021_rules_v1",
+      "nlcd_us_rules_v1",
+      "land_dependencies_v1",
       "get21_ecosystem_pilot",
       "eunis2021_terrestrial_pilot",
       "eunis2022_marine_pilot",
@@ -47,6 +49,7 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
   }
   private final Map<String, PatternSemantics> worldviews = new ConcurrentHashMap<>();
   private final Map<String, PatternCatalog> catalogs = new ConcurrentHashMap<>();
+  private final List<PatternCatalog> bundledRules;
   private final CatalogRationales rationales;
   private final Map<String, Bridge> bridges = new ConcurrentHashMap<>();
   private boolean closed;
@@ -76,7 +79,7 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
       Map<String, BoundEntry> entries,
       MediationPolicy mediation, Map<String, RuleValidation> proofs, Map<String,List<BoundEntry>> origins,
       Map<String,PatternCatalog> seeds,
-      QuantitativeComparisonPolicy quantitative) {
+      QuantitativeComparisonPolicy quantitative, AuditPreview.State audit) {
     Bridge(ConfigurationRequest request, PatternSemantics semantics, List<PatternCatalog> catalogs,
         Map<String,BoundEntry> entries, MediationPolicy mediation, Map<String,RuleValidation> proofs, Map<String,PatternCatalog> seeds) {
       this(request, semantics, catalogs, entries, mediation, proofs, entries.values().stream()
@@ -84,7 +87,12 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
           .sorted(Comparator.comparing((BoundEntry bound) -> bound.catalog().id())
               .thenComparing(bound -> bound.entry().sourceCode(), Comparator.nullsLast(Comparator.naturalOrder())))
           .collect(java.util.stream.Collectors.groupingBy(BoundEntry::aliasValue)), seeds,
-          QuantitativeComparisonPolicy.configured(request.parameters()));
+          QuantitativeComparisonPolicy.configured(request.parameters()), new AuditPreview.State());
+    }
+
+    boolean closeExclusions() {
+      return completeCoverage(request) && "LULC".equals(request.parameters().get("domain"))
+          && !"ENTRY_ONLY".equals(request.parameters().get("mode"));
     }
 
     String comparisonFingerprint() {
@@ -103,11 +111,17 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
     registerCatalog(PatternCatalogYaml.loadClasspath("/catalogs/corine_2018_rules_v1.yaml"));
     registerCatalog(PatternCatalogYaml.loadClasspath("/catalogs/igbp_modis61_rules_v1.yaml"));
     registerCatalog(PatternCatalogYaml.loadClasspath("/catalogs/worldcover_2021_rules_v1.yaml"));
+    registerCatalog(PatternCatalogYaml.loadClasspath("/catalogs/nlcd_us_rules_v1.yaml"));
+    registerCatalog(PatternCatalogYaml.loadClasspath("/catalogs/land_dependencies_v1.yaml"));
     registerCatalog(PatternCatalogYaml.loadClasspath("/catalogs/get21_ecosystem_pilot.yaml"));
     registerCatalog(PatternCatalogYaml.loadClasspath("/catalogs/eunis2021_terrestrial_pilot.yaml"));
     registerCatalog(PatternCatalogYaml.loadClasspath("/catalogs/eunis2022_marine_pilot.yaml"));
     registerCatalog(PatternCatalogYaml.loadClasspath("/catalogs/eunis2012_inland_pilot.yaml"));
     registerCatalog(PatternCatalogYaml.loadClasspath("/catalogs/ecosystem_rules_pilot.yaml"));
+    // Freeze the provider's own typed seeds before callers can register additional catalogs.
+    bundledRules = catalogs.values().stream().filter(c -> c.domain() == PatternCatalog.Domain.LULC
+        && !c.entries().isEmpty() && c.entries().stream().allMatch(e -> e.rule() != null))
+        .sorted(Comparator.comparing(PatternCatalog::id)).toList();
     rationales = CatalogRationales.load();
   }
 
@@ -260,7 +274,48 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
     }
     var seeds = new LinkedHashMap<String,PatternCatalog>();
     selected.forEach(c -> seeds.put(c.id(), available.get(c.id())));
-    return new Bridge(request, semantics, List.copyOf(selected), Map.copyOf(entries), mediation, Map.copyOf(proofs), Map.copyOf(seeds));
+    var bridge = new Bridge(request, semantics, List.copyOf(selected), Map.copyOf(entries),
+        mediation, Map.copyOf(proofs), Map.copyOf(seeds));
+    if (ruleAliases && !preparing)
+      selected.forEach(catalog -> validateRuleHierarchy(bridge, catalog, Map.of()));
+    return bridge;
+  }
+
+  /**
+   * A published class inclusion in a LAND rule hierarchy must hold on the effective rules.
+   * Test every ancestor at native thresholds. A source link alone cannot prove entailment,
+   * and an intermediate proof need not be expressible in a direct comparison.
+   */
+  private void validateRuleHierarchy(Bridge bridge, PatternCatalog catalog, Map<String, String> edits) {
+    if (catalog.domain() != PatternCatalog.Domain.LULC
+        || catalog.entries().stream().noneMatch(e -> !e.classParents().isEmpty())) return;
+    var definitions = new HashMap<String, String>();
+    var origins = new HashMap<String, String>();
+    var entries = new HashMap<String, PatternCatalog.Entry>();
+    for (var entry : catalog.entries()) {
+      var id = catalog.identityCode(entry);
+      var rule = edits.getOrDefault(id, bridge.entries.get(id).aliasValue());
+      var code = entry.sourceCode();
+      var other = origins.putIfAbsent(rule, code);
+      if (other != null)
+        throw new IllegalArgumentException(catalog.id() + ": duplicate rule for " + other + " and " + code);
+      definitions.put(code, rule);
+      entries.put(code, entry);
+    }
+    for (var child : catalog.entries()) {
+      var pending = new ArrayDeque<>(child.classParents());
+      var seen = new HashSet<String>();
+      while (!pending.isEmpty()) {
+        var parent = pending.removeFirst();
+        if (!seen.add(parent)) continue;
+        var proof = compareIdentities(bridge, definitions.get(parent), definitions.get(child.sourceCode()));
+        if (proof.status() != PatternComparison.Status.RIGHT_REFINES_LEFT
+            || proof.rightForLeft().missingCoverage())
+          throw new IllegalArgumentException(catalog.id() + "/" + child.sourceCode()
+              + " must strictly refine " + parent + " by rule: " + proof.status());
+        pending.addAll(entries.get(parent).classParents());
+      }
+    }
   }
 
   @Override
@@ -402,6 +457,7 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
         : validate(PatternParser.parse(code), semantics).canonical();
   }
 
+  /** Inspect the supplied identities themselves. An entry here denotes its source record. */
   public PatternComparison compareIdentities(String configurationId, String left, String right) {
     return compareIdentities(bridge(configurationId), left, right);
   }
@@ -443,7 +499,7 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
       var leftRule = pair.left();
       var rightRule = pair.right();
       var comparison = completeCoverage(bridge.request) && a.ready() && b.ready()
-          ? RuleComparison.compareComplete(leftRule.rule(), rightRule.rule(), semantics)
+          ? RuleComparison.compareComplete(leftRule.rule(), rightRule.rule(), semantics, bridge.closeExclusions())
           : RuleComparison.compare(leftRule.rule(), rightRule.rule(), semantics);
       if (!leftRule.advisoryReasons().isEmpty() || !rightRule.advisoryReasons().isEmpty()) {
         var explanations = new ArrayList<>(comparison.explanations());
@@ -465,11 +521,25 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
         validate(PatternParser.parse(right), semantics), semantics);
   }
 
+  /**
+   * Git codelists publish stable entry IDs even in RULES mode. Use the same validated alias
+   * as the provider codelist for semantic operations only. The bound entry already includes
+   * the selected edition and any repository override, including after snapshot restoration.
+   */
+  private static String mediationCode(Bridge binding, String id) {
+    if (!(binding.semantics instanceof PendingWorldview)
+        && "RULES".equals(binding.request.parameters().get("mode"))
+        && CatalogEntryId.isEntryCode(id))
+      return requireEntry(binding, id).aliasValue();
+    return id;
+  }
+
   @Override
   public Subsumption subsumption(String configurationId, String targetId, String candidateId) {
-    bridge(configurationId);
+    var bound = bridge(configurationId);
+    if (bound.semantics instanceof PendingWorldview) return Subsumption.UNKNOWN;
     try {
-      var proof = compareIdentities(configurationId, targetId, candidateId);
+      var proof = compareIdentities(bound, mediationCode(bound, targetId), mediationCode(bound, candidateId));
       if (proof.status() == PatternComparison.Status.DISJOINT || proof.rightForLeft().missingCoverage())
         return Subsumption.INCOMPATIBLE;
       return proof.status() == PatternComparison.Status.EQUIVALENT
@@ -487,17 +557,19 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
     var bound = bridge(configurationId);
     if (bound.semantics instanceof PendingWorldview)
       return SemanticDistance.unknown("Awaiting compiled worldview validation");
-    boolean entryRoute =
-        CatalogEntryId.isEntryCode(targetId) || CatalogEntryId.isEntryCode(candidateId);
+    String target, candidate;
     PatternComparison comparison;
     try {
-      comparison = compareIdentities(bound, targetId, candidateId, true);
+      target = mediationCode(bound, targetId);
+      candidate = mediationCode(bound, candidateId);
+      comparison = compareIdentities(bound, target, candidate, true);
     } catch (IllegalArgumentException failure) {
-      if (!entryRoute) throw failure;
+      if (!CatalogEntryId.isEntryCode(targetId) && !CatalogEntryId.isEntryCode(candidateId)) throw failure;
       return SemanticDistance.unknown("Entry identity is malformed or not selected by this bridge");
     }
+    boolean entryRoute = CatalogEntryId.isEntryCode(target) || CatalogEntryId.isEntryCode(candidate);
     return directionalDistance(comparison, entryRoute, false, bound.mediation,
-        () -> mediate(bound, targetId, candidateId, comparison));
+        () -> mediate(bound, target, candidate, comparison, targetId, candidateId));
   }
 
   private static SemanticDistance directionalDistance(PatternComparison comparison, boolean entryRoute,
@@ -563,10 +635,13 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
    */
   public MediationResult mediate(String configurationId, String left, String right) {
     var bridge = bridge(configurationId);
-    return mediate(bridge, left, right, compareIdentities(bridge, left, right, true));
+    var a = mediationCode(bridge, left);
+    var b = mediationCode(bridge, right);
+    return mediate(bridge, a, b, compareIdentities(bridge, a, b, true), left, right);
   }
 
-  private MediationResult mediate(Bridge bridge, String left, String right, PatternComparison exact) {
+  private MediationResult mediate(Bridge bridge, String left, String right, PatternComparison exact,
+      String sourceLeft, String sourceRight) {
     if (bridge.semantics instanceof PendingWorldview || CatalogEntryId.isEntryCode(left) || CatalogEntryId.isEntryCode(right))
       return new MediationResult(
           MediationResult.Status.UNKNOWN,
@@ -580,8 +655,8 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
           bridge.mediation,
           bridge.mediation.fingerprint(),
           bridge.semantics.worldview(),
-          left,
-          right,
+          sourceLeft,
+          sourceRight,
           List.of(),
           List.of(
                bridge.semantics instanceof PendingWorldview ? "Awaiting compiled worldview validation"
@@ -601,8 +676,8 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
           bridge.mediation,
           bridge.mediation.fingerprint(),
           bridge.semantics.worldview(),
-          left,
-          right,
+          sourceLeft,
+          sourceRight,
           List.of(),
           List.of("Expression-only and typed-rule identities require an explicit semantic bridge"));
     RuleValidation ar = a ? ruleForCode(bridge, left) : null;
@@ -619,7 +694,9 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
     CoverPattern bp =
         b ? PatternParser.parse(br.rule().composition()) : validate(PatternParser.parse(right), bridge.semantics);
     return FuzzyMediation.compare(ap, bp, ar, br, bridge.semantics, bridge.mediation, exact,
-        projected ? left : null, projected ? right : null);
+        bridge.closeExclusions() && ar != null && ar.ready() && br.ready(),
+        projected || !left.equals(sourceLeft) ? sourceLeft : null,
+        projected || !right.equals(sourceRight) ? sourceRight : null);
   }
 
   private static RuleValidation projectedProof(QuantitativeComparisonPolicy.Projection projection, RuleValidation proof) {
@@ -640,16 +717,33 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
     }
     var fuzzy = entries || exact.status() == PatternComparison.Status.EQUIVALENT
         || exact.status() == PatternComparison.Status.DISJOINT && local.mediation.thresholdTolerances().isEmpty()
-        ? null : mediate(local, source, target, exact);
+        ? null : mediate(local, source, target, exact, source, target);
     return new CrosswalkPair(directionalDistance(exact, entries, true, local.mediation, () -> fuzzy),
         directionalDistance(exact, entries, false, local.mediation, () -> fuzzy), exact, fuzzy);
   }
 
   @Override public String preview(String configurationId, String page, String json, Reasoner reasoner, PreviewData published) {
-    if (!"crosswalking".equals(page)) throw new UnsupportedOperationException("Unknown LAND preview");
+    if (!"crosswalking".equals(page) && !"audit".equals(page)) throw new UnsupportedOperationException("Unknown LAND preview");
     var binding = bridge(configurationId);
+    if ("audit".equals(page)) {
+      if (binding.semantics instanceof PendingWorldview)
+        throw new PreviewInputException("LAND audit requires the compiled worldview.");
+      return AuditPreview.execute(this, binding, json, published);
+    }
     String revision = UUID.nameUUIDFromBytes(configurationId.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
     return new CrosswalkPreview(this, binding, revision, reasoner, published).execute(json);
+  }
+
+  /** Validate against this binding's worldview and policies without storing or publishing a configuration. */
+  Bridge bundledReview(Bridge binding) {
+    var seeds = new LinkedHashMap<String, PatternCatalog>();
+    bundledRules.forEach(c -> seeds.put(c.id(), c));
+    var request = binding.request;
+    var parameters = new LinkedHashMap<>(request.parameters());
+    parameters.remove("repositoryEntryDefinitions");
+    parameters.put("catalogs", List.copyOf(seeds.keySet()));
+    return buildBridge(new ConfigurationRequest(request.worldview(), request.name(), request.rootIdentity(), parameters),
+        binding.semantics, seeds);
   }
 
   public record AuditFinding(String left, String right, PatternComparison comparison) {}
@@ -897,11 +991,12 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
 
   @Override public String validateCodelistEntry(String configurationId, String listId, String code, String json) {
     var bridge = bridge(configurationId);
-    editableEntry(bridge, listId, code);
+    var bound = editableEntry(bridge, listId, code);
     var rule = CatalogRuleEditor.parse(json);
     if ("RULES".equals(bridge.request.parameters().get("mode"))) {
       var checked = validateRule(rule, bridge.semantics);
       if (!checked.ready()) throw new IllegalArgumentException("Unresolved rule obligations: " + checked.obligations());
+      validateRuleHierarchy(bridge, bound.catalog(), Map.of(code, PatternRuleYaml.canonical(checked.rule())));
     }
     return CatalogRuleEditor.json(rule);
   }

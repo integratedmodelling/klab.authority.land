@@ -58,8 +58,13 @@ final class CatalogRuleEditor {
 
   static PatternCatalog.Entry withRule(PatternCatalog.Entry entry, PatternRule rule) {
     if (rule.equals(entry.rule())) return entry;
+    // Keep source notes, but do not describe an override with the seed rule's own interpretation.
+    var notes = entry.notes();
+    if (entry.rule() != null && notes.contains(entry.rule().provenance().note())
+        && !PatternRuleYaml.canonical(rule).equals(PatternRuleYaml.canonical(entry.rule())))
+      notes = notes.stream().filter(note -> !note.equals(entry.rule().provenance().note())).toList();
     return new PatternCatalog.Entry(entry.alias(), entry.label(), rule.composition(), entry.sourceCode(),
-        entry.source(), entry.notes(), rule, entry.entryVerification(), PatternCatalog.DefinitionReview.DRAFT,
+        entry.source(), notes, rule, entry.entryVerification(), PatternCatalog.DefinitionReview.DRAFT,
         entry.aliases(), entry.classParents());
   }
 }

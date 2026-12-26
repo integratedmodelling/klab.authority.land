@@ -1,10 +1,13 @@
 package org.integratedmodelling.klab.authority.land;
 
 import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import org.integratedmodelling.klab.api.data.Metadata;
 import java.util.concurrent.atomic.AtomicLong;
 import org.integratedmodelling.klab.api.knowledge.Concept;
+import org.integratedmodelling.klab.api.knowledge.Observable;
 import org.integratedmodelling.klab.api.knowledge.SemanticType;
 import org.integratedmodelling.klab.api.services.Reasoner;
 import org.junit.jupiter.api.Test;
@@ -104,6 +107,96 @@ class ReasonerPatternSemanticsTest {
     assertNull(semantics.negatedAttribute("test:Cover"));
   }
 
+  @Test void eachPredicateInAMixedBranchQualifiesTheSamePatch() {
+    var expressions = new ArrayList<String>();
+    var traits = new ArrayList<Concept>();
+    var roles = new ArrayList<Concept>();
+    var joint = proxy(Observable.class, (o, m, args) -> switch (m.getName()) {
+      case "is" -> false;
+      default -> throw new UnsupportedOperationException(m.getName());
+    });
+    var builder = proxy(Observable.Builder.class, (o, m, args) -> switch (m.getName()) {
+      case "withTrait" -> {
+        assertTrue(traits.isEmpty(), "Traits must arrive together to avoid replacement");
+        for (var predicate : (java.util.Collection<?>) args[0]) traits.add((Concept) predicate);
+        yield o;
+      }
+      case "withRole" -> { roles.add((Concept) args[0]); yield o; }
+      case "buildObservable" -> joint;
+      default -> throw new UnsupportedOperationException(m.getName());
+    });
+    var delegate = reasoner(new AtomicLong(1));
+    var host = proxy(Reasoner.class, (o, m, args) -> switch (m.getName()) {
+      case "resolveConcept" -> concept((String) args[0], switch ((String) args[0]) {
+        case "land:CoverPatch" -> SemanticType.SUBJECT;
+        case "test:Role" -> SemanticType.ROLE;
+        default -> SemanticType.ATTRIBUTE;
+      });
+      case "resolveObservable" -> {
+        expressions.add((String) args[0]);
+        yield proxy(Observable.class, (observable, method, parameters) -> switch (method.getName()) {
+          case "builder" -> builder;
+          default -> throw new UnsupportedOperationException(method.getName());
+        });
+      }
+      case "directTraits" -> { assertSame(joint, args[0]); yield traits; }
+      case "directRoles" -> { assertSame(joint, args[0]); yield roles; }
+      default -> m.invoke(delegate, args);
+    });
+    var semantics = new ReasonerPatternSemantics(host, "test.worldview");
+    var branch = List.of("land:IntertidalFlat", "land:TidalInundation",
+        "not land:MangroveStand", "not land:ArableCultivation");
+    assertTrue(semantics.validateAttribution("land:CoverPatch", branch));
+    assertTrue(semantics.validateAttribution("land:CoverPatch", branch));
+    assertEquals(List.of("land:CoverPatch"), expressions);
+    assertEquals(branch, traits.stream().map(Concept::getUrn).toList());
+    traits.clear();
+    assertTrue(semantics.validateAttribution("land:CoverPatch", List.of("test:Role", "land:IntertidalFlat")));
+    assertEquals(List.of("test:Role"), roles.stream().map(Concept::getUrn).toList());
+
+    traits.clear();
+    var dropsTrait = proxy(Reasoner.class, (o, m, args) ->
+        m.getName().equals("directTraits") ? traits.subList(1, 4) : m.invoke(host, args));
+    var lossy = new ReasonerPatternSemantics(dropsTrait, "test.worldview");
+    var failure = assertThrows(IllegalArgumentException.class,
+        () -> lossy.validateAttribution("land:CoverPatch", branch));
+    assertTrue(failure.getMessage().contains("land:IntertidalFlat"));
+  }
+
+  @Test void areaFractionsUseOnlyDirectNamedUnitQualityDeclarations() {
+    var revision = new AtomicLong(1);
+    var delegate = reasoner(revision);
+    var link = PatternSemantics.AREA_FRACTION_SUBSET_OF;
+    var rock = Metadata.create(link, "land:BarrenFraction", "odo:unit", "1");
+    var names = Map.of("land:RockFraction", rock,
+        "land:BarrenFraction", Metadata.create(link, "land:Other", "odo:unit", "1"),
+        "land:Other", Metadata.create("odo:unit", "1"),
+        "land:WrongUnit", Metadata.create(link, "land:BarrenFraction", "odo:unit", "m"),
+        "land:WrongKind", rock);
+    var host = proxy(Reasoner.class, (o, m, args) -> switch (m.getName()) {
+      case "resolveConcept" -> proxy(Concept.class, (c, method, parameters) -> {
+        var name = "land:Alias".equals(args[0]) ? "land:RockFraction" : (String) args[0];
+        return switch (method.getName()) {
+          case "getUrn" -> name;
+          case "is" -> !"land:WrongKind".equals(name) && parameters[0] == SemanticType.QUALITY;
+          case "getMetadata" -> names.get(name);
+          default -> throw new UnsupportedOperationException(method.getName());
+        };
+      });
+      default -> m.invoke(delegate, args);
+    });
+    var semantics = new ReasonerPatternSemantics(host);
+    assertTrue(semantics.isAreaFractionSubset("land:RockFraction", "land:BarrenFraction"));
+    assertFalse(semantics.isAreaFractionSubset("land:BarrenFraction", "land:RockFraction"));
+    assertFalse(semantics.isAreaFractionSubset("land:RockFraction", "land:Other"));
+    assertFalse(semantics.isAreaFractionSubset("land:Alias", "land:BarrenFraction"));
+    assertFalse(semantics.isAreaFractionSubset("land:WrongUnit", "land:BarrenFraction"));
+    assertFalse(semantics.isAreaFractionSubset("land:WrongKind", "land:BarrenFraction"));
+    revision.incrementAndGet();
+    assertThrows(IllegalStateException.class,
+        () -> semantics.isAreaFractionSubset("land:RockFraction", "land:BarrenFraction"));
+  }
+
   @Test void contextualAttributionUsesResolvedConceptsAndRejectsAbstractOrStaleBearers() {
     var revision = new AtomicLong(1);
     var delegate = reasoner(revision);
@@ -122,6 +215,8 @@ class ReasonerPatternSemanticsTest {
       default -> m.invoke(delegate, args);
     });
     var semantics = new ReasonerPatternSemantics(host);
+    assertTrue(semantics.isConcreteBearer("test:Patch"));
+    assertFalse(semantics.isConcreteBearer("test:Abstract"));
     assertTrue(semantics.impliesAttributedPredicate("test:Given", "test:Inferred", "test:Patch"));
     assertFalse(semantics.impliesAttributedPredicate("test:Given", "test:Inferred", "test:Abstract"));
     assertEquals(java.util.List.of("test:Given", "test:Inferred", "test:Patch"), seen);

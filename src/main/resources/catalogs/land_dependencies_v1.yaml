@@ -1,0 +1,1223 @@
+schemaVersion: 4
+id: land_dependencies_v1
+title: "LAND shared cover dependencies"
+domain: LULC
+version: draft-1
+sourceVersion: "LAND shared dependencies 1"
+source: "urn:klab:land:dependencies:1"
+tentative: true
+acceptsProposals: false
+notes:
+  - "Local model requests on one aligned patch and window. The hierarchy is a partial order, not a partition."
+  - "Parent edges assert strict refinement. Each executable rule stands alone. Typical criteria illustrate support and never set thresholds."
+  - "See docs/landcover/DEPENDENCIES.md for coverage, controls and source interpretation."
+entries:
+
+  # Core cover and wetness
+  - code: "Vegetation"
+    alias: Vegetation
+    label: "Vegetation"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: []
+    notes:
+      - "Living vegetation occurs on the patch. No cover minimum or management status is required."
+      - "Counterexample CLC-334. Prior vegetation and a burn scar do not establish current vegetation."
+    rule:
+      schemaVersion: 2
+      composition: "land:ArealCoverage(land:Vegetation)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Illustrative evidence only. No test of this example is required."
+        criterion:
+          {kind: "constraint", maximum: null, maximumInclusive: false, minimum: 0.1, minimumInclusive: false, observable: "land:VegetationFraction", participant: "patch",
+             support: {aggregation: "area-fraction", space: "reference-patch", time: "reference-year"}, unit: "1"}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "Vegetation"
+        note: "Living vegetation occurs on the patch. No cover minimum or management status is required."
+  - code: "WoodyCover"
+    alias: WoodyCover
+    label: "Woody Cover"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: ["Vegetation"]
+    notes:
+      - "Woody vegetation occurs, including shrubs or trees."
+      - "Counterexample CLC-324. A woody transition alone leaves current cover open."
+    rule:
+      schemaVersion: 2
+      composition: "land:ArealCoverage(land:WoodyVegetation)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Illustrative evidence only. No test of this example is required."
+        criterion:
+          {kind: "constraint", maximum: null, maximumInclusive: false, minimum: 0.1, minimumInclusive: true, observable: "land:TreeFraction", participant: "patch",
+             support: {aggregation: "area-fraction", space: "reference-patch", time: "reference-year"}, unit: "1"}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "WoodyCover"
+        note: "Woody vegetation occurs, including shrubs or trees."
+  - code: "Trees"
+    alias: Trees
+    label: "Trees"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: ["WoodyCover"]
+    notes:
+      - "Trees occur, including trees in open stands. No dominance is required."
+      - "Counterexample WC-20. A ceiling on tree fraction does not establish trees."
+    rule:
+      schemaVersion: 2
+      composition: "land:ArealCoverage(land:Tree)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Illustrative evidence only. No test of this example is required."
+        criterion:
+          {kind: "constraint", maximum: null, maximumInclusive: false, minimum: 0.1, minimumInclusive: true, observable: "land:TreeFraction", participant: "patch",
+             support: {aggregation: "area-fraction", space: "reference-patch", time: "reference-year"}, unit: "1"}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "Trees"
+        note: "Trees occur, including trees in open stands. No dominance is required."
+  - code: "Shrubs"
+    alias: Shrubs
+    label: "Shrubs"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: ["WoodyCover"]
+    notes:
+      - "Shrubs occur, including dwarf and sclerophyllous shrubs."
+      - "Counterexample WC-10. Tree cover alone says nothing about shrubs."
+    rule:
+      schemaVersion: 2
+      composition: "land:ArealCoverage(land:Shrub)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Illustrative evidence only. No test of this example is required."
+        criterion:
+          {kind: "constraint", maximum: 0.6, maximumInclusive: true, minimum: 0.1, minimumInclusive: true, observable: "land:ShrubFraction", participant: "patch",
+             support: {aggregation: "area-fraction", space: "reference-patch", time: "reference-year"}, unit: "1"}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "Shrubs"
+        note: "Shrubs occur, including dwarf and sclerophyllous shrubs."
+  - code: "HerbaceousCover"
+    alias: HerbaceousCover
+    label: "Herbaceous Cover"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: ["Vegetation"]
+    notes:
+      - "Herbs occur, including grass-like plants and wetland herbs."
+      - "Counterexample WC-40. An annual crop code does not establish an herb cover identity on the patch."
+    rule:
+      schemaVersion: 2
+      composition: "land:ArealCoverage(land:Herb)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Illustrative evidence only. No test of this example is required."
+        criterion:
+          {kind: "constraint", maximum: null, maximumInclusive: false, minimum: 0.5, minimumInclusive: true, observable: "land:HerbFraction", participant: "patch",
+             support: {aggregation: "area-fraction", space: "reference-patch", time: "reference-year"}, unit: "1"}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "HerbaceousCover"
+        note: "Herbs occur, including grass-like plants and wetland herbs."
+  - code: "NaturalVegetation"
+    alias: NaturalVegetation
+    label: "Natural Vegetation"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: ["Vegetation"]
+    notes:
+      - "Vegetation of natural or seminatural origin occurs."
+      - "Counterexample IGBP-10. Annual herbs alone have no origin requirement."
+    rule:
+      schemaVersion: 2
+      composition: "land:ArealCoverage(land:NaturalVegetation)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Illustrative evidence only. No test of this example is required."
+        criterion:
+          {kind: "constraint", maximum: null, maximumInclusive: false, minimum: 0.5, minimumInclusive: true, observable: "land:HerbFraction", participant: "patch",
+             support: {aggregation: "area-fraction", space: "reference-patch", time: "reference-year"}, unit: "1"}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "NaturalVegetation"
+        note: "Vegetation of natural or seminatural origin occurs."
+  - code: "ArtificialSurface"
+    alias: ArtificialSurface
+    label: "Artificial Surface"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: []
+    notes:
+      - "Construction, paving or other artificial surface occurs. Permeability is unrestricted."
+      - "Counterexample CLC-133. Construction in progress does not guarantee a completed artificial surface."
+    rule:
+      schemaVersion: 2
+      composition: "land:ArealCoverage(land:ArtificialSurface)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Illustrative evidence only. No test of this example is required."
+        criterion:
+          {kind: "constraint", maximum: null, maximumInclusive: false, minimum: 0.3, minimumInclusive: true, observable: "land:ImperviousFraction", participant: "patch",
+             support: {aggregation: "area-fraction", space: "reference-patch", time: "reference-year"}, unit: "1"}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "ArtificialSurface"
+        note: "Construction, paving or other artificial surface occurs. Permeability is unrestricted."
+  - code: "Structures"
+    alias: Structures
+    label: "Structures"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: ["ArtificialSurface"]
+    notes:
+      - "A building, constructed way or other structure occurs."
+      - "Counterexample IGBP-13. Sealing does not establish a structure."
+    rule:
+      schemaVersion: 2
+      composition: "land:ArealCoverage(land:BuiltStructure)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Illustrative evidence only. No test of this example is required."
+        criterion:
+          {kind: "qualification", participant: "patch", type: "ATTRIBUTE", predicate: "land:AirTransport", present: true,
+             support: {space: "reference-patch", time: "reference-year", aggregation: "patch-character"}}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "Structures"
+        note: "A building, constructed way or other structure occurs."
+  - code: "SealedSurface"
+    alias: SealedSurface
+    label: "Sealed Surface"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: ["ArtificialSurface"]
+    notes:
+      - "Some ground is sealed. A particular impervious fraction needs separate evidence."
+      - "Counterexample WC-50. Built structures may be permeable."
+    rule:
+      schemaVersion: 2
+      composition: "land:ArealCoverage(land:ImperviousSurface)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Illustrative evidence only. No test of this example is required."
+        criterion:
+          {kind: "constraint", maximum: null, maximumInclusive: false, minimum: 0.3, minimumInclusive: true, observable: "land:ImperviousFraction", participant: "patch",
+             support: {aggregation: "area-fraction", space: "reference-patch", time: "reference-year"}, unit: "1"}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "SealedSurface"
+        note: "Some ground is sealed. A particular impervious fraction needs separate evidence."
+  - code: "Cropland"
+    alias: Cropland
+    label: "Cropland"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: []
+    notes:
+      - "Land allocated to crops occurs, including rotation fallow. No delineated parcels are required."
+      - "Counterexample CLC-231. Pasture alone does not establish crop allocation."
+    rule:
+      schemaVersion: 2
+      composition: "land:ArealCoverage(land:Cropland)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Illustrative evidence only. No test of this example is required."
+        criterion:
+          {kind: "constraint", maximum: null, maximumInclusive: false, minimum: 0.6, minimumInclusive: true, observable: "land:CroplandFraction", participant: "patch",
+             support: {aggregation: "area-fraction", space: "reference-patch", time: "reference-year"}, unit: "1"}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "Cropland"
+        note: "Land allocated to crops occurs, including rotation fallow. No delineated parcels are required."
+  - code: "ExposedMineral"
+    alias: ExposedMineral
+    label: "Exposed Mineral"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: []
+    notes:
+      - "Exposed mineral material occurs, including loose sediment or rock."
+      - "Counterexample CLC-412. Peat is not exposed mineral material."
+    rule:
+      schemaVersion: 2
+      composition: "land:ArealCoverage(land:ExposedMineral)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Illustrative evidence only. No test of this example is required."
+        criterion:
+          {kind: "constraint", maximum: 0.1, maximumInclusive: true, minimum: null, minimumInclusive: false, observable: "land:VegetationFraction", participant: "patch",
+             support: {aggregation: "annual-maximum-area-fraction", space: "reference-patch", time: "reference-year"}, unit: "1"}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "ExposedMineral"
+        note: "Exposed mineral material occurs, including loose sediment or rock."
+  - code: "SnowOrIce"
+    alias: SnowOrIce
+    label: "Snow Or Ice"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: []
+    notes:
+      - "Snow or ice occurs as land cover, without a persistence threshold."
+      - "Counterexample WC-80. Seasonal freezing of a water body does not establish terrestrial snow or ice cover."
+    rule:
+      schemaVersion: 2
+      composition: "land:ArealCoverage(land:SnowOrIce)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Illustrative evidence only. No test of this example is required."
+        criterion:
+          {kind: "qualification", participant: "patch", type: "ATTRIBUTE", predicate: "land:Perennial", present: true,
+             support: {space: "reference-patch", time: "reference-year", aggregation: "patch-character"}}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "SnowOrIce"
+        note: "Snow or ice occurs as land cover, without a persistence threshold."
+  - code: "SurfaceWater"
+    alias: SurfaceWater
+    label: "Surface Water"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: []
+    notes:
+      - "Surface water occurs in a water body or on inundated ground. A channel or basin arrangement is a separate request."
+      - "Counterexample WC-90. A recurrent flood regime alone does not establish a mapped surface-water component."
+    rule:
+      schemaVersion: 2
+      composition: "land:ArealCoverage(land:SurfaceWater)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Illustrative evidence only. No test of this example is required."
+        criterion:
+          {kind: "qualification", participant: "patch", type: "ATTRIBUTE", predicate: "land:WaterPresentMostOfYear", present: true,
+             support: {space: "reference-patch", time: "reference-year", aggregation: "patch-character"}}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "SurfaceWater"
+        note: "Surface water occurs in a water body or on inundated ground. A channel or basin arrangement is a separate request."
+  - code: "WetGround"
+    alias: WetGround
+    label: "Wet Ground"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: []
+    notes:
+      - "Ground is waterlogged, recurrently flooded or permanently inundated. This hydrological screen includes managed flooding. It does not delimit a wetland ecosystem."
+      - "Counterexample CLC-421. Flood susceptibility alone does not guarantee saturation or actual inundation."
+    rule:
+      schemaVersion: 2
+      composition: "land:ArealCoverage(land:SurfaceComponent)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ANY
+        minimum: 0
+        children:
+          - {kind: "qualification", participant: "patch", type: "ATTRIBUTE", predicate: "land:Waterlogged", present: true,
+               support: {space: "reference-patch", time: "reference-year", aggregation: "patch-character"}}
+          - {kind: "qualification", participant: "patch", type: "ATTRIBUTE", predicate: "land:RegularlyFlooded", present: true,
+               support: {space: "reference-patch", time: "reference-year", aggregation: "patch-character"}}
+          - {kind: "qualification", participant: "patch", type: "ATTRIBUTE", predicate: "land:PermanentlyInundated", present: true,
+               support: {space: "reference-patch", time: "reference-year", aggregation: "patch-character"}}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "WetGround"
+        note: "Ground is waterlogged, recurrently flooded or permanently inundated. This hydrological screen includes managed flooding. It does not delimit a wetland ecosystem."
+
+  # Refinements
+  - code: "DominantTrees"
+    alias: DominantTrees
+    label: "Dominant Trees"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: ["Trees"]
+    notes:
+      - "Trees form the prevailing or diagnostic upper layer. No minimum crown fraction is asserted."
+      - "Counterexample IGBP-8. Tree presence in woody savanna does not establish a tree-led cover."
+    rule:
+      schemaVersion: 2
+      composition: "land:DominantCover(land:Tree)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Illustrative evidence only. No test of this example is required."
+        criterion:
+          {kind: "constraint", maximum: null, maximumInclusive: false, minimum: 0.1, minimumInclusive: true, observable: "land:TreeFraction", participant: "patch",
+             support: {aggregation: "area-fraction", space: "reference-patch", time: "reference-year"}, unit: "1"}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "DominantTrees"
+        note: "Trees form the prevailing or diagnostic upper layer. No minimum crown fraction is asserted."
+  - code: "TreesAtLeast10"
+    alias: TreesAtLeast10
+    label: "Trees At Least 10"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: ["Trees"]
+    notes:
+      - "Tree crowns cover at least 10% of the patch. Dominance is independent."
+      - "Counterexample CLC-311. Stem density can qualify a stand without a measured crown fraction."
+    rule:
+      schemaVersion: 2
+      composition: "land:ArealCoverage(land:Tree)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        {kind: "constraint", maximum: null, maximumInclusive: false, minimum: 0.1, minimumInclusive: true, observable: "land:TreeFraction", participant: "patch",
+           support: {aggregation: "area-fraction", space: "reference-patch", time: "reference-year"}, unit: "1"}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "TreesAtLeast10"
+        note: "Tree crowns cover at least 10% of the patch. Dominance is independent."
+  - code: "DenseTallTrees"
+    alias: DenseTallTrees
+    label: "Dense Tall Trees"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: ["DominantTrees", "TreesAtLeast10"]
+    notes:
+      - "The tree layer leads, exceeds 60% cover and is taller than 2 m. Leaf habit is unrestricted."
+      - "Counterexample WC-10. A 10% minimum establishes neither dense nor tall trees."
+    rule:
+      schemaVersion: 2
+      composition: "land:DominantCover(land:Tree)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ALL
+        minimum: 0
+        children:
+          - {kind: "constraint", maximum: null, maximumInclusive: false, minimum: 0.6, minimumInclusive: false, observable: "land:TreeFraction", participant: "patch",
+               support: {aggregation: "area-fraction", space: "reference-patch", time: "reference-year"}, unit: "1"}
+          - {kind: "constraint", maximum: null, maximumInclusive: false, minimum: 2, minimumInclusive: false, observable: "land:CanopyHeight", participant: "patch",
+               support: {aggregation: "tree-stratum-height", space: "reference-patch", time: "reference-year"}, unit: "m"}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "DenseTallTrees"
+        note: "The tree layer leads, exceeds 60% cover and is taller than 2 m. Leaf habit is unrestricted."
+  - code: "BroadleavedTrees"
+    alias: BroadleavedTrees
+    label: "Broadleaved Trees"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: ["DominantTrees"]
+    notes:
+      - "The prevailing tree layer is broadleaved. No evergreen or deciduous habit is required."
+      - "Counterexample WC-10. An unspecified tree layer does not establish leaf form."
+    rule:
+      schemaVersion: 2
+      composition: "land:DominantCover(land:BroadleavedTree)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Illustrative evidence only. No test of this example is required."
+        criterion:
+          {kind: "constraint", maximum: null, maximumInclusive: false, minimum: 0.75, minimumInclusive: false, observable: "land:BroadleafCrownShare", participant: "patch",
+             support: {aggregation: "share-of-tree-canopy", space: "reference-patch", time: "reference-year"}, unit: "1"}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "BroadleavedTrees"
+        note: "The prevailing tree layer is broadleaved. No evergreen or deciduous habit is required."
+  - code: "ConiferTrees"
+    alias: ConiferTrees
+    label: "Conifer Trees"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: ["DominantTrees"]
+    notes:
+      - "Conifers lead the tree layer regardless of leaf retention."
+      - "Counterexample WC-10. An unspecified tree layer does not establish conifers."
+    rule:
+      schemaVersion: 2
+      composition: "land:DominantCover(land:ConiferTree)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Illustrative evidence only. No test of this example is required."
+        criterion:
+          {kind: "constraint", maximum: null, maximumInclusive: false, minimum: 0.75, minimumInclusive: false, observable: "land:ConiferCrownShare", participant: "patch",
+             support: {aggregation: "share-of-tree-canopy", space: "reference-patch", time: "reference-year"}, unit: "1"}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "ConiferTrees"
+        note: "Conifers lead the tree layer regardless of leaf retention."
+  - code: "NaturalShrubs"
+    alias: NaturalShrubs
+    label: "Natural Shrubs"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: ["NaturalVegetation", "Shrubs"]
+    notes:
+      - "Shrubs of natural or seminatural origin occur."
+      - "Counterexample IGBP-6. Shrub height and cover leave origin unspecified."
+    rule:
+      schemaVersion: 2
+      composition: "land:ArealCoverage(land:NaturalShrub)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Illustrative evidence only. No test of this example is required."
+        criterion:
+          {kind: "constraint", maximum: 0.6, maximumInclusive: true, minimum: 0.1, minimumInclusive: true, observable: "land:ShrubFraction", participant: "patch",
+             support: {aggregation: "area-fraction", space: "reference-patch", time: "reference-year"}, unit: "1"}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "NaturalShrubs"
+        note: "Shrubs of natural or seminatural origin occur."
+  - code: "NaturalHerbs"
+    alias: NaturalHerbs
+    label: "Natural Herbs"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: ["NaturalVegetation", "HerbaceousCover"]
+    notes:
+      - "Natural or seminatural herbaceous cover occurs."
+      - "Counterexample CLC-411. Wetland affinity does not establish natural origin."
+    rule:
+      schemaVersion: 2
+      composition: "land:ArealCoverage(land:NaturalHerb)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Illustrative evidence only. No test of this example is required."
+        criterion:
+          {kind: "constraint", maximum: null, maximumInclusive: false, minimum: 0.5, minimumInclusive: true, observable: "land:HerbFraction", participant: "patch",
+             support: {aggregation: "area-fraction", space: "reference-patch", time: "reference-year"}, unit: "1"}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "NaturalHerbs"
+        note: "Natural or seminatural herbaceous cover occurs."
+  - code: "Graminoids"
+    alias: Graminoids
+    label: "Graminoids"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: ["HerbaceousCover"]
+    notes:
+      - "Grasses or grass-like plants occur."
+      - "Counterexample WC-30. The functional group of natural herbs may include forbs."
+    rule:
+      schemaVersion: 2
+      composition: "land:ArealCoverage(land:Graminoid)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Illustrative evidence only. No test of this example is required."
+        criterion:
+          {kind: "qualification", participant: "patch", type: "ATTRIBUTE", predicate: "land:PersistentSward", present: true,
+             support: {space: "reference-patch", time: "reference-year", aggregation: "patch-character"}}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "Graminoids"
+        note: "Grasses or grass-like plants occur."
+  - code: "Cryptogams"
+    alias: Cryptogams
+    label: "Cryptogams"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: ["Vegetation"]
+    notes:
+      - "Moss, lichen or other mapped cryptogamic cover occurs."
+      - "Counterexample CLC-333. Sparse vegetation alone does not identify cryptogams."
+    rule:
+      schemaVersion: 2
+      composition: "land:ArealCoverage(land:Cryptogam)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Illustrative evidence only. No test of this example is required."
+        criterion:
+          {kind: "qualification", participant: "patch", type: "ATTRIBUTE", predicate: "land:LichenCover", present: true,
+             support: {space: "reference-patch", time: "reference-year", aggregation: "patch-character"}}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "Cryptogams"
+        note: "Moss, lichen or other mapped cryptogamic cover occurs."
+  - code: "SaltTolerantVegetation"
+    alias: SaltTolerantVegetation
+    label: "Salt Tolerant Vegetation"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: ["Vegetation"]
+    notes:
+      - "A salt-tolerant vegetation group occurs. No specific tidal regime is required."
+      - "Counterexample CLC-423. Intertidal exposure need not support vegetation."
+    rule:
+      schemaVersion: 2
+      composition: "land:ArealCoverage(land:SaltTolerantVegetation)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Illustrative evidence only. No test of this example is required."
+        criterion:
+          {kind: "qualification", participant: "patch", type: "ATTRIBUTE", predicate: "land:MangroveStand", present: true,
+             support: {space: "reference-patch", time: "reference-year", aggregation: "patch-character"}}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "SaltTolerantVegetation"
+        note: "A salt-tolerant vegetation group occurs. No specific tidal regime is required."
+  - code: "ResidentialSealing"
+    alias: ResidentialSealing
+    label: "Residential Sealing"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: ["SealedSurface"]
+    notes:
+      - "A sealed surface is associated with residential fabric."
+      - "Counterexample IGBP-13. An impervious area threshold does not identify residential use."
+    rule:
+      schemaVersion: 2
+      composition: "land:ArealCoverage(land:ImperviousSurface)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        {kind: "qualification", participant: "patch", type: "ATTRIBUTE", predicate: "land:ResidentialFabric", present: true,
+           support: {space: "reference-patch", time: "reference-year", aggregation: "patch-character"}}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "ResidentialSealing"
+        note: "A sealed surface is associated with residential fabric."
+  - code: "CropParcels"
+    alias: CropParcels
+    label: "Crop Parcels"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: ["Cropland"]
+    notes:
+      - "Crop cover occupies one or more delineated parcels."
+      - "Counterexample WC-40. An annual harvest cycle provides no parcel boundaries."
+    rule:
+      schemaVersion: 2
+      composition: "land:ParcelCoverage(land:Cropland)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Illustrative evidence only. No test of this example is required."
+        criterion:
+          {kind: "constraint", maximum: null, maximumInclusive: false, minimum: 0.6, minimumInclusive: true, observable: "land:CroplandFraction", participant: "patch",
+             support: {aggregation: "area-fraction", space: "reference-patch", time: "reference-year"}, unit: "1"}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "CropParcels"
+        note: "Crop cover occupies one or more delineated parcels."
+  - code: "PerennialCropParcels"
+    alias: PerennialCropParcels
+    label: "Perennial Crop Parcels"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: ["CropParcels"]
+    notes:
+      - "A perennial crop occupies delineated parcels."
+      - "Counterexample CLC-211. Arable rotations do not establish perennial cropping."
+    rule:
+      schemaVersion: 2
+      composition: "land:ParcelCoverage(land:PerennialCrop)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Illustrative evidence only. No test of this example is required."
+        criterion:
+          {kind: "qualification", participant: "patch", type: "ATTRIBUTE", predicate: "land:FruitProduction", present: true,
+             support: {space: "reference-patch", time: "reference-year", aggregation: "patch-character"}}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "PerennialCropParcels"
+        note: "A perennial crop occupies delineated parcels."
+  - code: "LowVegetationMineral"
+    alias: LowVegetationMineral
+    label: "Low Vegetation Mineral"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: ["ExposedMineral"]
+    notes:
+      - "Mineral ground is exposed and vegetation covers at most 10% of the patch. Accept a patch fraction or an annual maximum on the same patch. Neither statistic is converted to the other."
+      - "Counterexample CLC-333. Sparse cover does not establish this mineral and vegetation combination."
+    rule:
+      schemaVersion: 2
+      composition: "land:ArealCoverage(land:ExposedMineral)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ANY
+        minimum: 0
+        children:
+          - {kind: "constraint", maximum: 0.1, maximumInclusive: true, minimum: null, minimumInclusive: false, observable: "land:VegetationFraction", participant: "patch",
+               support: {aggregation: "area-fraction", space: "reference-patch", time: "reference-year"}, unit: "1"}
+          - {kind: "constraint", maximum: 0.1, maximumInclusive: true, minimum: null, minimumInclusive: false, observable: "land:VegetationFraction", participant: "patch",
+               support: {aggregation: "annual-maximum-area-fraction", space: "reference-patch", time: "reference-year"}, unit: "1"}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "LowVegetationMineral"
+        note: "Mineral ground is exposed and vegetation covers at most 10% of the patch. Accept a patch fraction or an annual maximum on the same patch. Neither statistic is converted to the other."
+  - code: "PerennialSnowOrIce"
+    alias: PerennialSnowOrIce
+    label: "Perennial Snow Or Ice"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: ["SnowOrIce"]
+    notes:
+      - "Snow or ice persists across years. Presence alone and annual duration alone are insufficient."
+      - "Counterexample IGBP-15. A within-year duration does not guarantee perennial persistence."
+    rule:
+      schemaVersion: 2
+      composition: "land:ArealCoverage(land:SnowOrIce)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        {kind: "qualification", participant: "patch", type: "ATTRIBUTE", predicate: "land:Perennial", present: true,
+           support: {space: "reference-patch", time: "reference-year", aggregation: "patch-character"}}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "PerennialSnowOrIce"
+        note: "Snow or ice persists across years. Presence alone and annual duration alone are insufficient."
+  - code: "PersistentWaterBody"
+    alias: PersistentWaterBody
+    label: "Persistent Water Body"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: ["SurfaceWater"]
+    notes:
+      - "A water body lasts through most of the year, occupies at least 60% as permanent water or is recorded for over nine months. These are alternative sufficient tests, with no universal area or ice limit."
+      - "Counterexample IGBP-11. Persistent inundation of vegetation does not establish a persistent water body."
+    rule:
+      schemaVersion: 2
+      composition: "land:ArealCoverage(land:SurfaceWater)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ANY
+        minimum: 0
+        children:
+          - {kind: "qualification", participant: "patch", type: "ATTRIBUTE", predicate: "land:WaterPresentMostOfYear", present: true,
+               support: {space: "reference-patch", time: "reference-year", aggregation: "patch-character"}}
+          - {kind: "constraint", maximum: null, maximumInclusive: false, minimum: 0.6, minimumInclusive: true, observable: "land:PermanentWaterFraction", participant: "patch",
+               support: {aggregation: "area-fraction", space: "reference-patch", time: "reference-year"}, unit: "1"}
+          - {kind: "constraint", maximum: null, maximumInclusive: false, minimum: 9, minimumInclusive: false, observable: "land:WaterBodyDuration", participant: "patch",
+               support: {aggregation: "total-water-body-time", space: "reference-patch", time: "reference-year"}, unit: "month"}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "PersistentWaterBody"
+        note: "A water body lasts through most of the year, occupies at least 60% as permanent water or is recorded for over nine months. These are alternative sufficient tests, with no universal area or ice limit."
+  - code: "WetHerbaceousCover"
+    alias: WetHerbaceousCover
+    label: "Wet Herbaceous Cover"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: ["WetGround", "HerbaceousCover"]
+    notes:
+      - "Herbs occur on waterlogged, recurrently flooded or permanently inundated ground."
+      - "Counterexample WC-30. Natural herbs alone cannot establish the wet regime."
+    rule:
+      schemaVersion: 2
+      composition: "land:ArealCoverage(land:Herb)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ANY
+        minimum: 0
+        children:
+          - {kind: "qualification", participant: "patch", type: "ATTRIBUTE", predicate: "land:Waterlogged", present: true,
+               support: {space: "reference-patch", time: "reference-year", aggregation: "patch-character"}}
+          - {kind: "qualification", participant: "patch", type: "ATTRIBUTE", predicate: "land:RegularlyFlooded", present: true,
+               support: {space: "reference-patch", time: "reference-year", aggregation: "patch-character"}}
+          - {kind: "qualification", participant: "patch", type: "ATTRIBUTE", predicate: "land:PermanentlyInundated", present: true,
+               support: {space: "reference-patch", time: "reference-year", aggregation: "patch-character"}}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "WetHerbaceousCover"
+        note: "Herbs occur on waterlogged, recurrently flooded or permanently inundated ground."
+  - code: "PermanentInundation"
+    alias: PermanentInundation
+    label: "Permanent Inundation"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: ["SurfaceWater", "WetGround"]
+    notes:
+      - "Inundation persists through the annual cycle."
+      - "Counterexample WC-90. Recurrent flooding can satisfy this class without persistence."
+    rule:
+      schemaVersion: 2
+      composition: "land:ArealCoverage(land:SurfaceWater)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        {kind: "qualification", participant: "patch", type: "ATTRIBUTE", predicate: "land:PermanentlyInundated", present: true,
+           support: {space: "reference-patch", time: "reference-year", aggregation: "patch-character"}}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "PermanentInundation"
+        note: "Inundation persists through the annual cycle."
+
+  # Spatial and temporal arrangements and mapped uses
+  - code: "TransportNetwork"
+    alias: TransportNetwork
+    label: "Transport Network"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: []
+    notes:
+      - "Constructed transport corridors form a network. Mode and mapped width are unrestricted."
+      - "Counterexample CLC-124. An airport need not form a mapped network."
+    rule:
+      schemaVersion: 2
+      composition: "land:LinearNetwork(land:TransportInfrastructure)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Illustrative evidence only. No test of this example is required."
+        criterion:
+          {kind: "qualification", participant: "patch", type: "ATTRIBUTE", predicate: "land:RoadTransport", present: true,
+             support: {space: "reference-patch", time: "reference-year", aggregation: "patch-character"}}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "TransportNetwork"
+        note: "Constructed transport corridors form a network. Mode and mapped width are unrestricted."
+  - code: "MaterialCut"
+    alias: MaterialCut
+    label: "Material Cut"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: []
+    notes:
+      - "Earth material forms the surface of a cut or hollow. Its origin is unrestricted."
+      - "Counterexample CLC-332. Exposed rock alone does not establish a cut."
+    rule:
+      schemaVersion: 2
+      composition: "land:SurfaceCut(land:EarthMaterial)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Illustrative evidence only. No test of this example is required."
+        criterion:
+          {kind: "qualification", participant: "patch", type: "ATTRIBUTE", predicate: "land:MineralExtraction", present: true,
+             support: {space: "reference-patch", time: "reference-year", aggregation: "patch-character"}}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "MaterialCut"
+        note: "Earth material forms the surface of a cut or hollow. Its origin is unrestricted."
+  - code: "WasteAccumulation"
+    alias: WasteAccumulation
+    label: "Waste Accumulation"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: []
+    notes:
+      - "Discarded material forms a surface layer or heap."
+      - "Counterexample CLC-131. A cut need not contain discarded material."
+    rule:
+      schemaVersion: 2
+      composition: "land:SurfaceAccumulation(land:DiscardedMaterial)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Illustrative evidence only. No test of this example is required."
+        criterion:
+          {kind: "qualification", participant: "patch", type: "ATTRIBUTE", predicate: "land:WasteDisposal", present: true,
+             support: {space: "reference-patch", time: "reference-year", aggregation: "patch-character"}}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "WasteAccumulation"
+        note: "Discarded material forms a surface layer or heap."
+  - code: "ArtificialChange"
+    alias: ArtificialChange
+    label: "Artificial Change"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: []
+    notes:
+      - "Artificial surface is developing or being lost. The direction is unspecified."
+      - "Counterexample WC-50. Built cover alone does not establish change."
+    rule:
+      schemaVersion: 2
+      composition: "land:ChangingCoverage(land:ArtificialSurface)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Illustrative evidence only. No test of this example is required."
+        criterion:
+          {kind: "qualification", participant: "patch", type: "ATTRIBUTE", predicate: "land:UnderConstruction", present: true,
+             support: {space: "reference-patch", time: "reference-year", aggregation: "patch-character"}}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "ArtificialChange"
+        note: "Artificial surface is developing or being lost. The direction is unspecified."
+  - code: "WoodyChange"
+    alias: WoodyChange
+    label: "Woody Change"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: []
+    notes:
+      - "Woody vegetation is developing, recovering or being lost."
+      - "Counterexample WC-10. Tree cover alone does not establish a change."
+    rule:
+      schemaVersion: 2
+      composition: "land:ChangingCoverage(land:WoodyVegetation)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Illustrative evidence only. No test of this example is required."
+        criterion:
+          {kind: "qualification", participant: "patch", type: "ATTRIBUTE", predicate: "land:WoodlandRecovery", present: true,
+             support: {space: "reference-patch", time: "reference-year", aggregation: "patch-character"}}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "WoodyChange"
+        note: "Woody vegetation is developing, recovering or being lost."
+  - code: "RecreationSite"
+    alias: RecreationSite
+    label: "Recreation Site"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: []
+    notes:
+      - "A recreation or sport function characterizes the mapped unit. No specific surface material is required."
+      - "Counterexample CLC-141. An urban park can contain an incidental playground."
+    rule:
+      schemaVersion: 2
+      composition: "land:ArealCoverage(land:SurfaceComponent)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        {kind: "qualification", participant: "patch", type: "ATTRIBUTE", predicate: "land:RecreationAndSportUse", present: true,
+           support: {space: "reference-patch", time: "reference-year", aggregation: "patch-character"}}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "RecreationSite"
+        note: "A recreation or sport function characterizes the mapped unit. No specific surface material is required."
+  - code: "MixedCropParcel"
+    alias: MixedCropParcel
+    label: "Mixed Crop Parcel"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: []
+    notes:
+      - "Annual and perennial crops occur together within a parcel."
+      - "Counterexample CLC-242. Different crops on neighbouring parcels do not establish within-parcel mixture."
+    rule:
+      schemaVersion: 2
+      composition: "land:WithinParcelMixture(land:AnnualCrop,land:PerennialCrop)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Illustrative evidence only. No test of this example is required."
+        criterion:
+          {kind: "constraint", maximum: null, maximumInclusive: false, minimum: 0.5, minimumInclusive: false, observable: "land:AnnualCropFraction", participant: "patch",
+             support: {aggregation: "area-fraction", space: "reference-patch", time: "reference-year"}, unit: "1"}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "MixedCropParcel"
+        note: "Annual and perennial crops occur together within a parcel."
+  - code: "AgriculturalMosaic"
+    alias: AgriculturalMosaic
+    label: "Agricultural Mosaic"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: []
+    notes:
+      - "A mosaic of agricultural parcels or patches occurs. Other components are unspecified."
+      - "Counterexample CLC-211. Delineated crop parcels alone do not establish a mosaic."
+    rule:
+      schemaVersion: 2
+      composition: "land:ParcelMosaic(land:AgriculturalLand)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Illustrative evidence only. No test of this example is required."
+        criterion:
+          {kind: "constraint", maximum: 25, maximumInclusive: false, minimum: null, minimumInclusive: false, observable: "land:LargestComponentParcelArea", participant: "patch",
+             support: {aggregation: "maximum-parcel-area", space: "reference-patch", time: "reference-year"}, unit: "ha"}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "AgriculturalMosaic"
+        note: "A mosaic of agricultural parcels or patches occurs. Other components are unspecified."
+  - code: "FarmAndNaturalMosaic"
+    alias: FarmAndNaturalMosaic
+    label: "Farm And Natural Mosaic"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: []
+    notes:
+      - "Agricultural and natural cover occur as distinct parts of a parcel mosaic, without a shared minimum share."
+      - "Counterexample CLC-242. A maximum natural share does not establish a natural patch."
+    rule:
+      schemaVersion: 2
+      composition: "land:ParcelMosaic(land:AgriculturalLand,land:NaturalCover)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Illustrative evidence only. No test of this example is required."
+        criterion:
+          {kind: "constraint", maximum: 0.75, maximumInclusive: false, minimum: 0.25, minimumInclusive: false, observable: "land:NaturalPatchFraction", participant: "patch",
+             support: {aggregation: "area-fraction", space: "reference-patch", time: "reference-year"}, unit: "1"}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "FarmAndNaturalMosaic"
+        note: "Agricultural and natural cover occur as distinct parts of a parcel mosaic, without a shared minimum share."
+  - code: "TreesAboveFarms"
+    alias: TreesAboveFarms
+    label: "Trees Above Farms"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: []
+    notes:
+      - "Trees form an upper layer above agricultural land."
+      - "Counterexample CLC-222. An orchard does not establish a separate lower agricultural layer."
+    rule:
+      schemaVersion: 2
+      composition: "land:OverstoreyAbove(land:Tree,land:AgriculturalLand)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Illustrative evidence only. No test of this example is required."
+        criterion:
+          {kind: "qualification", participant: "patch", type: "ATTRIBUTE", predicate: "land:AgroforestryManagement", present: true,
+             support: {space: "reference-patch", time: "reference-year", aggregation: "patch-character"}}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "TreesAboveFarms"
+        note: "Trees form an upper layer above agricultural land."
+  - code: "Peat"
+    alias: Peat
+    label: "Peat"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: []
+    notes:
+      - "A peat surface occurs. Neither active accumulation nor present waterlogging follows."
+      - "Counterexample CLC-411. Waterlogged herbs do not establish peat."
+    rule:
+      schemaVersion: 2
+      composition: "land:ArealCoverage(land:Peat)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Illustrative evidence only. No test of this example is required."
+        criterion:
+          {kind: "qualification", participant: "patch", type: "ATTRIBUTE", predicate: "land:MireOrigin", present: true,
+             support: {space: "reference-patch", time: "reference-year", aggregation: "patch-character"}}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "Peat"
+        note: "A peat surface occurs. Neither active accumulation nor present waterlogging follows."
+  - code: "ImpoundedWater"
+    alias: ImpoundedWater
+    label: "Impounded Water"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: []
+    notes:
+      - "Surface water occupies embanked or partitioned basins, independent of salinity or use."
+      - "Counterexample CLC-512. Standing water alone does not establish embankments."
+    rule:
+      schemaVersion: 2
+      composition: "land:ImpoundedBasins(land:SurfaceWater)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Illustrative evidence only. No test of this example is required."
+        criterion:
+          {kind: "qualification", participant: "patch", type: "ATTRIBUTE", predicate: "land:SaltEvaporationUse", present: true,
+             support: {space: "reference-patch", time: "reference-year", aggregation: "patch-character"}}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "ImpoundedWater"
+        note: "Surface water occupies embanked or partitioned basins, independent of salinity or use."
+  - code: "WaterChannel"
+    alias: WaterChannel
+    label: "Water Channel"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: []
+    notes:
+      - "Surface water follows a channel. Neither tidal influence nor a minimum width is required."
+      - "Counterexample WC-80. Water duration does not establish channel form."
+    rule:
+      schemaVersion: 2
+      composition: "land:LinearChannel(land:SurfaceWater)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Illustrative evidence only. No test of this example is required."
+        criterion:
+          {kind: "qualification", participant: "patch", type: "ATTRIBUTE", predicate: "land:TidalInfluence", present: true,
+             support: {space: "reference-patch", time: "reference-year", aggregation: "patch-character"}}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "WaterChannel"
+        note: "Surface water follows a channel. Neither tidal influence nor a minimum width is required."
+  - code: "BarrierEnclosedWater"
+    alias: BarrierEnclosedWater
+    label: "Barrier Enclosed Water"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: []
+    notes:
+      - "A barrier limits exchange between the water body and adjacent waters."
+      - "Counterexample CLC-523. Open marine water need not have an enclosing barrier."
+    rule:
+      schemaVersion: 2
+      composition: "land:BarrierEnclosedWater(land:SurfaceWater)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Illustrative evidence only. No test of this example is required."
+        criterion:
+          {kind: "qualification", participant: "patch", type: "ATTRIBUTE", predicate: "land:CoastalSetting", present: true,
+             support: {space: "reference-patch", time: "reference-year", aggregation: "patch-character"}}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "BarrierEnclosedWater"
+        note: "A barrier limits exchange between the water body and adjacent waters."
+  - code: "FloodExposureCycle"
+    alias: FloodExposureCycle
+    label: "Flood Exposure Cycle"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: []
+    notes:
+      - "Inundation and exposure recur in alternation. Neither use nor driver is specified."
+      - "Counterexample IGBP-11. Permanently inundated ground need not emerge cyclically."
+    rule:
+      schemaVersion: 2
+      composition: "land:RecurringAlternation(land:InundatedGround,land:ExposedGround)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Illustrative evidence only. No test of this example is required."
+        criterion:
+          {kind: "qualification", participant: "patch", type: "ATTRIBUTE", predicate: "land:SeasonalInundation", present: true,
+             support: {space: "reference-patch", time: "reference-year", aggregation: "patch-character"}}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "FloodExposureCycle"
+        note: "Inundation and exposure recur in alternation. Neither use nor driver is specified."
+  - code: "TidalExposureCycle"
+    alias: TidalExposureCycle
+    label: "Tidal Exposure Cycle"
+    entryVerification: UNVERIFIED
+    definitionReview: DRAFT
+    classParents: ["FloodExposureCycle"]
+    notes:
+      - "Tides repeatedly inundate ground that is also exposed."
+      - "Counterexample CLC-213. Managed flooding of rice need not be tidal."
+    rule:
+      schemaVersion: 2
+      composition: "land:RecurringAlternation(land:InundatedGround,land:ExposedGround)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        {kind: "qualification", participant: "patch", type: "ATTRIBUTE", predicate: "land:TidalInundation", present: true,
+           support: {space: "reference-patch", time: "reference-year", aggregation: "patch-character"}}
+      provenance:
+        source: "urn:klab:land:dependencies:1"
+        sourceCode: "TidalExposureCycle"
+        note: "Tides repeatedly inundate ground that is also exposed."

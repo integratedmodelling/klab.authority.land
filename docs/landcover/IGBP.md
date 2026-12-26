@@ -1,6 +1,6 @@
 # MODIS IGBP (MCD12Q1 LC_Type1) land-cover rules
 
-This catalog contains 17 class interpretations. The product assigns an annual class to a nominal 500 m pixel. Code 17 denotes water. Fill value 255 records missing input and has no class rule. Ranges written with a dash are closed at both ends. This preserves the published overlap at 30% tree cover. [MODIS Collection 6.1 guide, Table 3](https://lpdaac.usgs.gov/documents/1409/MCD12_User_Guide_V61.pdf#page=9)
+This catalog contains 17 class interpretations. The product assigns an annual class to a nominal 500 m pixel. Code 17 denotes water. Fill value 255 records missing input and has no class rule. The notes identify local decisions at shared boundaries and explain how the mixed-forest interval constrains the other forest classes. [MODIS Collection 6.1 guide, Table 3](https://lpdaac.usgs.gov/documents/1409/MCD12_User_Guide_V61.pdf#page=9)
 
 Each block gives the exact ordered composition followed by its typed criteria. Short criterion names belong to `land:` and refer to the root `patch` (`land:CoverPatch`). Brackets include the endpoint and parentheses exclude it. The unit `1` denotes a fraction. The name after `@` is the aggregation and an optional suffix changes the time support from `reference-year`. Attributes use `patch-character`. The proposed configurations, measurement conventions and activation example are in the [prototype guide](README.md). [Runtime catalog](../../src/main/resources/catalogs/igbp_modis61_rules_v1.yaml)
 
@@ -8,20 +8,24 @@ Each block gives the exact ordered composition followed by its typed criteria. S
 
 Forest led by evergreen conifers, with trees above 2 m and over 60% tree cover.
 
+Table 3 gives a 40–60% range for each leaf habit in mixed forest. To keep this class distinct from code 5, LAND requires evergreen crowns to occupy more than 60% of the tree canopy.
+
 ```text
 land:DominantCover(land:EvergreenNeedleleafTree)
-ALL(TreeFraction ∈ (0.6, +∞) 1 @area-fraction, CanopyHeight ∈ (2, +∞) m @tree-stratum-height)
+ALL(TreeFraction ∈ (0.6, +∞) 1 @area-fraction, CanopyHeight ∈ (2, +∞) m @tree-stratum-height, EvergreenCrownShare ∈ (0.6, +∞) 1 @share-of-tree-canopy)
 ```
 
-The two numerical tests describe the tree stratum as a whole. Dominance of the evergreen needleleaf group has no separate numeric threshold in Table 3.
+Tree cover and canopy height describe the whole tree stratum. Table 3 gives no separate numeric threshold for needleleaf dominance.
 
 ## 2 · Evergreen broadleaf forests
 
 Evergreen broadleaved or palmate trees dominate a canopy above 2 m covering over 60% of the patch.
 
+Table 3 gives a 40–60% range for each leaf habit in mixed forest. To keep this class distinct from code 5, LAND requires evergreen crowns to occupy more than 60% of the tree canopy.
+
 ```text
 land:DominantCover(land:EvergreenBroadleafTree)
-ALL(TreeFraction ∈ (0.6, +∞) 1 @area-fraction, CanopyHeight ∈ (2, +∞) m @tree-stratum-height)
+ALL(TreeFraction ∈ (0.6, +∞) 1 @area-fraction, CanopyHeight ∈ (2, +∞) m @tree-stratum-height, EvergreenCrownShare ∈ (0.6, +∞) 1 @share-of-tree-canopy)
 ```
 
 The broadleaf functional group includes evergreen palms here. The rule measures total tree cover separately from leaf traits.
@@ -30,9 +34,11 @@ The broadleaf functional group includes evergreen palms here. The rule measures 
 
 Deciduous needleleaf trees, typically larch, dominate a forest above the height and cover thresholds.
 
+Table 3 gives a 40–60% range for each leaf habit in mixed forest. To keep this class distinct from code 5, LAND requires deciduous crowns to occupy more than 60% of the tree canopy.
+
 ```text
 land:DominantCover(land:DeciduousNeedleleafTree)
-ALL(TreeFraction ∈ (0.6, +∞) 1 @area-fraction, CanopyHeight ∈ (2, +∞) m @tree-stratum-height)
+ALL(TreeFraction ∈ (0.6, +∞) 1 @area-fraction, CanopyHeight ∈ (2, +∞) m @tree-stratum-height, DeciduousCrownShare ∈ (0.6, +∞) 1 @share-of-tree-canopy)
 ```
 
 Both leaf habit and leaf form matter. Treating all conifers as evergreen would erase this class.
@@ -41,19 +47,23 @@ Both leaf habit and leaf form matter. Treating all conifers as evergreen would e
 
 Deciduous broadleaved trees form the dominant group in a canopy over 2 m tall with tree cover above 60%.
 
+Table 3 gives a 40–60% range for each leaf habit in mixed forest. To keep this class distinct from code 5, LAND requires deciduous crowns to occupy more than 60% of the tree canopy.
+
 ```text
 land:DominantCover(land:DeciduousBroadleafTree)
-ALL(TreeFraction ∈ (0.6, +∞) 1 @area-fraction, CanopyHeight ∈ (2, +∞) m @tree-stratum-height)
+ALL(TreeFraction ∈ (0.6, +∞) 1 @area-fraction, CanopyHeight ∈ (2, +∞) m @tree-stratum-height, DeciduousCrownShare ∈ (0.6, +∞) 1 @share-of-tree-canopy)
 ```
 
-Use a functional group rather than requiring a particular genus. The strict height and cover bounds are shared across the four forest classes.
+The broadleaf group spans many genera. The four single-habit classes share the same tree cover and height thresholds.
 
 ## 5 · Mixed forests
 
 Closed forest with evergreen and deciduous trees each accounting for 40–60% of the tree layer.
 
+The tree layer is diagnostic. The two positive crown shares retain evergreen and deciduous components without assigning dominance to either one.
+
 ```text
-land:ArealCoverage(land:EvergreenTree,land:DeciduousTree)
+land:DominantCover(land:Tree)
 ALL(ALL(TreeFraction ∈ (0.6, +∞) 1 @area-fraction, CanopyHeight ∈ (2, +∞) m @tree-stratum-height), EvergreenCrownShare ∈ [0.4, 0.6] 1 @share-of-tree-canopy, DeciduousCrownShare ∈ [0.4, 0.6] 1 @share-of-tree-canopy)
 ```
 
@@ -90,18 +100,20 @@ land:ArealCoverage(land:Tree)
 ALL(TreeFraction ∈ [0.3, 0.6] 1 @area-fraction, CanopyHeight ∈ (2, +∞) m @tree-stratum-height)
 ```
 
-Table 3 supplies a tree criterion. An obligatory grass abundance or understory ratio would add a condition. The printed boundary at 30% is shared with code 9.
+Table 3 supplies a tree criterion. An obligatory grass abundance or understory ratio would add a condition. The local rule assigns the shared 30% tree cover boundary to code 8.
 
 ## 9 · Savannas
 
-Savanna with 10–30% tree cover and canopy height above 2 m.
+Savanna with canopy height above 2 m in the lower tree-cover band starting at 10%.
+
+Table 3 gives 30% tree cover as an endpoint for both savanna classes. LAND assigns exactly 30% to woody savanna (code 8) so the two classes cannot both match.
 
 ```text
 land:ArealCoverage(land:Tree)
-ALL(TreeFraction ∈ [0.1, 0.3] 1 @area-fraction, CanopyHeight ∈ (2, +∞) m @tree-stratum-height)
+ALL(TreeFraction ∈ [0.1, 0.3) 1 @area-fraction, CanopyHeight ∈ (2, +∞) m @tree-stratum-height)
 ```
 
-At 30% the printed ranges for codes 8 and 9 touch. The prototype preserves this ambiguity so that a measurement can satisfy both.
+The canopy height test is shared with woody savanna.
 
 ## 10 · Grasslands
 
@@ -116,14 +128,16 @@ The guide specifies annual life history and height. Naturalness, grazing and a f
 
 ## 11 · Permanent wetlands
 
-Persistent inundation with 30–60% water cover and more than 10% vegetation.
+Persistent inundation with water cover starting at 30% and more than 10% vegetation.
+
+LAND excludes the 60% water endpoint of the Table 3 wetland range to avoid overlap with code 17. Code 17 still requires evidence that permanent water bodies cover at least 60% of the patch.
 
 ```text
 land:ArealCoverage(land:SurfaceWater,land:Vegetation)
-ALL(PermanentlyInundated, WaterFraction ∈ [0.3, 0.6] 1 @area-fraction, VegetationFraction ∈ (0.1, +∞) 1 @area-fraction)
+ALL(PermanentlyInundated, WaterFraction ∈ [0.3, 0.6) 1 @area-fraction, VegetationFraction ∈ (0.1, +∞) 1 @area-fraction)
 ```
 
-Water and vegetation can overlap in plan view. Their independent bounds are neither a two-component partition nor a duration ratio.
+Water and vegetation can overlap in plan view. Each fraction uses the whole patch as its denominator.
 
 ## 12 · Croplands
 
@@ -149,11 +163,13 @@ A built surface fraction suffices for this prototype. Settlement use and continu
 
 ## 14 · Cropland/natural vegetation mosaics
 
-Small cultivated plots account for 40–60% of a mosaic with natural tree, shrub or herb cover.
+Small cultivated plots occupy at least 40% of a mosaic with natural tree, shrub or herb cover.
+
+LAND excludes the 60% cropland endpoint of the Table 3 mosaic range because code 12 explicitly includes patches with at least 60% cropland.
 
 ```text
 land:ParcelMosaic(land:Cropland,land:NaturalVegetation)
-ALL(CroplandFraction ∈ [0.4, 0.6] 1 @area-fraction, FineGrainedCultivation)
+ALL(CroplandFraction ∈ [0.4, 0.6) 1 @area-fraction, FineGrainedCultivation)
 ```
 
 Only the cultivated share has numerical bounds. The natural component can have several growth forms. No mandatory equal mixture is implied.

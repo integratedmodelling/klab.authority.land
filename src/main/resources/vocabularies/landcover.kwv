@@ -13,6 +13,24 @@ configuration HorizontalArrangement
         (ArealCoverage
             "Each argument occurs somewhere on the classified footprint. Multiple materials can overlap in projection. Argument positions are stable and carry no ranking."
             has children
+            (ParcelCoverage
+                "The argument occupies one or more delineated parcels on the footprint. Purpose, management and regular spacing are separate."
+                has children
+                (ManagedParcels
+                    "The argument occupies cultivated parcels under management, including rotational fallow."
+                    has children
+                        (PlantedStand
+                            "Deliberately established perennial crop parcels, including inter-row space. Uniform spacing is optional."
+                            metadata { "land:unaryArgumentContract": "urn:land:arguments:areal-material:1" }
+                        )
+                    metadata { "land:unaryArgumentContract": "urn:land:arguments:areal-material:1" }
+                )
+                metadata { "land:unaryArgumentContract": "urn:land:arguments:areal-material:1" }
+            ),
+            (DominantCover
+                "The single argument identifies the prevailing cover or diagnostic upper stratum on the footprint. Its presence is guaranteed. Neither a majority area nor a particular fraction follows. Lower layers may cover more ground."
+                metadata { "land:unaryArgumentContract": "urn:land:arguments:areal-material:1" }
+            ),
                 (ContinuousCoverage
                     "One material forms a connected cover matrix at the mapping grain. Minor holes are admissible. Density is measured separately."
                     metadata { "land:unaryArgumentContract": "urn:land:arguments:areal-material:1" }
@@ -23,34 +41,39 @@ configuration HorizontalArrangement
                 )
             metadata { "land:unaryArgumentContract": "urn:land:arguments:areal-material:1" }
         ),
-        DominantCover
-            "The argument is the diagnostic, prevailing cover or upper life-form stratum. For trees the understory may occupy more area. No universal majority threshold is implied.",
         LinearNetwork
-            "A connected network of elongated transport corridors with their associated margins.",
+            "The argument occupies a connected network of elongated corridors with their margins. Purpose and material are separate.",
         (LinearChannel
-            "A channel conveys the water argument along its axis. The channel can be engineered or natural."
+            "A channel conveys the water argument along its axis. The channel can be engineered or
+             natural."
             has children
-                TidalChannel
-                    "Channel flow and stage at a river mouth respond to the tide."
-        ),
-        (ManagedParcels
-            "The argument is the land or crop under management within cultivated parcels, including a temporary fallow phase."
-            has children
-                PlantedStand
-                    "The argument is the deliberately planted perennial component. Inter-row ground remains part of its parcel. Uniform spacing is optional."
+                (TidalChannel
+                    "A channel that conveys its water argument and whose flow or stage responds
+                     to the tide."
+                    metadata { "land:unaryArgumentContract": "urn:land:arguments:channel-water:1" }
+                )
+            metadata { "land:unaryArgumentContract": "urn:land:arguments:channel-water:1" }
         ),
         WithinParcelMixture
-            "All listed agricultural uses occur on the same parcel, side by side or along its boundaries.",
+            "All listed components occur together on the same parcel, including its margins. Neighbouring parcels alone cannot supply this relation.",
         ParcelMosaic
-            "Multiple neighbouring parcels or small patches form a mosaic. Arguments identify kinds of components. In the unary form the criteria specify the mixture within that kind.",
-        ExcavatedCoverage
-            "The argument is material cut or removed to form a surface working. Flooding can obscure the excavated face.",
-        DepositedCoverage
-            "The argument accumulates in a surface deposit.",
+            "Several neighbouring parcels or small patches form a mosaic. Each argument occurs in it. A single argument names the shared kind whose mixture the criteria describe.",
+        (SurfaceCut
+            "The argument forms the faces or bed of a cut or hollow, possibly under water. Origin and use are unspecified."
+            has children
+                ExcavatedCoverage
+                    "A cut formed by removing the argument in a surface working. Flooding can obscure the excavated face."
+        ),
+        (SurfaceAccumulation
+            "The argument forms a surface layer or heap of accumulated material, independent of how it arrived."
+            has children
+                DepositedCoverage
+                    "The argument has been deposited in a surface accumulation."
+        ),
         ImpoundedBasins
-            "Embankments or partitions contain the water argument in managed basins.",
+            "Embankments or partitions contain the water argument in basins. Operation and use are separate.",
         BarrierEnclosedWater
-            "A coastal barrier bounds the water argument and limits exchange with the open sea, which can be intermittent.";
+            "A barrier bounds the water argument and limits exchange with adjacent water. Openings may be intermittent.";
 
 configuration VerticalArrangement
     "Orders components by their position above the same footprint."
@@ -66,26 +89,30 @@ configuration TemporalArrangement
         PersistentCoverage
             "The cover component persists across successive seasons of its management or ecological regime. Momentary visibility alone is insufficient.",
         ChangingCoverage
-            "The argument is developing, recovering or being lost. The typed criteria give the direction or disturbance.",
-        SeasonalAlternation
-            "The two phase states recur in sequence over the management or growing cycle. Duration, equal spacing and causal direction are unspecified.",
-        TidalAlternation
-            "The two substrate states recur with tidal inundation and exposure. The starting phase and duration vary by site.";
+            "The argument is the component developing, recovering or being lost over the reference interval. This relation alone establishes neither current presence nor the cause or direction of change.",
+        (RecurringAlternation
+            "Two ground states alternate on the same footprint. Arguments identify phases in cyclic order, without a starting date, frequency or driver."
+            has children
+                SeasonalAlternation
+                    "The two states alternate over successive management or growing cycles.",
+                TidalAlternation
+                    "The two states alternate with tidal inundation and exposure."
+        );
 
 // Identities of materials, functional groups and land uses
 identity SurfaceComponent
     "A constituent or occupied land surface on the patch."
     has children
         (ArtificialSurface
-            "Land surfaced, stabilized or built upon by people."
+            "Surface modified by construction, stabilization or paving. The extent of ground sealing is unspecified."
             has children
                 ImperviousSurface
                     "An artificial feature sealing the ground in plan view, including paving and building footprints.",
                 (BuiltStructure
-                    "A building, constructed way, roof or other man-made structure."
+                    "The footprint of a building, constructed way or other structure, including permeable construction."
                     has children
                         TransportInfrastructure
-                            "Ground facilities and structures supporting movement of people or goods."
+                            "Constructed ways, terminals and associated facilities for movement. Current operation and transport mode are separate."
                 )
         ),
         DiscardedMaterial
@@ -94,12 +121,12 @@ identity SurfaceComponent
             "Geological or soil material forming part of a surface."
             has children
                 (ExposedMineral
-                    "Exposed soil, sand or rock."
+                    "Unvegetated mineral cover exposed on the mapped surface, including soil, sand and rock. Buried material and exposed peat are separate."
                     has children
                         LooseMineral
-                            "Unconsolidated sand, pebbles or gravel.",
+                            "Exposed deposits of sand, pebbles or gravel. Source and landform are separate.",
                         Rock
-                            "Exposed consolidated rock, coarse fragments or scree."
+                            "Exposed outcrop, large rock fragments or scree. This is surface cover, independent of the underlying bedrock type."
                 ),
                 Peat
                     "Accumulated partly decomposed organic material."
@@ -117,7 +144,7 @@ identity SurfaceComponent
                     "Plants with persistent woody axes."
                     has children
                         (Tree
-                            "Tree growth form, including palms when admitted by the legend."
+                            "Tree cover on the patch, including palms where the legend admits them. Leaf form and leaf retention vary independently. Mixture shares refer to the canopy, not the entire footprint."
                             has children
                                 ForestryTree
                                     "Tree retained or planted as a forest component for shade, timber or other forest products. Includes oaks and shade palms in agroforestry.",
@@ -154,7 +181,7 @@ identity SurfaceComponent
                             "Woody perennial of shrub growth form."
                             has children
                                 (NaturalShrub
-                                    "Naturally occurring shrub, typically with several persistent stems."
+                                    "Shrub cover of natural or seminatural origin. Several persistent stems are typical, not defining."
                                     is land:NaturalVegetation
                                 ),
                                 DwarfShrub
@@ -171,10 +198,9 @@ identity SurfaceComponent
                         (NaturalHerb
                             "Natural or seminatural herbaceous vegetation."
                             is land:NaturalVegetation
-                            has children
-                                WetlandHerb
-                                    "Hydrophilic herbaceous growth form."
                         ),
+                        WetlandHerb
+                            "Herbaceous growth form associated with wet settings. That association does not establish a natural or seminatural origin.",
                         Graminoid
                             "Grass or grass-like herb."
                 ),
@@ -187,14 +213,14 @@ identity SurfaceComponent
             "Ground under agricultural management, including crops and pasture."
             has children
                 (Cropland
-                    "Land used for cultivated crops."
+                    "Ground allocated to cultivated crops, including rotational fallow. An occupied parcel need not have a visible crop canopy."
                     has children
                         ArableLand
                             "Land in a rotation of non-permanent crops, including rotation fallow.",
                         AnnualCrop
-                            "Herbaceous crop grown in an annual cultivation cycle.",
+                            "Ground occupied by an annual herbaceous crop over its cultivation cycle. Crop identity alone gives no harvest date.",
                         (PerennialCrop
-                            "Cultivated perennial plant occupation."
+                            "Ground occupied by deliberately established perennial crops, including space between rows."
                             has children
                                 Grapevine
                                     "Cultivated grape-bearing vine.",
@@ -212,26 +238,25 @@ identity SurfaceComponent
                     "Water conveyed by a channel.",
                 StandingWater
                     "Lentic water in a basin or impoundment.",
-                (SalineWater
-                    "Brackish to salt water."
-                    has children
-                        MarineWater
-                            "Water of a sea or ocean."
-                )
+                SalineWater
+                    "Brackish to salt water.",
+                MarineWater
+                    "Surface water of a sea or ocean. Its location does not establish a salinity range."
         ),
         InundatedGround
             "Ground with water over its surface during a phase.",
         ExposedGround
             "Ground exposed to air during a phase.",
         SnowOrIce
-            "Snow or glacier ice, separately or together.";
+            "Snow or glacier ice on the footprint, separately or together. Persistence, extent and the freezing of a water body are distinct findings.";
 
 // Required or excluded patch characteristics
 attribute FineGrainedCultivation
     "Individual cultivated plots are small relative to the footprint of the agricultural mosaic."
     applies to land:CoverPatch;
 attribute ResidentialFabric
-    "Settlement occupied chiefly by dwellings, with services and their associated grounds."
+    "Urban fabric occupied chiefly by dwellings whose footprints seal part of the ground in plan view. Services and associated grounds can occur. Neither the sealed fraction nor continuity follows."
+    implies land:ImperviousSurface
     applies to land:CoverPatch;
 attribute IndustrialUse
     "Industrial production, processing or storage is a primary use."
@@ -249,10 +274,10 @@ attribute RailTransport
     "Site serves rail traffic."
     applies to land:CoverPatch;
 attribute WaterTransport
-    "Site serves vessels or port operations."
+    "The mapped site is dedicated to vessels or port operations."
     applies to land:CoverPatch;
-attribute AirTransport
-    "Site contains recognizable facilities for airborne transport."
+deniable attribute AirTransport
+    "The mapped site is dedicated to airborne transport."
     applies to land:CoverPatch;
 attribute MineralExtraction
     "Site is used for surface mineral extraction or retains the diagnostic working."
@@ -265,24 +290,36 @@ attribute UnderConstruction
     applies to land:CoverPatch;
 attribute UrbanGreenSpace
     "Vegetated amenity or ornamental open space embedded in or partly enclosed by settlement."
-    deniable applies to land:CoverPatch;
-attribute SportUse
-    "Site is arranged for sport."
-    applies to land:CoverPatch;
-attribute LeisureUse
-    "Site is arranged for recreation or leisure."
-    applies to land:CoverPatch;
+    implies land:Vegetation
+    deniable applies to land:CoverPatch
+    metadata { "land:diagnosticUse": "true" };
+deniable attribute RecreationAndSportUse
+    "The mapped site is dedicated to recreation, sport or both."
+    applies to land:CoverPatch
+    has children
+        (SportUse
+            "Sport is a defining use of the mapped site."
+            deniable
+            metadata { "land:diagnosticUse": "true" }
+        ),
+        (LeisureUse
+            "Recreation or leisure is a defining use of the mapped site."
+            deniable
+            metadata { "land:diagnosticUse": "true" }
+        );
+
 attribute RainfedCultivation
     "Rainfall is the principal water supply to arable crops, allowing occasional supplemental watering."
     applies to land:CoverPatch;
 attribute RegularIrrigation
-    "Arable production uses regular artificial water supply."
-    applies to land:CoverPatch;
+    "Arable production receives a regular artificial water supply. Occasional supplemental watering or idle irrigation works alone do not qualify."
+    deniable applies to land:CoverPatch;
 attribute FixedIrrigationWorks
     "Permanent irrigation infrastructure serves the parcel."
     applies to land:CoverPatch;
 attribute PaddyRiceCultivation
     "Managed for flooded rice production across the rotation."
+    is land:ArableCultivation
     applies to land:CoverPatch;
 attribute FruitProduction
     "Woody crops are maintained to harvest fruit, berries or nuts."
@@ -290,14 +327,18 @@ attribute FruitProduction
 attribute GrazingUse
     "Ground is used by grazing livestock."
     applies to land:CoverPatch;
+attribute HeathMaintenance
+    "Grazing, cutting or comparable intervention keeps the patch in a low heath or moor state."
+    applies to land:CoverPatch;
 attribute ForageMowing
     "The sward is cut for hay, silage or other forage."
     applies to land:CoverPatch;
 attribute StrongHumanDisturbance
     "Recurrent human disturbance maintains a grass-dominated sward."
     applies to land:CoverPatch;
-attribute ArableCultivation
+deniable attribute ArableCultivation
     "Ground is managed for arable production."
+    implies land:Cropland
     applies to land:CoverPatch;
 attribute AgroforestryManagement
     "The tree layer and the cultivated or grazed understory are deliberately managed together."
@@ -311,11 +352,26 @@ attribute LowHumanInfluence
 attribute LowProductivity
     "Standing herbaceous vegetation has comparatively low production in its local setting."
     applies to land:CoverPatch;
+attribute CoverPersistence
+    "The diagnostic cover component persists across the seasonal test appropriate to that component. No common duration or area threshold follows."
+    applies to land:CoverPatch;
+
+attribute PersistentSward
+    "The grass-dominated sward persists across growing seasons outside a temporary arable rotation. Use and natural origin are independent."
+    is land:CoverPersistence
+    implies land:Graminoid
+    applies to land:CoverPatch;
+
+deniable attribute YoungAfforestation
+    "Planted young trees are converting the patch towards forest, even where the original low vegetation still prevails."
+    is land:WoodlandRecovery
+    applies to land:CoverPatch;
+
 attribute ClimaxScrub
     "Shrub formation is a mature persistent vegetation state in its setting."
     applies to land:CoverPatch;
 attribute WoodlandRecovery
-    "Tree or shrub cover is regenerating or colonizing towards woodland."
+    "Trees or shrubs are regenerating, colonizing or being established towards woodland."
     applies to land:CoverPatch;
 attribute WoodlandDegradation
     "Woodland is losing tree structure and transitioning to a more open woody state."
@@ -326,11 +382,17 @@ attribute NaturalSedimentLandform
 attribute NaturallyExposedGround
     "Uncovered portions are natural bare ground."
     applies to land:CoverPatch;
-attribute VisibleBurnScar
-    "Fresh fire effects are distinguishable on the previously vegetated ground."
+attribute PriorNaturalVegetation
+    "Immediately before the mapped change, the affected vegetation was natural or seminatural. Its continued presence is a separate question."
+    applies to land:CoverPatch;
+
+deniable attribute VisibleBurnScar
+    "A fresh fire scar is still diagnostic of the patch at observation time. Lingering damage or scattered traces alone do not qualify."
     applies to land:CoverPatch;
 attribute Perennial
-    "Snow or ice persists through the local annual melt minimum."
+    "Snow or glacier ice persists through the local annual melt minimum. A count of snowy months alone cannot establish this."
+    is land:CoverPersistence
+    implies land:SnowOrIce
     applies to land:CoverPatch;
 attribute InlandSetting
     "Patch occupies an inland setting."
@@ -354,37 +416,53 @@ attribute SaltEvaporationUse
     "Pans serve or retain the layout of evaporative salt production."
     applies to land:CoverPatch;
 attribute IntertidalFlat
-    "A relatively level unvegetated shore surface lies between local low and high water marks."
+    "An open shore surface between local low and high water marks. Seaweed or scattered salt-tolerant plants can occur on this predominantly bare surface."
     applies to land:CoverPatch;
 attribute WaterPresentMostOfYear
     "Standing surface water is characteristic through most of a typical year."
     applies to land:CoverPatch;
-attribute RiverMouth
+deniable attribute TidalInfluence
+    "Water level or flow on the patch responds to tides. Location, salinity and inundation duration are separate."
+    applies to land:CoverPatch;
+
+deniable attribute RiverMouth
     "Site lies at a river outlet to coastal waters."
     applies to land:CoverPatch;
 attribute SeawardOfLowWater
     "Site is seaward of the local low-water limit."
     applies to land:CoverPatch;
-attribute PermanentlyInundated
+deniable attribute PermanentlyInundated
     "Inundation persists through the annual cycle."
+    implies land:SurfaceWater
     applies to land:CoverPatch;
 attribute MangroveStand
     "The patch supports a salt-tolerant mangrove community."
+    implies land:SaltTolerantVegetation
     deniable applies to land:CoverPatch;
 attribute GreenhouseCultivation
     "The crop is cultivated under greenhouse cover."
     deniable applies to land:CoverPatch;
-attribute RegularlyFlooded
-    "Ground floods recurrently across its normal hydrological cycle."
-    applies to land:CoverPatch;
+deniable attribute RegularlyFlooded
+    "The ground floods recurrently across its normal hydrological cycle."
+    implies land:FloodProne
+    applies to land:CoverPatch
+    has children
+        SeasonalInundation
+            "Inundation of the patch recurs in a seasonal management or growing cycle.",
+        (TidalInundation
+            "Tides repeatedly inundate the patch. A water-level response alone does not establish flooding."
+            is land:TidalInfluence
+        );
 attribute ShelteredTropicalCoast
     "Patch lies on a sheltered tropical shore, island margin or estuary."
     applies to land:CoverPatch;
 attribute MossCover
     "Moss forms a diagnostic part of the surface cover."
+    implies land:Cryptogam
     applies to land:CoverPatch;
 attribute LichenCover
     "Lichen forms a diagnostic part of the surface cover."
+    implies land:Cryptogam
     applies to land:CoverPatch;
 
 // Numeric observables on the classified patch
@@ -399,17 +477,17 @@ length MappedCorridorWidth
     describes land:CoverPatch
     metadata { "odo:unit": "m" };
 quantity VineParcelFraction
-    "Share of patch area occupied by vineyard parcels, including inter-row space."
+    "Area assigned to vineyard parcels including inter-row space, divided by patch area. Exclude orchard and olive allocations."
     is imod:Proportion of land:CoverPatch
     describes land:CoverPatch
     metadata { "odo:unit": "1" };
 quantity FruitParcelFraction
-    "Share of patch area occupied by fruit, berry or nut plantation parcels."
+    "Area assigned to fruit, berry or nut orchards including inter-row space, divided by patch area. Exclude vineyard and olive allocations."
     is imod:Proportion of land:CoverPatch
     describes land:CoverPatch
     metadata { "odo:unit": "1" };
 quantity OliveParcelFraction
-    "Share of patch area occupied by olive cultivation parcels."
+    "Area assigned to olive groves including inter-row space, divided by patch area. Exclude vineyard and other orchard allocations."
     is imod:Proportion of land:CoverPatch
     describes land:CoverPatch
     metadata { "odo:unit": "1" };
@@ -503,18 +581,23 @@ quantity VegetationFraction
     is imod:Proportion of land:CoverPatch
     describes land:CoverPatch
     metadata { "odo:unit": "1" };
-quantity RockFraction
-    "Patch area occupied by exposed rock or coarse rock fragments divided by patch area."
+quantity PostFireRecoveryFraction
+    "Area on which regrowth has begun since the mapped fire divided by total patch area. It measures the extent of regrowth, independently of ecological recovery."
     is imod:Proportion of land:CoverPatch
     describes land:CoverPatch
     metadata { "odo:unit": "1" };
+quantity RockFraction
+    "Unvegetated exposed rock and coarse rock fragments divided by total patch area. This footprint is included in barren mineral ground on the same support."
+    is imod:Proportion of land:CoverPatch
+    describes land:CoverPatch
+    metadata { "odo:unit": "1", "land:areaFractionSubsetOf": "land:BarrenFraction" };
 duration TimeSinceFire
-    "Elapsed time between the last relevant wildfire and the reference observation."
+    "Elapsed time from the last fire affecting the mapped patch to the reference observation. It establishes neither the cause of the fire nor the area of regrowth."
     is imod:Duration of land:CoverPatch
     describes land:CoverPatch
     metadata { "odo:unit": "s" };
 quantity PerennialSnowIceFraction
-    "Share of the patch occupied by persistent snowfields or glacier ice at the seasonal minimum."
+    "Fraction of the patch occupied by persistent snowfields or glacier ice at the seasonal minimum. This measures area at minimum extent, independently of elapsed time."
     is imod:Proportion of land:CoverPatch
     describes land:CoverPatch
     metadata { "odo:unit": "1" };
@@ -549,12 +632,12 @@ quantity CroplandFraction
     describes land:CoverPatch
     metadata { "odo:unit": "1" };
 quantity SnowIceFraction
-    "Share of patch area occupied by snow or ice during the specified observation interval."
+    "Snow or glacier ice footprint divided by patch area at the observation interval. The time series can support a duration above a stated fraction."
     is imod:Proportion of land:CoverPatch
     describes land:CoverPatch
     metadata { "odo:unit": "1" };
 quantity BarrenFraction
-    "Area occupied by nonvegetated mineral ground divided by total patch area."
+    "Area of unvegetated exposed mineral soil, sand and rock divided by total patch area, counting each location once."
     is imod:Proportion of land:CoverPatch
     describes land:CoverPatch
     metadata { "odo:unit": "1" };
@@ -562,7 +645,7 @@ quantity PermanentWaterFraction
     "Area occupied by persistent water bodies divided by total patch area."
     is imod:Proportion of land:CoverPatch
     describes land:CoverPatch
-    metadata { "odo:unit": "1" };
+    metadata { "odo:unit": "1", "land:areaFractionSubsetOf": "land:WaterFraction" };
 quantity WoodyFraction
     "Union of the projected tree and shrub footprints divided by total patch area."
     is imod:Proportion of land:CoverPatch

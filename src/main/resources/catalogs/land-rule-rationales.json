@@ -20,19 +20,23 @@
         "rationale": "A road or rail corridor is defined by transport use and its mapped width, including associated strips. The 100 m bound is not a measurement of the carriageway or tracks alone."
       },
       "123": {
-        "ruleSha256": "689c05fca4bf38daf96086864675c4e7ae04f3f6203ca9741adf3410bf06e593",
-        "rationale": "Port infrastructure is identified by its service to water transport. A yard or dock within a port can fit the rule even when the mapped patch contains no open water."
+        "ruleSha256": "c5e143f58afd4111e4f3dcf5ad01a76cbef53ddc6a2793b6ffb6babf6a1c9e4c",
+        "rationale": "Port infrastructure serves water transport even when the mapped yard or dock contains no open water. LAND gives an airfield designation priority if both functions define the mapped unit. Incidental air traffic is compatible with a port.",
+        "previousRuleSha256": "689c05fca4bf38daf96086864675c4e7ae04f3f6203ca9741adf3410bf06e593",
+        "previousRationale": "Port infrastructure is identified by its service to water transport. A yard or dock within a port can fit the rule even when the mapped patch contains no open water."
       },
       "124": {
         "ruleSha256": "615592f6c533df2f3f504ebe5d0bd066c98743a8e7c151abb7eb25ddd921b8f7",
         "rationale": "Air-transport purpose distinguishes runways and associated ground from other transport sites. Surface material alone cannot identify an airport; special treatment of unsealed sports airstrips remains outside the prototype."
       },
       "131": {
-        "ruleSha256": "49e15f3fd486dbbfc61737fd5c18c24de9386097934e6955487580e06c654476",
+        "ruleSha256": "f2be6210b7e01a06532ed98396c0ac038fdafb2b5e88f1c21682e5009d7d0794",
+        "previousRuleSha256": "49e15f3fd486dbbfc61737fd5c18c24de9386097934e6955487580e06c654476",
         "rationale": "The excavated form and evidence of mineral extraction distinguish surface workings from naturally exposed rock. Flooding can hide the cut, so water alone neither establishes nor rules out extraction."
       },
       "132": {
-        "ruleSha256": "b5e0fb84b9f61d414a28b71dc59d35c83e05f1210a3ea52e783996c37be37875",
+        "ruleSha256": "87eac2ff10f9fdaad29e933612a19861278569422c499e13504f2a56604dcd40",
+        "previousRuleSha256": "b5e0fb84b9f61d414a28b71dc59d35c83e05f1210a3ea52e783996c37be37875",
         "rationale": "Deposited waste together with a disposal function distinguishes a dump from naturally accumulated material. The rule does not require a particular type of refuse, and reclaimed ground needs current evidence."
       },
       "133": {
@@ -40,39 +44,48 @@
         "rationale": "The rule requires active conversion of the site toward artificial cover, not simply bare ground. Earthworks can identify a construction site before its final purpose is known."
       },
       "141": {
-        "ruleSha256": "a01d4df0df8bb66e355e375b290408733caafa35cbd7c928c068080b3d1be5a7",
-        "rationale": "Vegetation together with a green-space function in a settlement distinguishes urban greenery from farmland. Restricted sites can qualify, so the class does not establish public access."
+        "ruleSha256": "cd81c74bb318c29e82936c6ef7403979f247b5d525d10972459c7567c2559934",
+        "rationale": "Vegetation and a green-space function in a settlement identify the park or garden. LAND reserves sites mapped primarily as sport or leisure facilities for 142. Recreation and small sports grounds can occur within a park.",
+        "previousRuleSha256": "a01d4df0df8bb66e355e375b290408733caafa35cbd7c928c068080b3d1be5a7",
+        "previousRationale": "Vegetation together with a green-space function in a settlement distinguishes urban greenery from farmland. Restricted sites can qualify, so the class does not establish public access."
       },
       "142": {
         "ruleSha256": "f25c13b3dde755b35d13a45da06601b02cdc0f2e7d89cf8682f9c3c113ede1bb",
         "rationale": "Sport or leisure use is the common feature across sites with turf, structures or bare surfaces. Requiring a grass cover would exclude valid facilities such as built recreation grounds and campsites."
       },
       "211": {
-        "ruleSha256": "b099059ea02855b2033aea1d34f1cd88ec12ddd1cf6d148434217fde1a486219",
+        "ruleSha256": "d373fb9d02e72dff30611e8c75d758ee77c20f63b759799d2cb1652331c88f7e",
+        "previousRuleSha256": "b099059ea02855b2033aea1d34f1cd88ec12ddd1cf6d148434217fde1a486219",
         "rationale": "Arable use follows the crop rotation, so a temporary fallow does not change it. The rule looks for a principally rainfed regime rather than excluding every use of portable irrigation."
       },
       "212": {
-        "ruleSha256": "3a351f72e7fba22b0b218e8d40f03d9ab7b55e3e5ff65b943356782501972d12",
+        "ruleSha256": "ebd392c2bdc39f1031968a87d63e7c1d6645a81d8fab489402c688d046a31ffa",
+        "previousRuleSha256": "3a351f72e7fba22b0b218e8d40f03d9ab7b55e3e5ff65b943356782501972d12",
         "rationale": "Regular irrigation and permanent works are separate findings. Installed infrastructure alone does not establish that the arable land is regularly irrigated."
       },
       "213": {
-        "ruleSha256": "59182f190f788c50461946cbedcf0f42b024fcefb239883e354045d070dfe1f5",
+        "ruleSha256": "3c02bcb4218099bfd3172e03f0ef6dad09b0cc44f7191cbeb1f3b55051573bef",
+        "previousRuleSha256": "59182f190f788c50461946cbedcf0f42b024fcefb239883e354045d070dfe1f5",
         "rationale": "The rule combines a rice-growing purpose with recurring inundated and exposed phases. One wet image is insufficient, and a fallow field may need evidence from its management history."
       },
       "221": {
-        "ruleSha256": "fd3abbfaccd2558a34fa03858e96183917afd8dd0f683e049152c1c6087dd363",
+        "ruleSha256": "15708dc876e8d15f8114837963af092a3f0de2191027739c81d35879ec92fd9c",
+        "previousRuleSha256": "fd3abbfaccd2558a34fa03858e96183917afd8dd0f683e049152c1c6087dd363",
         "rationale": "Planted grapevines and a majority of vineyard parcel area distinguish cultivated vineyards from scattered vines. The prototype includes the inter-row ground in the parcel share and uses a strict majority."
       },
       "222": {
-        "ruleSha256": "104c8c973888be94afa893c560a3d18996eba9d550514832ee421bd0f54ed67e",
+        "ruleSha256": "cea67228bfa0638cdee6aba8267797f961a43fc3fb0cc9f8ee316f2697972ecb",
+        "previousRuleSha256": "104c8c973888be94afa893c560a3d18996eba9d550514832ee421bd0f54ed67e",
         "rationale": "The combination of planted orchards or berries, fruit production and parcel share identifies managed fruit crops rather than scattered trees. The prototype includes nut orchards and uses separate classes for olives and vineyards."
       },
       "223": {
-        "ruleSha256": "ac6c9b4ad2d9478316af0e114f79e23334d9faaf52ba0caf73e7932c721161f5",
+        "ruleSha256": "1d846e89fd2a77084f22335650c9f75b7c82711ded57804fb3823f1e1c50f5a7",
+        "previousRuleSha256": "ac6c9b4ad2d9478316af0e114f79e23334d9faaf52ba0caf73e7932c721161f5",
         "rationale": "The rule identifies cultivated olives through the planted stand and its share of cultivation area. Tree spacing counts within that area; a wild olive stand does not establish the class."
       },
       "231": {
-        "ruleSha256": "0d87945c8fc046d7699d63b084135b2ceb5811fb5032459484af7eb375d1a09b",
+        "ruleSha256": "0616857ff2e6be7c839c8fb9a7d8d3310904fbed6a5c82886b1e5c119bfdb690",
+        "previousRuleSha256": "0d87945c8fc046d7699d63b084135b2ceb5811fb5032459484af7eb375d1a09b",
         "rationale": "A persistent grass sward can qualify through grazing, mowing for forage or strong human influence that maintains it. That evidence separates these cases from otherwise similar natural grassland."
       },
       "241": {
@@ -92,15 +105,20 @@
         "rationale": "Forestry trees above crops or pasture must be managed together with that lower layer. Incidental trees in a meadow are not enough, and this prototype keeps tree cover at 30% or less without imposing a minimum."
       },
       "311": {
-        "ruleSha256": "f3b365cc45d2877a44e8552378f914be68f0d9af46afd3d5ad8a76fe3b670f99",
-        "rationale": "An ordinary forest first meets the height and crown-cover or planted-density requirements. Broadleaves then account for over three quarters of its canopy, not of the entire patch; evergreen habit is a separate distinction."
+        "ruleSha256": "0a0ae11097bb4bb95c7226b194862d1a89643ecb466037111aec8482a3d0ff57",
+        "rationale": "A broadleaved stand at least 5 m tall can qualify through crown cover above 30% or a density of at least 500 stems per hectare, including natural stands. Broadleaves must exceed 75% of the canopy regardless of leaf persistence.",
+        "previousRuleSha256": "f3b365cc45d2877a44e8552378f914be68f0d9af46afd3d5ad8a76fe3b670f99",
+        "previousRationale": "An ordinary forest first meets the height and crown-cover or planted-density requirements. Broadleaves then account for over three quarters of its canopy, not of the entire patch; evergreen habit is a separate distinction."
       },
       "312": {
-        "ruleSha256": "046a474559a63edcb4c3a74473da052c3f7066f09934a73408ec758c6bf19aac",
-        "rationale": "The ordinary forest requirements apply before the rule checks that conifers exceed three quarters of the canopy. Deciduous conifers count; the prototype omits short Christmas-tree stands and sparse boreal exceptions."
+        "ruleSha256": "3aa70874abb881dfbdb4bf713a367951534094bca0e78b0a31dd8a8744453b94",
+        "rationale": "A conifer stand at least 5 m tall can qualify through crown cover above 30% or a density of at least 500 stems per hectare, including natural stands. Conifers, including deciduous conifers, must exceed 75% of the canopy. Short Christmas-tree stands and sparse boreal exceptions remain outside this rule.",
+        "previousRuleSha256": "046a474559a63edcb4c3a74473da052c3f7066f09934a73408ec758c6bf19aac",
+        "previousRationale": "The ordinary forest requirements apply before the rule checks that conifers exceed three quarters of the canopy. Deciduous conifers count; the prototype omits short Christmas-tree stands and sparse boreal exceptions."
       },
       "313": {
-        "ruleSha256": "28f6734456c31f63d52ddde50160b7f0c0abb1732c9239da9024b0098e6b92b5",
+        "ruleSha256": "af6a9350ae4dfac1bf21615feb97ca92900bbaf5cdf67d94a9468dd5a6e2b083",
+        "previousRuleSha256": "28f6734456c31f63d52ddde50160b7f0c0abb1732c9239da9024b0098e6b92b5",
         "rationale": "This rule requires the ordinary forest structure and both broadleaf and conifer canopy shares within 25–75%. It describes a mix of leaf forms, not necessarily an evergreen–deciduous mix or an equal split."
       },
       "321": {
@@ -108,15 +126,18 @@
         "rationale": "An herb-dominated patch must also show low productivity and limited human influence. Those findings, alongside the prototype height and cover bounds, distinguish natural grassland from improved pasture."
       },
       "322": {
-        "ruleSha256": "4175aaedf588d01ad1de258dc3dbc9ec6d140745f746783812297f8ac85c9c71",
+        "ruleSha256": "97e8aca4af569bc8ce8f11ac98cce1629ec7246a6b61d4675fc878383ff0d791",
+        "previousRuleSha256": "4175aaedf588d01ad1de258dc3dbc9ec6d140745f746783812297f8ac85c9c71",
         "rationale": "A continuous low dwarf-shrub layer and a mature scrub state express the main heathland case. The prototype does not automatically include moss-pioneer or tundra variants."
       },
       "323": {
-        "ruleSha256": "d68e3ec8fd46696d0720aac9503b2d66c46196fa8a51d0323e9d3ca1f3aa9fda",
+        "ruleSha256": "1b48831682a818168f2d619035bf79c5739be3e194a5923ccf73bb4c4eb249d8",
+        "previousRuleSha256": "d68e3ec8fd46696d0720aac9503b2d66c46196fa8a51d0323e9d3ca1f3aa9fda",
         "rationale": "Mature scrub with hard-leaved woody vegetation is identified by its functional traits rather than a particular species. The rule allows both open garrigue and denser maquis."
       },
       "324": {
-        "ruleSha256": "b0f780e0388357627d20ac6666bdd542d850f50a546bd1fa3bcf3b1f1497920f",
+        "ruleSha256": "8c27b6b3db834e2d950fd34cd33a214a8017e49eaffc86bb744d4d96888838dd",
+        "previousRuleSha256": "b0f780e0388357627d20ac6666bdd542d850f50a546bd1fa3bcf3b1f1497920f",
         "rationale": "Recovery toward woodland or degradation away from it distinguishes this transition from stable scrub. Current cover alone cannot show direction; the rule needs a change finding."
       },
       "331": {
@@ -128,11 +149,13 @@
         "rationale": "The ordinary rock case requires both extensive exposed rock and little vegetation. This is narrower than all bare ground, and the prototype leaves salt and volcanic-ash exceptions for separate interpretation."
       },
       "333": {
-        "ruleSha256": "c90af86ab737a92554499d709b7ca9f2bf852cb56b43f9075de630398f765449",
+        "ruleSha256": "d04675ba04886eb7b0f0e7bfec3e7ae908d0db5dcf66a6aa370ba4b894eaab9c",
+        "previousRuleSha256": "c90af86ab737a92554499d709b7ca9f2bf852cb56b43f9075de630398f765449",
         "rationale": "Scattered vegetation on naturally exposed ground distinguishes this class from structurally closed cover. The prototype admits 10–50% vegetation; evidence from the growing season matters where it is ephemeral."
       },
       "334": {
-        "ruleSha256": "b9d3cda1ae2155fbed5322b25fe45fb98eba72786dd7184f63adeb612640deca",
+        "ruleSha256": "eb8aaa78d378460b6693268d65bac23eadbbb0f64f4795a2b22ef706b93bbe18",
+        "previousRuleSha256": "b9d3cda1ae2155fbed5322b25fe45fb98eba72786dd7184f63adeb612640deca",
         "rationale": "A visible burn scar paired with recent fire evidence and woody-cover change distinguishes this class from dark ground. The prototype uses a one-year window; later recovery is a separate finding."
       },
       "335": {
@@ -156,12 +179,15 @@
         "rationale": "Impounded saline water and a recognizable layout or use for producing salt distinguish saltworks from natural salt marsh. A saline surface alone does not establish the facility."
       },
       "423": {
-        "ruleSha256": "15c891ce8231a9845607c5b2a077d21982cec87e5418462f01408bd51d6295ab",
+        "ruleSha256": "a20c567fa796b8361951930f1b010ba32313c91da71fe5bf084fc1ba3dbe690e",
+        "previousRuleSha256": "15c891ce8231a9845607c5b2a077d21982cec87e5418462f01408bd51d6295ab",
         "rationale": "Tidal alternation between exposed and submerged ground defines the flat, whether its substrate is mud, sand or rock. A single image cannot establish this recurring shore position."
       },
       "511": {
-        "ruleSha256": "f3a0b50f881b6b2c57ea73ac74f4ef6f4fd2b3fbce1eeecf633042dd56033644",
-        "rationale": "A channel carrying flowing water supplies the physical structure. The 100 m prototype bound concerns the mapped corridor, which can include a seasonal bed; it is not just the width of water on the day of observation."
+        "ruleSha256": "db90a4630af5c06a13410c2d595431ed289945d14d00d143d00433c338915df9",
+        "rationale": "The 100 m minimum width applies to the mapped channel, including its seasonal bed where relevant. A tidal river mouth belongs to 522. Non-tidal outlets and tidal channels elsewhere remain eligible.",
+        "previousRuleSha256": "f3a0b50f881b6b2c57ea73ac74f4ef6f4fd2b3fbce1eeecf633042dd56033644",
+        "previousRationale": "A channel carrying flowing water supplies the physical structure. The 100 m prototype bound concerns the mapped corridor, which can include a seasonal bed; it is not just the width of water on the day of observation."
       },
       "512": {
         "ruleSha256": "c345485e7630795e0dca5bb4faca823a7d42ffd2f5079ae58cd8d236920a12f4",
@@ -172,7 +198,8 @@
         "rationale": "A barrier that restricts exchange with the sea distinguishes a coastal lagoon from open coastal water. Exchange may be intermittent, and the rule does not infer a fixed salinity."
       },
       "522": {
-        "ruleSha256": "75038274a3b0291ad6b42f4401a1342751aca25ad2f1d70e5e6eddbc3c90ee07",
+        "ruleSha256": "7a804159e538a1841969cbbc32d17d79eb85ac5522d3949ad2393da159001251",
+        "previousRuleSha256": "75038274a3b0291ad6b42f4401a1342751aca25ad2f1d70e5e6eddbc3c90ee07",
         "rationale": "A river-mouth channel affected by the tide is the defining arrangement. Salinity can vary across the tidal reach, so a fixed salt concentration would omit valid parts."
       },
       "523": {
@@ -186,23 +213,32 @@
     "edition": "MCD12Q1 Collection 6.1, LC_Type1, Table 3",
     "entries": {
       "1": {
-        "ruleSha256": "1907d8285ec98e3f63a5712910520ee8a1485b94b68f25fb9cf55b9e36d6ab70",
-        "rationale": "Height and total tree cover establish the forest structure, while evergreen needleleaf trees identify its dominant group. The prototype does not give that group's canopy share a separate numerical cutoff."
+        "ruleSha256": "e77e7fbcea9e48d81ee011ffbd5777c4245f9bdff1ba79b43b755f6cd49690d6",
+        "rationale": "Evergreen needleleaf trees dominate a stand with tree cover above 60% of the patch and height above 2 m. LAND also requires evergreen crowns to exceed 60% of the canopy to separate this class from mixed forest.",
+        "previousRuleSha256": "1907d8285ec98e3f63a5712910520ee8a1485b94b68f25fb9cf55b9e36d6ab70",
+        "previousRationale": "Height and total tree cover establish the forest structure, while evergreen needleleaf trees identify its dominant group. The prototype does not give that group's canopy share a separate numerical cutoff."
       },
       "2": {
-        "ruleSha256": "5d100b4c121add4fec0460b536e83968feacc9e9cc3b65d3963623bf763b1847",
-        "rationale": "A tall, closed tree stratum and dominance of evergreen broadleaved trees are separate requirements. Evergreen palms are included here; total crown cover is not a measurement of leaf habit."
+        "ruleSha256": "8d5a727a7e9b8b7c452dd3c16b4e71009f227c52ba868c80f40b9306aeba6dee",
+        "rationale": "Evergreen broadleaved trees, including palms, dominate a stand with tree cover above 60% of the patch and height above 2 m. LAND requires evergreen crowns to exceed 60% of the canopy to separate this class from mixed forest.",
+        "previousRuleSha256": "5d100b4c121add4fec0460b536e83968feacc9e9cc3b65d3963623bf763b1847",
+        "previousRationale": "A tall, closed tree stratum and dominance of evergreen broadleaved trees are separate requirements. Evergreen palms are included here; total crown cover is not a measurement of leaf habit."
       },
       "3": {
-        "ruleSha256": "5c81d2b77f0e735a7aed5c7e5ecbc500049b26a2f5d41151d73c68ebf2f932c9",
-        "rationale": "The forest thresholds describe the whole tree layer, while deciduous needleleaf dominance identifies the class. Larches illustrate why needleleaf form cannot be taken to imply evergreen habit."
+        "ruleSha256": "a4ae1c6f1d7e80fe101469666d02b5efb66c3382f057edaba2e061d6741eb0d1",
+        "rationale": "Deciduous needleleaf trees such as larches dominate a stand with tree cover above 60% of the patch and height above 2 m. LAND requires deciduous crowns to exceed 60% of the canopy to separate this class from mixed forest.",
+        "previousRuleSha256": "5c81d2b77f0e735a7aed5c7e5ecbc500049b26a2f5d41151d73c68ebf2f932c9",
+        "previousRationale": "The forest thresholds describe the whole tree layer, while deciduous needleleaf dominance identifies the class. Larches illustrate why needleleaf form cannot be taken to imply evergreen habit."
       },
       "4": {
-        "ruleSha256": "b65a50765b38ba95e4278acab9acdf272d0a0e725d2ffd95734ab6ba47156bb5",
-        "rationale": "The rule establishes forest height and cover, then identifies deciduous broadleaves as the dominant group. It recognizes a functional group rather than requiring a particular genus."
+        "ruleSha256": "4e1320697aa34c4ea72651c661f3be4102ecfd261522936417aa20913ea4a742",
+        "rationale": "Deciduous broadleaved trees dominate a stand with tree cover above 60% of the patch and height above 2 m. LAND requires deciduous crowns to exceed 60% of the canopy to separate this class from mixed forest.",
+        "previousRuleSha256": "b65a50765b38ba95e4278acab9acdf272d0a0e725d2ffd95734ab6ba47156bb5",
+        "previousRationale": "The rule establishes forest height and cover, then identifies deciduous broadleaves as the dominant group. It recognizes a functional group rather than requiring a particular genus."
       },
       "5": {
-        "ruleSha256": "9f7b2cd07c6a6451a870774587b76aa588670515240d77967d3ff55ede8ae7ad",
+        "ruleSha256": "1767a8a25fd80fbc23f7264011545a62a770667752091e8082b5e109321be390",
+        "previousRuleSha256": "9f7b2cd07c6a6451a870774587b76aa588670515240d77967d3ff55ede8ae7ad",
         "rationale": "Both evergreen and deciduous trees must form substantial shares of a sufficiently tall and closed canopy. Their shares use tree cover as the denominator, so this is not a 50–50 split of the patch or a mix of leaf shapes."
       },
       "6": {
@@ -218,16 +254,20 @@
         "rationale": "This class requires trees above 2 m and assigns the higher savanna tree-cover range of 30–60%. The rule does not add a mandatory grass share, and 30% also fits the adjacent savanna rule."
       },
       "9": {
-        "ruleSha256": "7e8f4313277fd4cfaf3fb7559a19bbabe04ce53c00be5b652b2ea8cb2c30ce10",
-        "rationale": "Trees above 2 m occupy the lower savanna share of 10–30%. The prototype preserves the shared 30% boundary with woody savanna instead of inventing a tie-break."
+        "ruleSha256": "a9f9e68267eb9671677840e0d19b8edaa3062564495d6b67db4311478d976f08",
+        "rationale": "Trees above 2 m occupy at least 10% and less than 30% of the patch. LAND assigns the shared 30% endpoint to woody savanna.",
+        "previousRuleSha256": "7e8f4313277fd4cfaf3fb7559a19bbabe04ce53c00be5b652b2ea8cb2c30ce10",
+        "previousRationale": "Trees above 2 m occupy the lower savanna share of 10–30%. The prototype preserves the shared 30% boundary with woody savanna instead of inventing a tie-break."
       },
       "10": {
         "ruleSha256": "dc758774730167c3fecf96bb58c376d36c0bb3ef01216545587ba02fc53be8ff",
         "rationale": "Dominance by annual herbs below 2 m distinguishes this grassland rule. The prototype does not infer that the vegetation is natural or that the patch is used for grazing."
       },
       "11": {
-        "ruleSha256": "958ffa04f030981d22c60559d041b886a009b71f59e80e7b01ae99bc9b4e7166",
-        "rationale": "Persistent inundation is required in addition to the water and vegetation fractions. Their footprints can overlap, so the two fractions are neither an exhaustive partition nor a measure of how long flooding lasts."
+        "ruleSha256": "746425a452ed509045726746789a3952b59c8932c6c944644c963fc49c056107",
+        "rationale": "Persistent inundation, vegetation cover above 10% and water cover from 30% up to but excluding 60% characterize the wetland. Water and vegetation can overlap. LAND leaves the 60% endpoint to code 17 when permanent water meets its threshold.",
+        "previousRuleSha256": "958ffa04f030981d22c60559d041b886a009b71f59e80e7b01ae99bc9b4e7166",
+        "previousRationale": "Persistent inundation is required in addition to the water and vegetation fractions. Their footprints can overlap, so the two fractions are neither an exhaustive partition nor a measure of how long flooding lasts."
       },
       "12": {
         "ruleSha256": "072d04e5362cef2cc7d34a6eb420c3f0abe2bd8680d06cfe6186a81524f84fea",
@@ -238,8 +278,10 @@
         "rationale": "The prototype identifies built-up land through an impervious patch share of at least 30%. It does not require residential use or continuity, unlike CORINE's urban-fabric rules."
       },
       "14": {
-        "ruleSha256": "ecabd448cb856af45787cb38dc0aebfd36ee82111ac12676a1da9bacf1b4894d",
-        "rationale": "The rule joins small cultivated parcels with natural vegetation and bounds only the cultivated share at 40–60%. The natural cover can include different growth forms and need not occupy exactly half."
+        "ruleSha256": "9f955f3392820ad827c6d799ee9b44e4ec72f7ca23ccb01264216279b957abf8",
+        "rationale": "Small cultivated parcels occupy at least 40% and less than 60% of a mosaic with natural vegetation. LAND assigns the shared 60% endpoint to cropland. The remaining area can include several growth forms.",
+        "previousRuleSha256": "ecabd448cb856af45787cb38dc0aebfd36ee82111ac12676a1da9bacf1b4894d",
+        "previousRationale": "The rule joins small cultivated parcels with natural vegetation and bounds only the cultivated share at 40–60%. The natural cover can include different growth forms and need not occupy exactly half."
       },
       "15": {
         "ruleSha256": "e321dc9cb426ee1770dbaebdd74829bc46ce44ee418b1326070e80f6b5728174",
@@ -268,11 +310,14 @@
         "rationale": "Natural shrubs below 5 m must supply at least 10% cover, while tree cover stays below 10%. The separate tree limit permits herbs among the shrubs without turning the patch into tree cover."
       },
       "30": {
-        "ruleSha256": "aa79837990c9c1757a578d4974c9754e867950db2adcf9cd3a300ea4a4c9e018",
-        "rationale": "The rule combines enough natural herb cover with less than 10% woody cover across both trees and shrubs. Pasture or fallow can still qualify where the vegetation evidence fits."
+        "ruleSha256": "f9d0ea81d890243eadf42dfdb53eea9b6cbf9d18b84461f5bb626b3bfd8a632d",
+        "rationale": "Natural herbs cover at least 10% of the patch and trees and shrubs together cover less than 10%. LAND reserves permanently or regularly inundated herb cover for class 90. Isolated flooding or soil saturation alone can occur in grassland.",
+        "previousRuleSha256": "aa79837990c9c1757a578d4974c9754e867950db2adcf9cd3a300ea4a4c9e018",
+        "previousRationale": "The rule combines enough natural herb cover with less than 10% woody cover across both trees and shrubs. Pasture or fallow can still qualify where the vegetation evidence fits."
       },
       "40": {
-        "ruleSha256": "c3d54083a5a1395b47d81f3eabc8d306b9deb75341735e8b6f57f61bfad0a046",
+        "ruleSha256": "b12a0fe508789b6e20cf08848d92258bd9482d872f7b8fb86b642aff18ac8c18",
+        "previousRuleSha256": "c3d54083a5a1395b47d81f3eabc8d306b9deb75341735e8b6f57f61bfad0a046",
         "rationale": "The crop must be herbaceous and harvestable within twelve months of planting, even when that cycle crosses New Year. Actual harvest is not required; woody plantations and greenhouse cultivation have other routes."
       },
       "50": {
@@ -296,7 +341,8 @@
         "rationale": "Natural herbs must characterize the flooded or regularly flooded patch. The rule keeps tree-dominated swamp forest distinct and requires evidence that the site is not a mangrove stand."
       },
       "95": {
-        "ruleSha256": "4aa515c0ed7e168e6c558907d36787fa1d36f8548fb25cf5b7b54c488be3e32d",
+        "ruleSha256": "be0ff8677660bc80006568d244b92faab01ca9276274d38aec0ab05a2cfce2c3",
+        "previousRuleSha256": "4aa515c0ed7e168e6c558907d36787fa1d36f8548fb25cf5b7b54c488be3e32d",
         "rationale": "A mangrove community on a sheltered tropical coast, with substrate alternately covered and exposed by tides, supplies the common setting. Requiring one tree genus would omit valid mangrove communities."
       },
       "100": {

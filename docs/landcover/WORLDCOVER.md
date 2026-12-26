@@ -32,17 +32,21 @@ Natural herbaceous vegetation occupies at least 10% and woody vegetation occupie
 
 ```text
 land:DominantCover(land:NaturalHerb)
-ALL(NaturalHerbFraction ∈ [0.1, +∞) 1 @area-fraction, WoodyFraction ∈ (−∞, 0.1) 1 @area-fraction)
+ALL(NaturalHerbFraction ∈ [0.1, +∞) 1 @area-fraction, WoodyFraction ∈ (−∞, 0.1) 1 @area-fraction, ABSENT RegularlyFlooded, ABSENT PermanentlyInundated)
 ```
 
 WoodyFraction measures the combined footprint of trees and shrubs. Pasture use is admissible. Unharvested fallow can qualify when the herb-cover conditions are met.
+
+Reserve natural herb cover with permanent or regularly recurring inundation for class 90. This local priority allows isolated flooding and does not treat soil saturation alone as inundation.
 
 ## 40 · Cropland
 
 Annual herbaceous crops can be harvested within twelve months of sowing or planting.
 
+Annual crop occupation suffices for the cover component. The product specifies no parcel boundaries or minimum patch fraction. Retain the crop-cycle limit and greenhouse exclusion.
+
 ```text
-land:ManagedParcels(land:AnnualCrop)
+land:ArealCoverage(land:AnnualCrop)
 ALL(TimeToHarvestability ∈ (−∞, 12] month @planting-to-harvestability/crop-cycle, ABSENT GreenhouseCultivation)
 ```
 
@@ -107,9 +111,11 @@ Either hydrological regime suffices. Herb-layer dominance rules out swamp forest
 
 A salt-tolerant mangrove community occupies a sheltered tropical intertidal shore or estuary.
 
+The two ground phases describe the substrate. TidalInundation identifies the driver separately from the community and its sheltered tropical setting.
+
 ```text
-land:TidalAlternation(land:InundatedGround,land:ExposedGround)
-ALL(MangroveStand, ShelteredTropicalCoast)
+land:RecurringAlternation(land:InundatedGround,land:ExposedGround)
+ALL(MangroveStand, ShelteredTropicalCoast, TidalInundation)
 ```
 
 The tidal arrangement concerns the substrate. Mangroves can contain numerous unrelated taxa, so rooting the definition in a single tree genus would be misleading.

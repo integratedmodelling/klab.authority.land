@@ -9,9 +9,13 @@ import java.util.Map;
 
 /** Catalogue documentation, never part of a pattern, its canonical ID or its mediation. */
 final class CatalogRationales {
-  private record Note(String ruleSha256, String rationale) {
+  // A reviewed rationale can still describe the pinned repository definition during migration.
+  private record Note(
+      String ruleSha256, String previousRuleSha256, String rationale, String previousRationale) {
     Note {
       if (ruleSha256 == null || !ruleSha256.matches("[0-9a-f]{64}")
+          || previousRuleSha256 != null && !previousRuleSha256.matches("[0-9a-f]{64}")
+          || previousRationale != null && (previousRuleSha256 == null || previousRationale.isBlank())
           || rationale == null || rationale.isBlank())
         throw new IllegalArgumentException("Expected a pinned rule rationale");
     }
@@ -35,8 +39,7 @@ final class CatalogRationales {
     try (var in = CatalogRationales.class.getResourceAsStream("/catalogs/land-rule-rationales.json")) {
       if (in == null) return new CatalogRationales(Map.of());
       var json = new ObjectMapper().enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
-          .enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES,
-              DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
+          .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
       return new CatalogRationales(json.readValue(in, new TypeReference<Map<String, Edition>>() {}));
     } catch (IOException | RuntimeException e) {
       // The documentation is optional. A damaged sidecar cannot invalidate native rules.
@@ -51,7 +54,11 @@ final class CatalogRationales {
     if (entry.rule() == null || edition == null || !edition.version().equals(catalog.version())
         || !edition.edition().equals(catalog.metadata().sourceVersion())) return null;
     var note = edition.entries().get(entry.sourceCode());
-    return note != null && note.ruleSha256().equals(HarmonizedComparison.ruleDigest(entry.rule()))
-        ? note.rationale() : null;
+    if (note == null) return null;
+    var digest = HarmonizedComparison.ruleDigest(entry.rule());
+    if (digest.equals(note.ruleSha256())) return note.rationale();
+    if (!digest.equals(note.previousRuleSha256())) return null;
+    // Earlier migrations use one explanation when it still describes both versions.
+    return note.previousRationale() == null ? note.rationale() : note.previousRationale();
   }
 }

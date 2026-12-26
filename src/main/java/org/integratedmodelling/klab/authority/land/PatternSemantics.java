@@ -3,6 +3,8 @@ package org.integratedmodelling.klab.authority.land;
 /** Host-supplied, worldview-scoped semantic access. Implementations must be thread safe. */
 public interface PatternSemantics {
   String UNARY_ARGUMENT_CONTRACT = "land:unaryArgumentContract";
+  String AREAL_MATERIAL_CONTRACT = "urn:land:arguments:areal-material:1";
+  String AREA_FRACTION_SUBSET_OF = "land:areaFractionSubsetOf";
   enum Role {
     CONFIGURATION,
     IDENTITY
@@ -47,11 +49,27 @@ public interface PatternSemantics {
     return false;
   }
 
+  /**
+   * Direct declaration that the first fraction's numerator is contained in the second's on
+   * the same patch. Only an aligned lower bound can follow from this declaration.
+   */
+  default boolean isAreaFractionSubset(String subset, String superset) {
+    return false;
+  }
+
   /** The configuration's direct identity arguments assert presence on the classified patch. */
   default boolean isArealCoverage(String configuration) {
     return switch (configuration) {
       case "land:ArealCoverage", "land:ContinuousCoverage", "land:DiscontinuousCoverage" -> true;
       default -> false;
     };
+  }
+
+  /**
+   * Presence alone fulfils an unbound material slot. A specialization can guarantee presence
+   * without accepting it as proof of the required arrangement.
+   */
+  default boolean requiresOnlyArealPresence(String configuration) {
+    return "land:ArealCoverage".equals(configuration);
   }
 }

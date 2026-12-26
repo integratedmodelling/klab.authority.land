@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "src/main/webui/LandAudit.vue"
+        ],
+        "createdAt": "2026-12-26T16:04:42.037Z",
+        "reason": "Agent: the lower border identifies the selected navigation tab. The tab explicitly sets border-radius to zero and the rendered view has square corners."
+      }
+    ]
+  }
+}

@@ -1,0 +1,204 @@
+// All semantic decisions come from LAND. Here we retain their direction and summarize them.
+export const dependencies = "land_dependencies_v1";
+export const match = token => typeof token === "string" && /^\d+$/.test(token);
+export const refusal = token => ["D", "X", "I"].includes(token);
+export const outcome = token => ({
+  D: "Contradiction", X: "Missing coverage", I: "Incompatible", "?": "Unresolved",
+  "0": "Equivalent"
+})[token] ?? (match(token) ? "Match" : "Unmeasured");
+export const score = token => match(token) ? outcome(token) + " · " + token : outcome(token);
+export const tone = token => match(token) ? "yes" : token === "?" ? "maybe" : "no";
+export const pairKey = (a,b) => JSON.stringify([a.id, b.id]);
+export const epoch = (binding, basis, info) => JSON.stringify([binding,basis,info.worldview,
+  info.revision,info.policyFingerprint,info.coverageComparison,info.catalogs]);
+
+export function checkRevision(info, data) {
+  if (data.revision !== info.revision || data.policyFingerprint !== info.policyFingerprint)
+    throw Error("409 The audit changed during evaluation.");
+}
+
+function parse(lines, rows, columns) {
+  if (!Array.isArray(lines) || lines.length !== rows) throw Error("Incomplete audit rows.");
+  return lines.map(line => {
+    const cells = columns ? line.split(" ") : [];
+    if (cells.length !== columns || cells.some(x => !match(x) && !refusal(x) && x !== "?"))
+      throw Error("Invalid or incomplete audit cells.");
+    return cells;
+  });
+}
+
+// Screens index by stable catalog ID and class code. Never compare positions across editions.
+export function matrix(source, target, cells) {
+  const row = new Map(source.entries.map((e,i) => [e.code, i]));
+  const col = new Map(target.entries.map((e,i) => [e.code, i]));
+  if (row.size !== source.entries.length || col.size !== target.entries.length)
+    throw Error("Duplicate source codes in one edition.");
+  return {source, target, cells, get: (a,b) => cells[row.get(a)]?.[col.get(b)]};
+}
+
+export function frozen(info, source, target) {
+  const lines = info.matrices[source.id]?.[target.id];
+  return lines ? matrix(source,target,parse(lines,source.entries.length,target.entries.length)) : null;
+}
+
+// Populate both directions from the same atomic series of provider responses. A page
+// from a different revision or policy invalidates the entire series, including its inverse.
+export async function collect(info, source, target, post, progress = () => {}) {
+  const {pageRows, pageColumns} = info;
+  if (![pageRows,pageColumns].every(n => Number.isSafeInteger(n) && n > 0))
+    throw Error("Missing provider page dimensions.");
+  const m = source.entries.length, n = target.entries.length;
+  const forward = Array.from({length:m},()=>[]);
+  const reverse = Array.from({length:n},()=>[]);
+  let total = 0;
+  for (let i=0; i<m; i+=pageRows) {
+    for (let j=0; j<n; j+=pageColumns) {
+      const result = await post({operation:"audit", revision:info.revision, sourceCatalog:source.id,
+        targetCatalog:target.id, sourceOffset:i, targetOffset:j});
+      checkRevision(info,result);
+      if (result.sourceOffset !== i || result.targetOffset !== j) throw Error("Unexpected audit window.");
+      const height=Math.min(m-i,pageRows), width=Math.min(n-j,pageColumns);
+      const f=parse(result.forward,height,width), r=parse(result.reverse,height,width);
+      for (let x=0;x<height;x++) {
+        for (let y=0;y<width;y++) {
+          forward[i+x][j+y] = f[x][y];
+          reverse[j+y][i+x] = r[x][y];
+        }
+      }
+      total += height * width;
+      progress(total,m*n);
+    }
+  }
+  if (source.id === target.id && forward.some((row,i)=>row.some((v,j)=>v!==reverse[i][j])))
+    throw Error("Forward and reverse decisions disagree within the same edition.");
+  return [matrix(source,target,forward),matrix(target,source,reverse)];
+}
+
+export function ancestors(catalog) {
+  const entries = new Map(catalog.entries.map(e => [e.code,e]));
+  const all = new Map();
+  function visit(code, path = new Set()) {
+    if (all.has(code)) return all.get(code);
+    if (!entries.has(code) || path.has(code)) throw Error("Invalid class ancestry at " + code);
+    path.add(code);
+    const parents = new Set();
+    for (const parent of entries.get(code).parents) {
+      parents.add(parent);
+      for (const ancestor of visit(parent,path)) parents.add(ancestor);
+    }
+    path.delete(code);
+    all.set(code,parents);
+    return parents;
+  }
+  for (const code of entries.keys()) visit(code);
+  return all;
+}
+
+export function analyze(data) {
+  const {source,target,get}=data;
+  const same = source.id === target.id;
+  const paths=ancestors(target);
+  const hierarchy = [...paths.values()].some(p => p.size);
+  const served=new Set(), failures=[], closure=[];
+  let diagonal=0, contradictions=0, admitted=0, unresolved=0, strict=0;
+  const rows=source.entries.map(entry=>{
+    const a=entry.code;
+    const matches=[], unknown=[], missingParents=new Set();
+    for (const requested of target.entries) {
+      const b=requested.code, token=get(a,b);
+      const self=same && a===b;
+      if (match(token)) {
+        matches.push(requested);
+        served.add(b);
+        if (!self) admitted++;
+        if (!same) for (const parent of paths.get(b)) {
+          if (!match(get(a,parent))) missingParents.add(parent);
+        }
+      }
+      if (token==="?") {
+        unknown.push(requested);
+        if (!self) unresolved++;
+      }
+      if (token==="D" && !self) contradictions++;
+      if (same) {
+        const ancestor=paths.get(a).has(b);
+        if (self && token==="0") diagonal++;
+        if (ancestor && match(token) && token!=="0") strict++;
+        const issue=self ? token!=="0" && "Self-distance must be zero"
+          : !hierarchy ? !refusal(token) && (match(token)?"Admitted peer":"Unresolved peer")
+          : ancestor ? (!match(token)||token==="0") && "Missing strict inclusion"
+          : match(token) && "Undeclared inclusion";
+        if (issue) failures.push({a,b,token,issue});
+      }
+    }
+    for (const b of missingParents) closure.push({a,b,token:get(a,b),issue:"Missing ancestor"});
+    const implied = new Set(matches.flatMap(e=>[...paths.get(e.code)]));
+    return {entry,matches,unknown, strongest:matches.filter(e=>!implied.has(e.code)),missingParents:[...missingParents]};
+  });
+  failures.sort((a,b)=>Number(a.token==="?")-Number(b.token==="?"));
+  return {rows,served,admitted,unresolved,contradictions,diagonal,strict,failures,closure,hierarchy,
+    covered:rows.filter(r=>r.matches.length).length};
+}
+
+export function compare(before, after) {
+  if (pairKey(before.source,before.target)!==pairKey(after.source,after.target))
+    throw Error("Different catalogs cannot be treated as revisions.");
+  const changes=[];
+  const union=(a,b)=>new Set([...a.entries,...b.entries].map(e=>e.code));
+  const targets=union(before.target,after.target);
+  for(const a of union(before.source,after.source)) {
+    for (const b of targets) {
+      const from=before.get(a,b),to=after.get(a,b);
+      if(from===to) continue;
+      const change=from==null?"Added cell":to==null?"Removed cell":match(from)&&match(to)?"Distance":
+        match(to)?"New match":match(from)?"Lost match":"Decision";
+      changes.push({a,b,from,to,change});
+    }
+  }
+  return changes;
+}
+
+// An explicit overview visits each unordered pair once. Retain the summaries,
+// never a second full set of matrices. Absent reference blocks stay unmeasured.
+export async function overview(catalogs, measure, historical, progress=()=>{}) {
+  const cells=new Map();
+  let evaluated=0, changed=0, compared=0, done=0;
+  let diagonal=0, issues=0;
+  const total=catalogs.length*(catalogs.length+1)/2;
+  for(let i=0;i<catalogs.length;i++) {
+    for(let j=i;j<catalogs.length;j++) {
+      const both=await measure(catalogs[i],catalogs[j]);
+      for(const value of both.slice(0,i===j?1:2)) {
+        if(!value) continue;
+        const {source:a,target:b}=value;
+        const result=analyze(value);
+        const count=a.entries.length*b.entries.length;
+        evaluated+=count;
+        diagonal+=result.diagonal;
+        issues+=result.failures.length;
+        const prior=historical(a,b);
+        const changes=prior ? compare(prior,value).length : null;
+        if(prior) {
+          changed+=changes;
+          compared++;
+        }
+        cells.set(pairKey(a,b),{
+          covered:result.covered, served:result.served.size,
+          matches:result.rows.reduce((n,r)=>n+r.matches.length,0),
+          failures:result.failures.length, missing:result.closure.length, changes
+        });
+      }
+      progress(++done,total);
+    }
+  }
+  return {evaluated,changed,compared,diagonal,issues,cells};
+}
+
+export function csv(rows) {
+  // Published labels and codes are untrusted spreadsheet input.
+  return "\uFEFF"+rows.map(row=>row.map(value=>{
+    let text=String(value??"");
+    if (/^\s*[=+\-@＝＋－＠]|^[\t\r\n]/u.test(text)) text="'"+text;
+    return '"'+text.replaceAll('"','""')+'"';
+  }).join(",")).join("\r\n");
+}

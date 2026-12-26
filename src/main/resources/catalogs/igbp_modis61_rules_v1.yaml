@@ -17,7 +17,8 @@ entries:
     definitionReview: DRAFT
     notes:
       - "Forest led by evergreen conifers, with trees above 2 m and over 60% tree cover."
-      - "The two numerical tests describe the tree stratum as a whole. Dominance of the evergreen needleleaf group has no separate numeric threshold in Table 3."
+      - "Tree cover and canopy height describe the whole tree stratum. Table 3 gives no separate numeric threshold for needleleaf dominance."
+      - "Table 3 gives a 40–60% range for each leaf habit in mixed forest. To keep this class distinct from code 5, LAND requires evergreen crowns to occupy more than 60% of the tree canopy."
     rule:
       schemaVersion: 2
       composition: "land:DominantCover(land:EvergreenNeedleleafTree)"
@@ -33,10 +34,12 @@ entries:
              support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
           - {kind: constraint, participant: patch, observable: "land:CanopyHeight", unit: "m", minimum: 2, minimumInclusive: false, maximum: null, maximumInclusive: false,
              support: {space: reference-patch, time: reference-year, aggregation: tree-stratum-height}}
+          - {kind: constraint, participant: patch, observable: "land:EvergreenCrownShare", unit: "1", minimum: 0.6, minimumInclusive: false, maximum: null, maximumInclusive: false,
+             support: {space: reference-patch, time: reference-year, aggregation: share-of-tree-canopy}}
       provenance:
         source: "https://lpdaac.usgs.gov/documents/1409/MCD12_User_Guide_V61.pdf#page=9"
         sourceCode: "1"
-        note: "Prototype interpretation. The entry notes record its scope and decisions."
+        note: "Table 3 gives a 40–60% range for each leaf habit in mixed forest. To keep this class distinct from code 5, LAND requires evergreen crowns to occupy more than 60% of the tree canopy."
   - code: "2"
     alias: EvergreenBroadleafForest
     label: "Evergreen broadleaf forests"
@@ -45,6 +48,7 @@ entries:
     notes:
       - "Evergreen broadleaved or palmate trees dominate a canopy above 2 m covering over 60% of the patch."
       - "The broadleaf functional group includes evergreen palms here. The rule measures total tree cover separately from leaf traits."
+      - "Table 3 gives a 40–60% range for each leaf habit in mixed forest. To keep this class distinct from code 5, LAND requires evergreen crowns to occupy more than 60% of the tree canopy."
     rule:
       schemaVersion: 2
       composition: "land:DominantCover(land:EvergreenBroadleafTree)"
@@ -60,10 +64,12 @@ entries:
              support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
           - {kind: constraint, participant: patch, observable: "land:CanopyHeight", unit: "m", minimum: 2, minimumInclusive: false, maximum: null, maximumInclusive: false,
              support: {space: reference-patch, time: reference-year, aggregation: tree-stratum-height}}
+          - {kind: constraint, participant: patch, observable: "land:EvergreenCrownShare", unit: "1", minimum: 0.6, minimumInclusive: false, maximum: null, maximumInclusive: false,
+             support: {space: reference-patch, time: reference-year, aggregation: share-of-tree-canopy}}
       provenance:
         source: "https://lpdaac.usgs.gov/documents/1409/MCD12_User_Guide_V61.pdf#page=9"
         sourceCode: "2"
-        note: "Prototype interpretation. The entry notes record its scope and decisions."
+        note: "Table 3 gives a 40–60% range for each leaf habit in mixed forest. To keep this class distinct from code 5, LAND requires evergreen crowns to occupy more than 60% of the tree canopy."
   - code: "3"
     alias: DeciduousNeedleleafForest
     label: "Deciduous needleleaf forests"
@@ -72,6 +78,7 @@ entries:
     notes:
       - "Deciduous needleleaf trees, typically larch, dominate a forest above the height and cover thresholds."
       - "Both leaf habit and leaf form matter. Treating all conifers as evergreen would erase this class."
+      - "Table 3 gives a 40–60% range for each leaf habit in mixed forest. To keep this class distinct from code 5, LAND requires deciduous crowns to occupy more than 60% of the tree canopy."
     rule:
       schemaVersion: 2
       composition: "land:DominantCover(land:DeciduousNeedleleafTree)"
@@ -87,10 +94,12 @@ entries:
              support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
           - {kind: constraint, participant: patch, observable: "land:CanopyHeight", unit: "m", minimum: 2, minimumInclusive: false, maximum: null, maximumInclusive: false,
              support: {space: reference-patch, time: reference-year, aggregation: tree-stratum-height}}
+          - {kind: constraint, participant: patch, observable: "land:DeciduousCrownShare", unit: "1", minimum: 0.6, minimumInclusive: false, maximum: null, maximumInclusive: false,
+             support: {space: reference-patch, time: reference-year, aggregation: share-of-tree-canopy}}
       provenance:
         source: "https://lpdaac.usgs.gov/documents/1409/MCD12_User_Guide_V61.pdf#page=9"
         sourceCode: "3"
-        note: "Prototype interpretation. The entry notes record its scope and decisions."
+        note: "Table 3 gives a 40–60% range for each leaf habit in mixed forest. To keep this class distinct from code 5, LAND requires deciduous crowns to occupy more than 60% of the tree canopy."
   - code: "4"
     alias: DeciduousBroadleafForest
     label: "Deciduous broadleaf forests"
@@ -98,7 +107,8 @@ entries:
     definitionReview: DRAFT
     notes:
       - "Deciduous broadleaved trees form the dominant group in a canopy over 2 m tall with tree cover above 60%."
-      - "Use a functional group rather than requiring a particular genus. The strict height and cover bounds are shared across the four forest classes."
+      - "The broadleaf group spans many genera. The four single-habit classes share the same tree cover and height thresholds."
+      - "Table 3 gives a 40–60% range for each leaf habit in mixed forest. To keep this class distinct from code 5, LAND requires deciduous crowns to occupy more than 60% of the tree canopy."
     rule:
       schemaVersion: 2
       composition: "land:DominantCover(land:DeciduousBroadleafTree)"
@@ -114,10 +124,12 @@ entries:
              support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
           - {kind: constraint, participant: patch, observable: "land:CanopyHeight", unit: "m", minimum: 2, minimumInclusive: false, maximum: null, maximumInclusive: false,
              support: {space: reference-patch, time: reference-year, aggregation: tree-stratum-height}}
+          - {kind: constraint, participant: patch, observable: "land:DeciduousCrownShare", unit: "1", minimum: 0.6, minimumInclusive: false, maximum: null, maximumInclusive: false,
+             support: {space: reference-patch, time: reference-year, aggregation: share-of-tree-canopy}}
       provenance:
         source: "https://lpdaac.usgs.gov/documents/1409/MCD12_User_Guide_V61.pdf#page=9"
         sourceCode: "4"
-        note: "Prototype interpretation. The entry notes record its scope and decisions."
+        note: "Table 3 gives a 40–60% range for each leaf habit in mixed forest. To keep this class distinct from code 5, LAND requires deciduous crowns to occupy more than 60% of the tree canopy."
   - code: "5"
     alias: MixedForest
     label: "Mixed forests"
@@ -126,9 +138,10 @@ entries:
     notes:
       - "Closed forest with evergreen and deciduous trees each accounting for 40–60% of the tree layer."
       - "The denominator for habit is the canopy. Total tree cover has its own bound. A 1:1 ratio would discard valid mixtures and confuse this class with CORINE’s leaf-form mixture."
+      - "The tree layer is diagnostic. The two positive crown shares retain evergreen and deciduous components without assigning dominance to either one."
     rule:
       schemaVersion: 2
-      composition: "land:ArealCoverage(land:EvergreenTree,land:DeciduousTree)"
+      composition: "land:DominantCover(land:Tree)"
       participants:
         - {id: patch, path: [], bearer: "land:CoverPatch"}
       profiles: []
@@ -152,7 +165,7 @@ entries:
       provenance:
         source: "https://lpdaac.usgs.gov/documents/1409/MCD12_User_Guide_V61.pdf#page=9"
         sourceCode: "5"
-        note: "Prototype interpretation. The entry notes record its scope and decisions."
+        note: "The tree layer is diagnostic. The two positive crown shares retain evergreen and deciduous components without assigning dominance to either one."
   - code: "6"
     alias: ClosedShrubland
     label: "Closed shrublands"
@@ -214,7 +227,7 @@ entries:
     definitionReview: DRAFT
     notes:
       - "Woody savanna with 30–60% tree cover and canopy height above 2 m."
-      - "Table 3 supplies a tree criterion. An obligatory grass abundance or understory ratio would add a condition. The printed boundary at 30% is shared with code 9."
+      - "Table 3 supplies a tree criterion. An obligatory grass abundance or understory ratio would add a condition. The local rule assigns the shared 30% tree cover boundary to code 8."
     rule:
       schemaVersion: 2
       composition: "land:ArealCoverage(land:Tree)"
@@ -240,8 +253,9 @@ entries:
     entryVerification: VERIFIED
     definitionReview: DRAFT
     notes:
-      - "Savanna with 10–30% tree cover and canopy height above 2 m."
-      - "At 30% the printed ranges for codes 8 and 9 touch. The prototype preserves this ambiguity so that a measurement can satisfy both."
+      - "Savanna with canopy height above 2 m in the lower tree-cover band starting at 10%."
+      - "The canopy height test is shared with woody savanna."
+      - "Table 3 gives 30% tree cover as an endpoint for both savanna classes. LAND assigns exactly 30% to woody savanna (code 8) so the two classes cannot both match."
     rule:
       schemaVersion: 2
       composition: "land:ArealCoverage(land:Tree)"
@@ -253,14 +267,14 @@ entries:
         operator: ALL
         minimum: 0
         children:
-          - {kind: constraint, participant: patch, observable: "land:TreeFraction", unit: "1", minimum: 0.1, minimumInclusive: true, maximum: 0.3, maximumInclusive: true,
+          - {kind: constraint, participant: patch, observable: "land:TreeFraction", unit: "1", minimum: 0.1, minimumInclusive: true, maximum: 0.3, maximumInclusive: false,
              support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
           - {kind: constraint, participant: patch, observable: "land:CanopyHeight", unit: "m", minimum: 2, minimumInclusive: false, maximum: null, maximumInclusive: false,
              support: {space: reference-patch, time: reference-year, aggregation: tree-stratum-height}}
       provenance:
         source: "https://lpdaac.usgs.gov/documents/1409/MCD12_User_Guide_V61.pdf#page=9"
         sourceCode: "9"
-        note: "Prototype interpretation. The entry notes record its scope and decisions."
+        note: "Table 3 gives 30% tree cover as an endpoint for both savanna classes. LAND assigns exactly 30% to woody savanna (code 8) so the two classes cannot both match."
   - code: "10"
     alias: Grassland
     label: "Grasslands"
@@ -288,8 +302,9 @@ entries:
     entryVerification: VERIFIED
     definitionReview: DRAFT
     notes:
-      - "Persistent inundation with 30–60% water cover and more than 10% vegetation."
-      - "Water and vegetation can overlap in plan view. Their independent bounds are neither a two-component partition nor a duration ratio."
+      - "Persistent inundation with water cover starting at 30% and more than 10% vegetation."
+      - "Water and vegetation can overlap in plan view. Each fraction uses the whole patch as its denominator."
+      - "LAND excludes the 60% water endpoint of the Table 3 wetland range to avoid overlap with code 17. Code 17 still requires evidence that permanent water bodies cover at least 60% of the patch."
     rule:
       schemaVersion: 2
       composition: "land:ArealCoverage(land:SurfaceWater,land:Vegetation)"
@@ -303,14 +318,14 @@ entries:
         children:
           - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "land:PermanentlyInundated", present: true,
              support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
-          - {kind: constraint, participant: patch, observable: "land:WaterFraction", unit: "1", minimum: 0.3, minimumInclusive: true, maximum: 0.6, maximumInclusive: true,
+          - {kind: constraint, participant: patch, observable: "land:WaterFraction", unit: "1", minimum: 0.3, minimumInclusive: true, maximum: 0.6, maximumInclusive: false,
              support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
           - {kind: constraint, participant: patch, observable: "land:VegetationFraction", unit: "1", minimum: 0.1, minimumInclusive: false, maximum: null, maximumInclusive: false,
              support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
       provenance:
         source: "https://lpdaac.usgs.gov/documents/1409/MCD12_User_Guide_V61.pdf#page=9"
         sourceCode: "11"
-        note: "Prototype interpretation. The entry notes record its scope and decisions."
+        note: "LAND excludes the 60% water endpoint of the Table 3 wetland range to avoid overlap with code 17. Code 17 still requires evidence that permanent water bodies cover at least 60% of the patch."
   - code: "12"
     alias: Cropland
     label: "Croplands"
@@ -359,8 +374,9 @@ entries:
     entryVerification: VERIFIED
     definitionReview: DRAFT
     notes:
-      - "Small cultivated plots account for 40–60% of a mosaic with natural tree, shrub or herb cover."
+      - "Small cultivated plots occupy at least 40% of a mosaic with natural tree, shrub or herb cover."
       - "Only the cultivated share has numerical bounds. The natural component can have several growth forms. No mandatory equal mixture is implied."
+      - "LAND excludes the 60% cropland endpoint of the Table 3 mosaic range because code 12 explicitly includes patches with at least 60% cropland."
     rule:
       schemaVersion: 2
       composition: "land:ParcelMosaic(land:Cropland,land:NaturalVegetation)"
@@ -372,14 +388,14 @@ entries:
         operator: ALL
         minimum: 0
         children:
-          - {kind: constraint, participant: patch, observable: "land:CroplandFraction", unit: "1", minimum: 0.4, minimumInclusive: true, maximum: 0.6, maximumInclusive: true,
+          - {kind: constraint, participant: patch, observable: "land:CroplandFraction", unit: "1", minimum: 0.4, minimumInclusive: true, maximum: 0.6, maximumInclusive: false,
              support: {space: reference-patch, time: reference-year, aggregation: area-fraction}}
           - {kind: qualification, participant: patch, type: ATTRIBUTE, predicate: "land:FineGrainedCultivation", present: true,
              support: {space: reference-patch, time: reference-year, aggregation: patch-character}}
       provenance:
         source: "https://lpdaac.usgs.gov/documents/1409/MCD12_User_Guide_V61.pdf#page=9"
         sourceCode: "14"
-        note: "Prototype interpretation. The entry notes record its scope and decisions."
+        note: "LAND excludes the 60% cropland endpoint of the Table 3 mosaic range because code 12 explicitly includes patches with at least 60% cropland."
   - code: "15"
     alias: PermanentSnowAndIce
     label: "Permanent snow and ice"

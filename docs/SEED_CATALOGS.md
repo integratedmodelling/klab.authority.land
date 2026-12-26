@@ -1,9 +1,7 @@
 # Tentative classpath catalogs
 
-For the executable CORINE, IGBP and WorldCover class interpretations, use the
-[land-cover mediation prototype](landcover/README.md). This page describes the original seeds.
-
-The authority now ships two opt-in test legends:
+For the executable CORINE, IGBP, WorldCover and US NLCD interpretations and the shared LAND requests,
+see the [land-cover rule catalogs](landcover/README.md). This page describes the two original test legends.
 
 This section describes the initial LULC legends. Additional ECOSYSTEM-domain pilots are listed in
 the [GET](GET_DRAFT.md), [EUNIS](EUNIS_DRAFT.md) and [WEED comparison](ECOSYSTEM_INTEROPERABILITY.md)

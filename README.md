@@ -4,6 +4,12 @@ LAND describes land-cover and ecosystem classes with ordered patterns of worldvi
 
 LAND defines two standard forms of a rule. A **composition pattern** describes what occurs and how it is arranged. An **expanded rule** uses the same pattern and adds conditions on particular participants, such as a minimum fraction of impervious ground. Both forms resolve through the LAND authority. A worldview chooses how much uncertainty to accept when mediating between definitions.
 
+For a model that can use more than one map legend, the [shared LAND catalog](docs/landcover/DEPENDENCIES.md) provides 48 optional requests such as `land.dependencies:DominantTrees`. Its coverage guide identifies the supplying classes, counterexamples and exact binding.
+
+The Reasoner dashboard includes a [LAND audit explorer](docs/landcover/AUDIT.md) under **Authorities → LAND → Audit**. Compare catalogs in either direction, inspect coverage and failed peer checks, or measure changes against the frozen Stage 6 and NLCD results.
+
+The local `imod` configuration selects all five rule catalogs. The [legacy US NLCD pilot](docs/landcover/NLCD.md) has 20 entries under `land.nlcd.us`. Its three uncovered classes and 23 peer failures remain under review. The common requests use `land.dependencies`. Both namespaces require the matching repository codelists for alias resolution.
+
 ## Pattern language
 
 Read the outer name as an arrangement and its arguments as the components occupying it. For example, the composition used for CORINE continuous urban fabric is
@@ -150,6 +156,13 @@ been installed, the Reasoner passes its own semantic actor to LAND for validatio
 candidate repeats validation against its own ontology before it can serve requests. The
 [land-cover guide](docs/landcover/README.md) includes the binding and live integration test.
 
+Git codelists may publish a stable `entry1:` source ID and store its definition separately.
+In a validated `RULES` binding, semantic distance, strict subsumption and mediation use the
+selected rule for that ID, including any repository edit. This also works when the other
+operand is a direct `rule2:` code. Mediation results retain the supplied entry IDs.
+Use `compareIdentities` to inspect source equality and ancestry directly. The default binding
+and `ENTRY_ONLY` continue to compare source entries without executing annotations.
+
 For direct API use, `PatternSemantics` validates references and supplies concept equivalence and
 subsumption. A manually constructed `ReasonerPatternSemantics` checks the published worldview name,
 instance, consistency and revision on each use. The embedding application supplies its loaded Reasoner.
@@ -181,7 +194,7 @@ Configuration parameters currently accepted are:
 | `domain` | Required, `LULC` or `ECOSYSTEM` |
 | `catalogs` | Optional list of registered catalog IDs, empty by default |
 | `mode` | Omit for the standard source-entry binding. Choose `RULES` for validated rule-valued aliases or `ENTRY_ONLY` for offline source entries. |
-| `coverageComparison` | `OPEN` (default) retains positive-presence comparison. Select `COMPLETE` if the chosen rule interpretations fully specify the ordered coverage being compared. |
+| `coverageComparison` | `OPEN` (default) requires explicit evidence for exclusions. Select `COMPLETE` for exhaustive ordered coverage and, in LAND, [closed-world categorical exclusions](docs/TYPED_RULES.md#closed-world-exclusions). |
 | `quantitativeComparison` | Optional binding policy for quantitative statements that remain documented but are advisory in mediation. Omit to keep native requirements. |
 | `semanticBoundaries` | Accepts an empty mapping |
 
@@ -197,6 +210,11 @@ refinements count asserted hierarchy steps and additional required criteria; an 
 with no asserted path has unit cost. Equivalence stays zero and fuzzy tolerance cannot override a
 closed coverage miss. In an `ENTRY_ONLY` binding this setting applies only when comparing catalog
 interpretations in Crosswalking, not when resolving source identities.
+
+In validated LAND rules under `COMPLETE`, a candidate can also satisfy an excluded attribute
+by omission. For example, IGBP forests 1–4 meet WorldCover 10's tree requirement and omit
+`land:MangroveStand`. The match explanation records that assumption. A possible mangrove
+finding in any branch blocks the default. Observations still need evidence of absence.
 
 
 ### Worldview policy for native quantities
@@ -293,7 +311,7 @@ Unknown or released configuration handles throw. Caches remain disabled.
 
 `search` retains distinct source entries, including entries sharing one draft pattern. `reconcile`
 accepts an exact alias/name/code with optional catalog/revision/sourceEdition qualifiers, or one direct
-`expression` / opaque `entry` selector. Ambiguous exact names are rejected. In source-entry bindings, aliases resolve to catalog-entry envelopes. In `RULES` bindings, each alias resolves to its validated expanded rule. See the [entry contract](docs/ENTRY_IDENTITIES.md).
+`expression` / opaque `entry` selector. Ambiguous exact names are rejected. In source-entry bindings, aliases resolve to catalog-entry envelopes. In `RULES` bindings, provider aliases return validated rules and Git entry aliases mediate through the same rules. See the [entry contract](docs/ENTRY_IDENTITIES.md).
 Provider catalogs reject proposals by default; YAML metadata explicitly records the policy. The
 worldview may separately bind community lists under the standard codelist contract. Provider seeds
 are read-only in the existing Reasoner UI, even when proposals are allowed. Editable managed copies

@@ -45,7 +45,7 @@ public record PatternComparison(
       return new PatternComparison(
           Status.UNKNOWN,
           List.of("Root quantitative marks have no shared enclosing configuration"));
-    var status = nodes(a, b, semantics, bearers, List.of());
+    var status = nodes(a, b, semantics, new Bindings(a.concept(), b.concept(), bearers), List.of());
     return new PatternComparison(
         status,
         List.of(
@@ -73,21 +73,46 @@ public record PatternComparison(
   /** Compare required, ordered coverage slots, without making any OWL disjointness claim. */
   static Coverage completeCoverage(CoverPattern candidate, CoverPattern target,
       PatternSemantics semantics, Map<List<Integer>, String> bearers) {
-    return completeCoverage(candidate, target, semantics, bearers, List.of());
+    return completeCoverage(candidate, target, semantics,
+        new Bindings(candidate.concept(), target.concept(), bearers), List.of());
   }
 
   private static Coverage completeCoverage(CoverPattern candidate, CoverPattern target,
-      PatternSemantics semantics, Map<List<Integer>, String> bearers, List<Integer> path) {
+      PatternSemantics semantics, Bindings bearers, List<Integer> path) {
     if (candidate.marks() != 0 || target.marks() != 0) return Coverage.unassessed();
     if (candidate.isConfiguration() != target.isConfiguration()) return Coverage.unassessed();
-    var match = relation(candidate, target, semantics, bearers.get(path));
+    var match = relation(candidate, target, semantics, bearers, path);
     var relation = match.relation();
     if (relation == PatternSemantics.Relation.UNKNOWN)
       return Coverage.missing("Required coverage " + target.concept() + " is not supplied by " + candidate.concept());
-    if (candidate.arguments().size() != target.arguments().size()) return Coverage.unassessed();
+    if (candidate.arguments().size() != target.arguments().size()) {
+      // Two flat presence lists have no rank. A missing material can be
+      // established without aligning slot indices. Never infer a new match.
+      if (path.isEmpty() && relation == Relation.EQUIVALENT
+          && semantics.requiresOnlyArealPresence(candidate.concept())
+          && semantics.requiresOnlyArealPresence(target.concept())
+          && bearers.explicit().keySet().stream().allMatch(List::isEmpty)
+          && candidate.arguments().stream().allMatch(PatternComparison::directIdentity)
+          && target.arguments().stream().allMatch(PatternComparison::directIdentity)) {
+        for (var requested : target.arguments()) {
+          boolean supplied = candidate.arguments().stream().anyMatch(offered -> {
+            var fit = relation(offered, requested, semantics, bearers, List.of(0)).relation();
+            return fit == Relation.NARROWER || fit == Relation.EQUIVALENT;
+          });
+          if (!supplied) return Coverage.missing("No direct areal component supplies " + requested.concept());
+        }
+      }
+      // A unary specialization cannot supply the extra required slots. In reverse, the
+      // unranked list supplies no such specialization of any one component.
+      if (path.isEmpty() && (relation == Relation.NARROWER && unaryAgainstList(candidate, target, semantics)
+          || relation == Relation.BROADER && unaryAgainstList(target, candidate, semantics)))
+        return Coverage.missing("Required coverage shape " + target.concept() + " with "
+            + target.arguments().size() + " slot(s) is not supplied by " + candidate.concept()
+            + " with " + candidate.arguments().size());
+      return Coverage.unassessed();
+    }
     if (candidate.isConfiguration() && relation != PatternSemantics.Relation.EQUIVALENT
-        && (candidate.arguments().size() != 1
-            || !semantics.sameUnaryArgumentContract(candidate.concept(), target.concept())))
+        && !alignedUnary(candidate, target, semantics, path))
       return Coverage.unassessed();
     if (relation == PatternSemantics.Relation.BROADER)
       return Coverage.missing("Coverage " + candidate.concept() + " is broader than required " + target.concept());
@@ -105,18 +130,50 @@ public record PatternComparison(
     return unassessed ? Coverage.unassessed() : Coverage.match(distance);
   }
 
+  private static boolean directIdentity(CoverPattern node) {
+    return !node.isConfiguration() && node.marks() == 0;
+  }
+
+  private static boolean alignedUnary(CoverPattern a, CoverPattern b, PatternSemantics semantics,
+      List<Integer> path) {
+    return path.isEmpty() && a.marks() == 0 && b.marks() == 0
+        && a.arguments().size() == 1 && b.arguments().size() == 1
+        && directIdentity(a.arguments().getFirst()) && directIdentity(b.arguments().getFirst())
+        && semantics.sameUnaryArgumentContract(a.concept(), b.concept());
+  }
+
+  private static boolean unaryAgainstList(CoverPattern specialized, CoverPattern general,
+      PatternSemantics semantics) {
+    return specialized.arguments().size() == 1 && directIdentity(specialized.arguments().getFirst())
+        && general.arguments().size() > 1 && general.arguments().stream().allMatch(PatternComparison::directIdentity)
+        && semantics.requiresOnlyArealPresence(general.concept())
+        && semantics.isArealCoverage(specialized.concept())
+        && semantics.sameUnaryArgumentContract(specialized.concept(), general.concept());
+  }
+
   private record ConceptMatch(Relation relation, boolean attributed) {}
 
+  // Only an explicit binding can transport a predicate within a particular component.
+  // The root patch can establish presence in a direct unbound slot, in that direction only.
+  private record Bindings(String left, String right, Map<List<Integer>, String> explicit) {}
+
   private static ConceptMatch relation(
-      CoverPattern a, CoverPattern b, PatternSemantics semantics, String bearer) {
+      CoverPattern a, CoverPattern b, PatternSemantics semantics, Bindings bindings, List<Integer> path) {
     var ordinary = a.concept().equals(b.concept()) ? Relation.EQUIVALENT
         : semantics.relate(a.concept(), b.concept());
-    if (a.isConfiguration() || bearer == null || ordinary == Relation.EQUIVALENT)
+    if (a.isConfiguration() || ordinary == Relation.EQUIVALENT)
       return new ConceptMatch(ordinary, false);
+    boolean inherited = path.size() == 1 && !bindings.explicit().containsKey(path);
+    var bearer = bindings.explicit().get(inherited ? List.of() : path);
+    if (bearer == null) return new ConceptMatch(ordinary, false);
     boolean ab = ordinary == Relation.NARROWER
-        || semantics.impliesAttributedPredicate(a.concept(), b.concept(), bearer);
+        || (!inherited || semantics.requiresOnlyArealPresence(bindings.right())
+            && semantics.isArealCoverage(bindings.left()))
+            && semantics.impliesAttributedPredicate(a.concept(), b.concept(), bearer);
     boolean ba = ordinary == Relation.BROADER
-        || semantics.impliesAttributedPredicate(b.concept(), a.concept(), bearer);
+        || (!inherited || semantics.requiresOnlyArealPresence(bindings.left())
+            && semantics.isArealCoverage(bindings.right()))
+            && semantics.impliesAttributedPredicate(b.concept(), a.concept(), bearer);
     var effective = ab && ba ? Relation.EQUIVALENT
         : ab ? Relation.NARROWER : ba ? Relation.BROADER : Relation.UNKNOWN;
     return new ConceptMatch(effective, effective != ordinary);
@@ -129,13 +186,13 @@ public record PatternComparison(
   }
 
   private static Status nodes(CoverPattern a, CoverPattern b, PatternSemantics semantics,
-      Map<List<Integer>, String> bearers, List<Integer> path) {
+      Bindings bearers, List<Integer> path) {
     if (a.isConfiguration() != b.isConfiguration() || a.arguments().size() != b.arguments().size())
       return Status.UNKNOWN;
-    var relation = relation(a, b, semantics, bearers.get(path)).relation();
+    var relation = relation(a, b, semantics, bearers, path).relation();
     if (a.isConfiguration() && relation != PatternSemantics.Relation.EQUIVALENT) {
-      if (relation == PatternSemantics.Relation.UNKNOWN || a.arguments().size() != 1
-          || !semantics.sameUnaryArgumentContract(a.concept(), b.concept())) return Status.UNKNOWN;
+      if (relation == PatternSemantics.Relation.UNKNOWN
+          || !alignedUnary(a, b, semantics, path)) return Status.UNKNOWN;
     }
     Status result =
         switch (relation) {

@@ -55,6 +55,51 @@ class AttributedPredicateComparisonTest {
     }
   }
 
+  private static class ExampleHost extends Host implements RuleSemantics {
+    final List<List<String>> attributions = new ArrayList<>();
+    public String validateTyped(String reference, String type) { return reference; }
+    public String validateObservable(String expression) { return expression; }
+    public boolean validateAttribution(String bearer, List<String> predicates) {
+      assertEquals(PATCH, bearer);
+      attributions.add(List.copyOf(predicates));
+      return true;
+    }
+  }
+
+  @Test void standaloneExampleChecksApplicabilityWithoutAssertingItsPredicate() {
+    var host = new ExampleHost();
+    var root = List.of(PARTICIPANTS.getFirst());
+    var example = rule(root, new Typical(A, "Illustrative attribute"));
+    var validation = RuleValidation.validate(example, host);
+    assertTrue(validation.ready(), validation.obligations().toString());
+    assertEquals(A.predicate(), validation.dependencies().get(A.predicate()));
+    assertEquals(List.of(List.of(A.predicate())), host.attributions);
+    assertSame(example, validation.rule());
+    for (var required : List.of(A, B))
+      assertFalse(RuleComparison.unprovenRequirements(
+          validation.rule(), rule(root, required), host).isEmpty());
+    var evaluated = RuleEvaluation.evaluate(validation.rule(), new RuleEvaluation.Evidence() {
+      public RuleEvaluation.Truth composition(PatternRule rule) { return RuleEvaluation.Truth.TRUE; }
+    });
+    assertEquals(RuleEvaluation.Truth.TRUE, evaluated.truth());
+    assertTrue(evaluated.explanation().stream().anyMatch(RuleEvaluation.Step::advisory));
+    assertFalse(RuleValidation.validate(example, new Host()).ready());
+    assertFalse(RuleValidation.validate(example, new ExampleHost() {
+      public boolean validateAttribution(String bearer, List<String> predicates) {
+        return !predicates.contains(A.predicate());
+      }
+    }).ready());
+  }
+
+  @Test void negativeNestedAndComponentExamplesStillNeedConditionalValidation() {
+    var negative = new Qualification("patch", A.type(), A.predicate(), false, SUPPORT);
+    var component = new Qualification("cover", A.type(), A.predicate(), true, SUPPORT);
+    for (var clause : List.of(new Typical(negative, "Negative"), new Typical(B, "Identity"),
+        new Typical(component, "Component"), all(C, new Typical(A, "Nested"))))
+      assertTrue(RuleValidation.validate(rule(clause), new ExampleHost()).obligations().stream()
+          .anyMatch(message -> message.contains("conditional/negative")));
+  }
+
   @Test void contextualImplicationIsDirectionalAndAffectsRuleExplanation() {
     var host = new Host();
     var left = rule(A);

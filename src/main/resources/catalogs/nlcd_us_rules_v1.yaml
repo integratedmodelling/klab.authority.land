@@ -1,0 +1,669 @@
+schemaVersion: 3
+id: nlcd_us_rules_v1
+domain: LULC
+version: "1.0.0"
+title: "United States National Land Cover Database (NLCD) — legacy land cover legend"
+source: https://www.mrlc.gov/data/legends/national-land-cover-database-class-legend-and-description
+sourceVersion: "MRLC legacy NLCD class legend, 20 codes, accessed 2026-12-26"
+tentative: true
+acceptsProposals: false
+notes:
+  - "The first 16 entries cover the conterminous United States. The final four (51, 72, 73, 74) extend the legend for Alaska. Geographic scope is metadata and must be applied externally."
+  - "This translation concerns the legacy legend, distinct from Annual NLCD. See the product comparison in USGS Fact Sheet 2025-3001 at https://pubs.usgs.gov/publication/fs20253001/full"
+  - "Codes and labels were checked against the MRLC class descriptions and https://www.mrlc.gov/sites/default/files/NLCDclasses.pdf. The rules are independent draft interpretations."
+  - "One patch represents a mapped pixel in its reference year. An area fraction uses that footprint. Crown shares use only tree-covered area. No patch fraction stands in for a percentage of vegetation."
+  - "The developed classes retain the published whole-percent endpoints. The legend leaves fractional values strictly between 49 and 50 or between 79 and 80 unspecified. This draft does not choose a rounding convention."
+  - "The four impervious bands are mutually exclusive. Other drafts can overlap, especially forests with unresolved species counts, dwarf and taller scrub, and herb or cryptogam groups. MRLC supplies no general tie-breaker in these descriptions."
+entries:
+  # Conterminous United States (16 classes)
+  - code: "11"
+    alias: OpenWater
+    label: "Open Water"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    notes:
+      - "The usual <25% limit concerns vegetation or soil. Their combined footprint is unavailable, and neither water permanence nor a complementary water fraction follows."
+    rule:
+      schemaVersion: 2
+      composition: "land:DominantCover(land:SurfaceWater)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "The vegetation contribution alone is a partial check on the usual limit."
+        criterion:
+          kind: constraint
+          participant: patch
+          observable: land:VegetationFraction
+          unit: "1"
+          minimum: null
+          minimumInclusive: false
+          maximum: 0.25
+          maximumInclusive: false
+          support: {space: reference-patch, time: reference-year, aggregation: area-fraction}
+      provenance:
+        source: https://www.mrlc.gov/data/legends/national-land-cover-database-class-legend-and-description
+        sourceCode: "11"
+        note: "Open water is the prevailing cover. The rule leaves depth, setting, salinity and flow unspecified."
+
+  - code: "12"
+    alias: PerennialIceSnow
+    label: "Perennial Ice/Snow"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    notes:
+      - "The seasonal minimum is used for the advisory area measurement. MRLC gives no elapsed-month criterion or specific acquisition date."
+    rule:
+      schemaVersion: 2
+      composition: "land:ArealCoverage(land:SnowOrIce)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ALL
+        minimum: 0
+        children:
+          - kind: qualification
+            participant: patch
+            type: ATTRIBUTE
+            predicate: land:Perennial
+            present: true
+            support: {space: reference-patch, time: reference-year, aggregation: patch-character}
+          - kind: typical
+            note: "The usual extent exceeds one quarter of the patch."
+            criterion:
+              kind: constraint
+              participant: patch
+              observable: land:PerennialSnowIceFraction
+              unit: "1"
+              minimum: 0.25
+              minimumInclusive: false
+              maximum: null
+              maximumInclusive: false
+              support: {space: reference-patch, time: reference-year, aggregation: area-fraction}
+      provenance:
+        source: https://www.mrlc.gov/data/legends/national-land-cover-database-class-legend-and-description
+        sourceCode: "12"
+        note: "Require survival through the melt minimum. No duration or percentage of time is inferred from area."
+
+  - code: "21"
+    alias: DevelopedOpenSpace
+    label: "Developed, Open Space"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    notes:
+      - "Grass is a proxy for lawn cover. The composition cannot establish that lawns prevail or are maintained. The source gives no numeric lawn threshold."
+    rule:
+      schemaVersion: 2
+      composition: "land:ArealCoverage(land:ArtificialSurface,land:Graminoid)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: constraint
+        participant: patch
+        observable: land:ImperviousFraction
+        unit: "1"
+        minimum: null
+        minimumInclusive: false
+        maximum: 0.2
+        maximumInclusive: false
+        support: {space: reference-patch, time: reference-year, aggregation: area-fraction}
+      provenance:
+        source: https://www.mrlc.gov/data/legends/national-land-cover-database-class-legend-and-description
+        sourceCode: "21"
+        note: "Require constructed material alongside grasses and less than 20% sealed area. Parks and residential settings are examples."
+
+  - code: "22"
+    alias: DevelopedLowIntensity
+    label: "Developed, Low Intensity"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    notes:
+      - "A vegetated and constructed mixture may serve several uses. The common housing example is optional."
+    rule:
+      schemaVersion: 2
+      composition: "land:ArealCoverage(land:ArtificialSurface,land:Vegetation)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: constraint
+        participant: patch
+        observable: land:ImperviousFraction
+        unit: "1"
+        minimum: 0.2
+        minimumInclusive: true
+        maximum: 0.49
+        maximumInclusive: true
+        support: {space: reference-patch, time: reference-year, aggregation: area-fraction}
+      provenance:
+        source: https://www.mrlc.gov/data/legends/national-land-cover-database-class-legend-and-description
+        sourceCode: "22"
+        note: "The closed interval measures impervious area alone, from 20% through 49% of the patch."
+
+  - code: "23"
+    alias: DevelopedMediumIntensity
+    label: "Developed, Medium Intensity"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    notes:
+      - "No allocation between housing and other uses is inferred. Vegetation can overlap impervious ground in projection."
+    rule:
+      schemaVersion: 2
+      composition: "land:ArealCoverage(land:ArtificialSurface,land:Vegetation)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: constraint
+        participant: patch
+        observable: land:ImperviousFraction
+        unit: "1"
+        minimum: 0.5
+        minimumInclusive: true
+        maximum: 0.79
+        maximumInclusive: true
+        support: {space: reference-patch, time: reference-year, aggregation: area-fraction}
+      provenance:
+        source: https://www.mrlc.gov/data/legends/national-land-cover-database-class-legend-and-description
+        sourceCode: "23"
+        note: "Require both materials and count only sealed ground toward the inclusive 50% through 79% range."
+
+  - code: "24"
+    alias: DevelopedHighIntensity
+    label: "Developed High Intensity"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    notes:
+      - "High residential or workplace occupancy cannot be tested. The examples describe several possible destinations."
+    rule:
+      schemaVersion: 2
+      composition: "land:DominantCover(land:ImperviousSurface)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: constraint
+        participant: patch
+        observable: land:ImperviousFraction
+        unit: "1"
+        minimum: 0.8
+        minimumInclusive: true
+        maximum: 1
+        maximumInclusive: true
+        support: {space: reference-patch, time: reference-year, aggregation: area-fraction}
+      provenance:
+        source: https://www.mrlc.gov/data/legends/national-land-cover-database-class-legend-and-description
+        sourceCode: "24"
+        note: "Sealed ground predominates and covers 80% through 100% of the footprint. A fully sealed pixel can qualify."
+
+  - code: "31"
+    alias: BarrenLand
+    label: "Barren Land (Rock/Sand/Clay)"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    notes:
+      - "The substrate group allows both natural exposures and mineral workings. No single origin, grain size or extraction use is required."
+    rule:
+      schemaVersion: 2
+      composition: "land:DominantCover(land:ExposedMineral)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Vegetation usually occupies less than 15% of the footprint."
+        criterion:
+          kind: constraint
+          participant: patch
+          observable: land:VegetationFraction
+          unit: "1"
+          minimum: null
+          minimumInclusive: false
+          maximum: 0.15
+          maximumInclusive: false
+          support: {space: reference-patch, time: reference-year, aggregation: area-fraction}
+      provenance:
+        source: https://www.mrlc.gov/data/legends/national-land-cover-database-class-legend-and-description
+        sourceCode: "31"
+        note: "Exposed mineral material prevails. Other components prevent derivation of an inverse mineral-area threshold."
+
+  - code: "41"
+    alias: DeciduousForest
+    label: "Deciduous Forest"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    notes:
+      - "Trees exceed 20% of vegetation in the description. This ratio cannot be tested with a patch-area fraction."
+    rule:
+      schemaVersion: 2
+      composition: "land:DominantCover(land:Tree)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ALL
+        minimum: 0
+        children:
+          - kind: constraint
+            participant: patch
+            observable: land:DeciduousCrownShare
+            unit: "1"
+            minimum: 0
+            minimumInclusive: false
+            maximum: null
+            maximumInclusive: false
+            support: {space: reference-patch, time: reference-year, aggregation: share-of-tree-canopy}
+          - kind: typical
+            note: "Tree height generally exceeds 5 m. Shorter stands are possible."
+            criterion:
+              kind: constraint
+              participant: patch
+              observable: land:CanopyHeight
+              unit: "m"
+              minimum: 5
+              minimumInclusive: false
+              maximum: null
+              maximumInclusive: false
+              support: {space: reference-patch, time: reference-year, aggregation: tree-stratum-height}
+      provenance:
+        source: https://www.mrlc.gov/data/legends/national-land-cover-database-class-legend-and-description
+        sourceCode: "41"
+        note: "The >75% test counts seasonally shedding tree species. Only deciduous presence is encoded. Species proportion and synchrony of leaf loss remain unresolved."
+
+  - code: "42"
+    alias: EvergreenForest
+    label: "Evergreen Forest"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    notes:
+      - "Trees exceed 20% of vegetation in the description. This ratio cannot be tested with a patch-area fraction."
+    rule:
+      schemaVersion: 2
+      composition: "land:DominantCover(land:Tree)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ALL
+        minimum: 0
+        children:
+          - kind: constraint
+            participant: patch
+            observable: land:EvergreenCrownShare
+            unit: "1"
+            minimum: 0
+            minimumInclusive: false
+            maximum: null
+            maximumInclusive: false
+            support: {space: reference-patch, time: reference-year, aggregation: share-of-tree-canopy}
+          - kind: typical
+            note: "Tree height generally exceeds 5 m. Shorter stands are possible."
+            criterion:
+              kind: constraint
+              participant: patch
+              observable: land:CanopyHeight
+              unit: "m"
+              minimum: 5
+              minimumInclusive: false
+              maximum: null
+              maximumInclusive: false
+              support: {space: reference-patch, time: reference-year, aggregation: tree-stratum-height}
+      provenance:
+        source: https://www.mrlc.gov/data/legends/national-land-cover-database-class-legend-and-description
+        sourceCode: "42"
+        note: "The >75% test counts evergreen tree species. Their presence is necessary but cannot establish species proportion or continuous green foliage."
+
+  - code: "43"
+    alias: MixedForest
+    label: "Mixed Forest"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    notes:
+      - "Trees exceed 20% of vegetation in the description. This ratio cannot be tested with a patch-area fraction."
+    rule:
+      schemaVersion: 2
+      composition: "land:DominantCover(land:Tree)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ALL
+        minimum: 0
+        children:
+          - kind: constraint
+            participant: patch
+            observable: land:DeciduousCrownShare
+            unit: "1"
+            minimum: null
+            minimumInclusive: false
+            maximum: 0.75
+            maximumInclusive: true
+            support: {space: reference-patch, time: reference-year, aggregation: share-of-tree-canopy}
+          - kind: constraint
+            participant: patch
+            observable: land:EvergreenCrownShare
+            unit: "1"
+            minimum: null
+            minimumInclusive: false
+            maximum: 0.75
+            maximumInclusive: true
+            support: {space: reference-patch, time: reference-year, aggregation: share-of-tree-canopy}
+          - kind: typical
+            note: "Tree height generally exceeds 5 m. Shorter stands are possible."
+            criterion:
+              kind: constraint
+              participant: patch
+              observable: land:CanopyHeight
+              unit: "m"
+              minimum: 5
+              minimumInclusive: false
+              maximum: null
+              maximumInclusive: false
+              support: {space: reference-patch, time: reference-year, aggregation: tree-stratum-height}
+      provenance:
+        source: https://www.mrlc.gov/data/legends/national-land-cover-database-class-legend-and-description
+        sourceCode: "43"
+        note: "Both limits use tree cover as the denominator. Equality at 75% is allowed. No assumption of exhaustive or disjoint crown groups supplies an extra lower bound."
+
+  - code: "52"
+    alias: ShrubScrub
+    label: "Shrub/Scrub"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    notes:
+      - "Shrub canopy usually exceeds 20% of vegetation. The draft cannot test that ratio or distinguish young and environmentally stunted trees from other low trees."
+    rule:
+      schemaVersion: 2
+      composition: "land:DominantCover(land:WoodyVegetation)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ANY
+        minimum: 0
+        children:
+          - kind: constraint
+            participant: patch
+            observable: land:ShrubHeight
+            unit: "m"
+            minimum: null
+            minimumInclusive: false
+            maximum: 5
+            maximumInclusive: false
+            support: {space: reference-patch, time: reference-year, aggregation: shrub-stratum-height}
+          - kind: constraint
+            participant: patch
+            observable: land:CanopyHeight
+            unit: "m"
+            minimum: null
+            minimumInclusive: false
+            maximum: 5
+            maximumInclusive: false
+            support: {space: reference-patch, time: reference-year, aggregation: tree-stratum-height}
+      provenance:
+        source: https://www.mrlc.gov/data/legends/national-land-cover-database-class-legend-and-description
+        sourceCode: "52"
+        note: "The dominant woody layer can consist of shrubs or low trees. The alternative height tests approximate this distinction and cannot tie a measured layer to dominance in mixed stands."
+
+  - code: "71"
+    alias: GrasslandHerbaceous
+    label: "Grassland/Herbaceous"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    notes:
+      - "The usual >80% share of vegetation has no matching denominator. The exclusion of intensive management, including tillage, has no exact predicate."
+    rule:
+      schemaVersion: 2
+      composition: "land:DominantCover(land:Herb)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: typical
+        note: "Grazing is an allowed example, with no claim about how often it occurs."
+        criterion:
+          kind: qualification
+          participant: patch
+          type: ATTRIBUTE
+          predicate: land:GrazingUse
+          present: true
+          support: {space: reference-patch, time: reference-year, aggregation: patch-character}
+      provenance:
+        source: https://www.mrlc.gov/data/legends/national-land-cover-database-class-legend-and-description
+        sourceCode: "71"
+        note: "Herb includes grass-like plants. No natural origin, permanent sward or livestock use is required."
+
+  - code: "81"
+    alias: PastureHay
+    label: "Pasture/Hay"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    notes:
+      - "Planted grasses and legumes for grazing, seed or hay are approximated by agricultural herb cover. Neither crop purpose nor the >20% share of vegetation can be enforced."
+    rule:
+      schemaVersion: 2
+      composition: "land:ArealCoverage(land:Herb)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: qualification
+        participant: patch
+        type: ATTRIBUTE
+        predicate: land:AgriculturalUse
+        present: true
+        support: {space: reference-patch, time: reference-year, aggregation: patch-character}
+      provenance:
+        source: https://www.mrlc.gov/data/legends/national-land-cover-database-class-legend-and-description
+        sourceCode: "81"
+        note: "Any one of the listed purposes suffices. A perennial growing cycle is common, so no persistence test is imposed."
+
+  - code: "82"
+    alias: CultivatedCrops
+    label: "Cultivated Crops"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    notes:
+      - "Crop allocation covers annual and perennial production and admits freshly tilled fields without canopy. The proxy also admits fallow and cannot test current tillage."
+    rule:
+      schemaVersion: 2
+      composition: "land:ArealCoverage(land:Cropland)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: qualification
+        participant: patch
+        type: ATTRIBUTE
+        predicate: land:AgriculturalUse
+        present: true
+        support: {space: reference-patch, time: reference-year, aggregation: patch-character}
+      provenance:
+        source: https://www.mrlc.gov/data/legends/national-land-cover-database-class-legend-and-description
+        sourceCode: "82"
+        note: "The >20% share of vegetation belongs to the crop branch. Its denominator is unavailable, and requiring visible crops would lose the independent active-tillage branch."
+
+  - code: "90"
+    alias: WoodyWetlands
+    label: "Woody Wetlands"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    notes:
+      - "Waterlogged covers sustained saturation only. The rule misses sites with intermittent saturation alone and no recurrent surface flooding."
+    rule:
+      schemaVersion: 2
+      composition: "land:ArealCoverage(land:WoodyVegetation)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ANY
+        minimum: 0
+        children:
+          - kind: qualification
+            participant: patch
+            type: ATTRIBUTE
+            predicate: land:RegularlyFlooded
+            present: true
+            support: {space: reference-patch, time: reference-year, aggregation: patch-character}
+          - kind: qualification
+            participant: patch
+            type: ATTRIBUTE
+            predicate: land:Waterlogged
+            present: true
+            support: {space: reference-patch, time: reference-year, aggregation: patch-character}
+      provenance:
+        source: https://www.mrlc.gov/data/legends/national-land-cover-database-class-legend-and-description
+        sourceCode: "90"
+        note: "Tree or shrub cover must exceed 20% of vegetation. Only woody presence can be required because the available woody fraction uses the whole patch."
+
+  - code: "95"
+    alias: EmergentHerbaceousWetlands
+    label: "Emergent Herbaceous Wetlands"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    notes:
+      - "Waterlogged covers sustained saturation only. The rule misses sites with intermittent saturation alone and no recurrent surface flooding."
+    rule:
+      schemaVersion: 2
+      composition: "land:ArealCoverage(land:WetlandHerb)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: group
+        operator: ANY
+        minimum: 0
+        children:
+          - kind: qualification
+            participant: patch
+            type: ATTRIBUTE
+            predicate: land:RegularlyFlooded
+            present: true
+            support: {space: reference-patch, time: reference-year, aggregation: patch-character}
+          - kind: qualification
+            participant: patch
+            type: ATTRIBUTE
+            predicate: land:Waterlogged
+            present: true
+            support: {space: reference-patch, time: reference-year, aggregation: patch-character}
+      provenance:
+        source: https://www.mrlc.gov/data/legends/national-land-cover-database-class-legend-and-description
+        sourceCode: "95"
+        note: "Wetland herbs approximate emergent perennial herbs. The life cycle and >80% share of vegetation cannot be tested."
+
+  # Additional classes specific to Alaska (4 classes)
+  - code: "51"
+    alias: DwarfScrub
+    label: "Dwarf Scrub"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    notes:
+      - "Alaska only. The usual shrub share above 20% of vegetation has no matching denominator. Associated grasses and cryptogams are optional."
+    rule:
+      schemaVersion: 2
+      composition: "land:DominantCover(land:DwarfShrub)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: constraint
+        participant: patch
+        observable: land:ShrubHeight
+        unit: "m"
+        minimum: null
+        minimumInclusive: false
+        maximum: 0.2
+        maximumInclusive: false
+        support: {space: reference-patch, time: reference-year, aggregation: shrub-stratum-height}
+      provenance:
+        source: https://www.mrlc.gov/data/legends/national-land-cover-database-class-legend-and-description
+        sourceCode: "51"
+        note: "Require dominant dwarf shrubs and a characteristic shrub height strictly below 20 cm, expressed in metres."
+
+  - code: "72"
+    alias: SedgeHerbaceous
+    label: "Sedge/Herbaceous"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    notes:
+      - "Alaska only. Sedges and forbs lack distinct identities. Their usual combined >80% share of vegetation cannot be expressed as a fraction of patch area."
+    rule:
+      schemaVersion: 2
+      composition: "land:DominantCover(land:Herb)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: constraint
+        participant: patch
+        observable: land:HerbFraction
+        unit: "1"
+        minimum: 0
+        minimumInclusive: false
+        maximum: null
+        maximumInclusive: false
+        support: {space: reference-patch, time: reference-year, aggregation: area-fraction}
+      provenance:
+        source: https://www.mrlc.gov/data/legends/national-land-cover-database-class-legend-and-description
+        sourceCode: "72"
+        note: "Herb dominance and positive projected herb cover capture only the common growth form. Tundra settings are examples."
+
+  - code: "73"
+    alias: Lichens
+    label: "Lichens"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    notes:
+      - "Alaska only. No predicate distinguishes foliose and fruticose forms or tests the usual >80% share of vegetation."
+    rule:
+      schemaVersion: 2
+      composition: "land:DominantCover(land:Cryptogam)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: qualification
+        participant: patch
+        type: ATTRIBUTE
+        predicate: land:LichenCover
+        present: true
+        support: {space: reference-patch, time: reference-year, aggregation: patch-character}
+      provenance:
+        source: https://www.mrlc.gov/data/legends/national-land-cover-database-class-legend-and-description
+        sourceCode: "73"
+        note: "Require diagnostic lichen cover and cryptogam dominance. Other cryptogams can still predominate within that group."
+
+  - code: "74"
+    alias: Moss
+    label: "Moss"
+    entryVerification: VERIFIED
+    definitionReview: DRAFT
+    notes:
+      - "Alaska only. The usual >80% moss share of vegetation cannot be measured with the available patch fractions."
+    rule:
+      schemaVersion: 2
+      composition: "land:DominantCover(land:Cryptogam)"
+      participants:
+        - {id: patch, path: [], bearer: "land:CoverPatch"}
+      profiles: []
+      criteria:
+        kind: qualification
+        participant: patch
+        type: ATTRIBUTE
+        predicate: land:MossCover
+        present: true
+        support: {space: reference-patch, time: reference-year, aggregation: patch-character}
+      provenance:
+        source: https://www.mrlc.gov/data/legends/national-land-cover-database-class-legend-and-description
+        sourceCode: "74"
+        note: "Require diagnostic moss cover and cryptogam dominance. The predicate alone does not establish dominance by moss within that group."

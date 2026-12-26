@@ -16,10 +16,14 @@ public class KlabLandComponent extends KlabComponent {
   public void configureWebUi(WebUiConfiguration.Builder dashboard) {
     dashboard.authorityPage(LandAuthority.URN, "catalogs", "Catalogs", "land-catalogs", 10);
     dashboard.authorityPage(LandAuthority.URN, "crosswalking", "Crosswalking", "land-crosswalking", 20);
+    dashboard.authorityPage(LandAuthority.URN, "audit", "Audit", "land-audit", 30);
   }
 
   @Override
   public Map<String, String> webUiModules() {
-    return Map.of("land-catalogs", "land-catalogs.js", "land-crosswalking", "land-crosswalking.js");
+    return Map.of(
+        "land-catalogs", "land-catalogs.js",
+        "land-crosswalking", "land-crosswalking.js",
+        "land-audit", "land-audit.js");
   }
 }

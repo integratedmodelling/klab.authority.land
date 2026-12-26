@@ -1,6 +1,8 @@
 package org.integratedmodelling.klab.authority.land;
 
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import org.integratedmodelling.klab.api.data.mediation.impl.UnitImpl;
@@ -17,13 +19,15 @@ public final class ReasonerPatternSemantics implements RuleSemantics {
   private Map<String, Concept> catalogConcepts = Map.of();
   private AdmissionChecks admission;
 
+  private record Attribution(String bearer, List<String> predicates) {}
+
   private record ObservableBinding(String observable, String bearer, String unit) {}
 
   /** Reuse semantic checks within one admission to a compiled worldview. */
   private static final class AdmissionChecks {
     final Map<String, String> observables = new HashMap<>();
     final Map<ObservableBinding, Boolean> bindings = new HashMap<>();
-    final Map<String, Boolean> attributions = new HashMap<>();
+    final Map<Attribution, Boolean> attributions = new HashMap<>();
   }
 
   /** The host owns the actor and replaces its bridge proofs after each ontology compilation. */
@@ -100,6 +104,11 @@ public final class ReasonerPatternSemantics implements RuleSemantics {
   }
 
   @Override
+  public boolean isConcreteBearer(String bearer) {
+    return bearer != null && !resolve(bearer).isAbstract();
+  }
+
+  @Override
   public boolean impliesAttributedPredicate(String asserted, String required, String bearer) {
     var concrete = resolve(bearer);
     return !concrete.isAbstract()
@@ -119,10 +128,21 @@ public final class ReasonerPatternSemantics implements RuleSemantics {
   }
 
   @Override
+  public boolean isAreaFractionSubset(String subset, String superset) {
+    if (subset.equals(superset)) return false;
+    var source = resolve(subset);
+    if (!subset.equals(source.getUrn()) || !source.is(SemanticType.QUALITY)
+        || !superset.equals(source.getMetadata().get(AREA_FRACTION_SUBSET_OF))
+        || !"1".equals(source.getMetadata().get("odo:unit"))) return false;
+    var target = resolve(superset);
+    return superset.equals(target.getUrn()) && target.is(SemanticType.QUALITY)
+        && "1".equals(target.getMetadata().get("odo:unit"));
+  }
+
+  @Override
   public boolean isArealCoverage(String configuration) {
     return RuleSemantics.super.isArealCoverage(configuration)
-        || "urn:land:arguments:areal-material:1".equals(
-            resolve(configuration).getMetadata().get(UNARY_ARGUMENT_CONTRACT));
+        || AREAL_MATERIAL_CONTRACT.equals(resolve(configuration).getMetadata().get(UNARY_ARGUMENT_CONTRACT));
   }
 
   @Override
@@ -163,6 +183,14 @@ public final class ReasonerPatternSemantics implements RuleSemantics {
   }
 
   @Override
+  public boolean isDiagnosticUse(String predicate) {
+    var concept = resolve(predicate);
+    return predicate.equals(concept.getUrn()) && concept.is(SemanticType.ATTRIBUTE)
+        && "true".equals(concept.getMetadata().get(DIAGNOSTIC_USE))
+        && negatedAttribute(predicate) != null;
+  }
+
+  @Override
   public String negatedAttribute(String attribute) {
     var concept = resolve(attribute);
     if (!concept.is(SemanticType.DENIABLE)) return null;
@@ -171,18 +199,49 @@ public final class ReasonerPatternSemantics implements RuleSemantics {
   }
 
   @Override
-  public boolean validateAttribution(String bearer, java.util.List<String> predicates) {
+  public boolean validateAttribution(String bearer, List<String> predicates) {
     resolve(bearer);
     if (predicates.isEmpty()) return true;
-    String expression = String.join(" ", predicates) + " " + bearer;
-    return admission == null ? requireAttribution(expression, bearer)
-        : admission.attributions.computeIfAbsent(expression, key -> requireAttribution(key, bearer));
+    var branch = new Attribution(bearer, List.copyOf(predicates));
+    return admission == null ? requireAttribution(branch)
+        : admission.attributions.computeIfAbsent(branch, this::requireAttribution);
   }
 
-  private boolean requireAttribution(String expression, String bearer) {
-    var observable = reasoner.resolveObservable(expression);
-    if (observable == null || !reasoner.satisfiable(observable))
+  private boolean requireAttribution(Attribution branch) {
+    var bearer = branch.bearer();
+    var predicates = branch.predicates();
+    if (predicates.size() == 1) {
+      var observable = reasoner.resolveObservable(predicates.getFirst() + " " + bearer);
+      if (observable == null || !reasoner.satisfiable(observable))
+        throw new IllegalArgumentException("Inconsistent participant attribution on " + bearer);
+      return true;
+    }
+
+    // Parsing several names followed by a denial can attach the first attributes to
+    // another attribute. Build one joint observable directly on the participant.
+    var base = reasoner.resolveObservable(bearer);
+    if (base == null) throw new IllegalArgumentException("Invalid participant: " + bearer);
+    var builder = base.builder(reasoner.serviceScope());
+    var required = predicates.stream().map(this::resolve).toList();
+    // Adding traits individually can replace a preceding member of the same
+    // family. Submit the full conjunction together, including denied attributes.
+    var traits = required.stream().filter(p -> !p.is(SemanticType.ROLE)).toList();
+    if (!traits.isEmpty()) builder.withTrait(traits);
+    for (var predicate : required)
+      if (predicate.is(SemanticType.ROLE)) builder.withRole(predicate);
+    var joint = builder.buildObservable();
+    if (joint == null || joint.is(SemanticType.NOTHING) || !reasoner.satisfiable(joint))
       throw new IllegalArgumentException("Inconsistent participant attribution on " + bearer);
+
+    // A builder may replace a trait from the same lexical family. A rule requires
+    // every assertion in the branch, even if a reduced observable is satisfiable.
+    var retained = new HashSet<String>();
+    reasoner.directTraits(joint).forEach(t -> retained.add(t.getUrn()));
+    if (traits.size() < required.size())
+      reasoner.directRoles(joint).forEach(r -> retained.add(r.getUrn()));
+    for (var predicate : required)
+      if (!retained.contains(predicate.getUrn()))
+        throw new IllegalArgumentException("Lost " + predicate.getUrn() + " in attribution on " + bearer);
     return true;
   }
 

@@ -52,6 +52,7 @@ final class FuzzyMediation {
       PatternSemantics semantics,
       MediationPolicy policy,
       PatternComparison exact,
+      boolean closeExclusions,
       String sourceLeftCode,
       String sourceRightCode) {
     var scopes = new ArrayList<MediationResult.Scope>();
@@ -84,7 +85,9 @@ final class FuzzyMediation {
       PatternComparison structural =
           leftRule == null
               ? PatternComparison.compare(withoutMarks(left), withoutMarks(right), semantics)
-              : RuleComparison.compareCanonical(a, b, semantics, thresholds::aligned);
+              // Removing abundance marks must not enable an unmarked presence proof.
+              : RuleComparison.compareCanonical(a, b, semantics, thresholds::aligned, closeExclusions,
+                  a.composition().equals(leftRule.composition()) && b.composition().equals(rightRule.composition()));
       if (!thresholds.pairs().isEmpty()) {
         if (structural.status() == PatternComparison.Status.DISJOINT)
           return disjoint(exact, policy, semantics, leftCode, rightCode, structural.explanations());
@@ -143,6 +146,18 @@ final class FuzzyMediation {
       boolean admittedRL =
           sufficient
               && (policy.admission() == MediationPolicy.Admission.PROVEN_ONLY ? rl : alphaRL);
+      var reasons = new ArrayList<String>();
+      structural.explanations().stream().filter(s -> s.startsWith(RuleComparison.CLOSURE_REASON))
+          .forEach(reasons::add);
+      reasons.add(measured.isEmpty()
+          ? "Joint projective alpha-cut feasibility; nested independent scopes aggregate by minimum"
+          : "Interval overlap uses both calibrated cuts. Directional threshold fit tests the entire published candidate interval. Independent scopes aggregate by minimum.");
+      reasons.add("Threshold decisions are exact; reported possibility enclosure width is at most 2^-"
+          + policy.steps());
+      reasons.add(policy.admission() == MediationPolicy.Admission.PROVEN_ONLY
+          ? "Admission requires containment at every alpha in [0,1]"
+          : "Operational admission at alpha=" + policy.admissionAlpha()
+              + " requires containment for every aligned quantity");
       return new MediationResult(
           MediationResult.Status.DEFINED,
           new MediationResult.Bounds(lower.decimal(), upper.decimal()),
@@ -160,16 +175,7 @@ final class FuzzyMediation {
           leftCode,
           rightCode,
           scopes,
-          List.of(
-              measured.isEmpty()
-                  ? "Joint projective alpha-cut feasibility; nested independent scopes aggregate by minimum"
-                  : "Interval overlap uses both calibrated cuts. Directional threshold fit tests the entire published candidate interval. Independent scopes aggregate by minimum.",
-              "Threshold decisions are exact; reported possibility enclosure width is at most 2^-"
-                  + policy.steps(),
-              policy.admission() == MediationPolicy.Admission.PROVEN_ONLY
-                  ? "Admission requires containment at every alpha in [0,1]"
-                  : "Operational admission at alpha=" + policy.admissionAlpha()
-                      + " requires containment for every aligned quantity"), measured);
+          reasons, measured);
     } catch (UnsupportedOperationException e) {
       return unavailable(
           MediationResult.Status.UNKNOWN,
@@ -258,6 +264,16 @@ final class FuzzyMediation {
       List<Quantities> result,
       Work work) {
     if (!a.isConfiguration()) return;
+    // A required patch finding can supply unary presence independently of the
+    // original argument list. Such a proof never transports quantitative marks.
+    if (a.arguments().size() != b.arguments().size()) return;
+    // Stripping marks for the structural check cannot extend an unmarked unary contract.
+    // A lone mark has no sibling ratio that could justify transporting it between heads.
+    if (a.arguments().size() == 1
+        && (a.arguments().getFirst().marks() != 0 || b.arguments().getFirst().marks() != 0)
+        && !a.concept().equals(b.concept())
+        && semantics.relate(a.concept(), b.concept()) != PatternSemantics.Relation.EQUIVALENT)
+      throw new UnsupportedOperationException("A marked unary argument cannot prove configuration refinement");
     var ai = marked(a);
     var bi = marked(b);
     if (!ai.isEmpty() || !bi.isEmpty()) {

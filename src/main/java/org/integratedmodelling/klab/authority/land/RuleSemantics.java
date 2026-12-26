@@ -7,9 +7,21 @@ public interface RuleSemantics extends PatternSemantics {
   /** Resolve a numeric quality, retaining any derived-observable operators. */
   String validateObservable(String expression);
 
+  /** Whether a validated participant is a concrete bearer for a closed-world attribution. */
+  default boolean isConcreteBearer(String bearer) {
+    return false;
+  }
+
   /** A worldview-proven negation for a deniable attribute, or null if unavailable. */
   default String negatedAttribute(String attribute) {
     return null;
+  }
+
+  /** Site use whose absence in an exhaustive definition rules out a required use. */
+  String DIAGNOSTIC_USE = "land:diagnosticUse";
+
+  default boolean isDiagnosticUse(String predicate) {
+    return false;
   }
 
   /** Validate all required attributions together with the participant's composition identity. */

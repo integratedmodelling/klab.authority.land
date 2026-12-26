@@ -34,10 +34,11 @@ class LandCoverPrototypeTest {
   private static Vocabulary vocabulary;
 
   /** Offline land vocabulary fixture. The deployed bridge supplies a Reasoner. */
-  private static class Vocabulary implements RuleSemantics {
+  static class Vocabulary implements RuleSemantics {
     private record Declaration(String type, String enclosing, String declaredParent,
         Set<String> appliesTo, boolean deniable, Map<String, String> metadata) {}
     private final Map<String, Declaration> declarations = new HashMap<>();
+    private final Map<String, Set<String>> implications = new HashMap<>();
     private final UnitServiceImpl units = new UnitServiceImpl();
 
     Vocabulary(Ontology ontology) {
@@ -56,6 +57,15 @@ class LandCoverPrototypeTest {
     private void add(String type, String name, ConceptDefinition body, String enclosing, boolean deniableType) {
       String urn = "land:" + name;
       String parent = body == null || body.getIsClause() == null ? null : text(body.getIsClause().getConcept());
+      // Only unguarded local predicates in this test vocabulary. Never infer
+      // an edge from an operational expression, recipient or context guard.
+      if (body != null && body.getImpliesClause() != null) {
+        for (var target : body.getImpliesClause().getImplications()) {
+          var implied = text(target);
+          if (implied.matches("land:[A-Z][A-Za-z0-9_]*"))
+            implications.computeIfAbsent(urn, key -> new HashSet<>()).add(implied);
+        }
+      }
       var metadata = new HashMap<String, String>();
       if (body != null && body.getMetadata() != null)
         for (var entry : body.getMetadata().getEntries())
@@ -77,7 +87,15 @@ class LandCoverPrototypeTest {
       }
     }
 
+    // An explicit "is" parent preserves taxonomy without placing the new
+    // declaration in the enclosing predicate's lexical family.
+    boolean standaloneAttribute(String name) {
+      var d = declarations.get(name);
+      return d != null && d.type().equals("attribute") && d.enclosing() == null;
+    }
+
     public String worldview() { return "prototype.test"; }
+    public boolean isConcreteBearer(String bearer) { return PATCH.equals(bearer); }
     public String validate(String reference, Role role) {
       return validateTyped(reference, role.name());
     }
@@ -103,9 +121,49 @@ class LandCoverPrototypeTest {
     private String metadata(String ref, String key) {
       return declarations.get(ref).metadata.get(key);
     }
+    @Override public boolean isDiagnosticUse(String predicate) {
+      return "true".equals(metadata(predicate, DIAGNOSTIC_USE)) && negatedAttribute(predicate) != null;
+    }
+
+    @Override public boolean impliesAttributedPredicate(String asserted, String required, String bearer) {
+      if (!PATCH.equals(bearer) || asserted.equals(required) || !applicable(asserted) || !applicable(required))
+        return false;
+      var queue = new ArrayDeque<String>();
+      var seen = new HashSet<String>();
+      queue.add(asserted);
+      while (!queue.isEmpty()) {
+        var seed = queue.removeFirst();
+        if (!seen.add(seed)) continue;
+        for (var edge : implications.entrySet()) {
+          if (!isA(seed, edge.getKey())) continue;
+          for (var target : edge.getValue()) {
+            if (!applicable(target)) continue;
+            if (isA(target, required)) return true;
+            queue.addLast(target);
+          }
+        }
+      }
+      return false;
+    }
+
+    private boolean applicable(String reference) {
+      var d = declarations.get(reference);
+      return d != null && Set.of("identity", "attribute", "realm").contains(d.type())
+          && (d.appliesTo().isEmpty() || d.appliesTo().contains(PATCH));
+    }
+
+    public boolean isAreaFractionSubset(String subset, String superset) {
+      return declarations.containsKey(subset) && declarations.containsKey(superset)
+          && superset.equals(metadata(subset, AREA_FRACTION_SUBSET_OF))
+          && "1".equals(metadata(subset, "odo:unit")) && "1".equals(metadata(superset, "odo:unit"));
+    }
     public boolean sameUnaryArgumentContract(String a, String b) {
       String contract = metadata(a, UNARY_ARGUMENT_CONTRACT);
       return contract != null && contract.equals(metadata(b, UNARY_ARGUMENT_CONTRACT));
+    }
+    public boolean isArealCoverage(String configuration) {
+      return RuleSemantics.super.isArealCoverage(configuration)
+          || AREAL_MATERIAL_CONTRACT.equals(metadata(configuration, UNARY_ARGUMENT_CONTRACT));
     }
     public String negatedAttribute(String ref) {
       return declarations.get(ref).deniable ? "not " + ref : null;
@@ -120,6 +178,24 @@ class LandCoverPrototypeTest {
     public Relation relate(String a, String b) {
       return a.equals(b) ? Relation.EQUIVALENT : isA(a, b) ? Relation.NARROWER
           : isA(b, a) ? Relation.BROADER : Relation.UNKNOWN;
+    }
+    // COMPLETE counts asserted steps. Both enclosing declarations and explicit "is" clauses
+    // can supply the shortest path, e.g. EvergreenNeedleleafTree to Tree takes two steps.
+    public int refinementDistance(String narrower, String broader) {
+      var seen = new HashSet<String>();
+      var queue = new ArrayDeque<String>();
+      queue.add(narrower);
+      for (int steps = 1; !queue.isEmpty(); steps++) {
+        for (int n = queue.size(); n > 0; n--) {
+          var d = declarations.get(queue.removeFirst());
+          if (d == null) continue;
+          for (var parent : new String[] {d.enclosing(), d.declaredParent()}) {
+            if (broader.equals(parent)) return steps;
+            if (parent != null && seen.add(parent)) queue.addLast(parent);
+          }
+        }
+      }
+      return 1;
     }
     private boolean isA(String a, String b) {
       if (b.equals(a)) return true;
@@ -138,17 +214,19 @@ class LandCoverPrototypeTest {
     return new Authority.ConfigurationRequest("prototype.test", "LAND", "land:LandCover", params);
   }
 
-  @BeforeAll static void configure() throws Exception {
-    String source;
-    try (var in = LandCoverPrototypeTest.class.getResourceAsStream("/vocabularies/landcover.kwv")) {
-      source = new String(Objects.requireNonNull(in).readAllBytes(), StandardCharsets.UTF_8);
-    }
+  static Vocabulary parseVocabulary(String source) {
     var parser = new WorldviewStandaloneSetup().createInjectorAndDoEMFRegistration().getInstance(IParser.class);
     var parsed = parser.parse(new StringReader(source));
     var errors = new ArrayList<String>();
     parsed.getSyntaxErrors().forEach(e -> errors.add("Line " + e.getStartLine() + " " + e.getSyntaxErrorMessage()));
     assertFalse(parsed.hasSyntaxErrors(), errors.toString());
-    vocabulary = new Vocabulary((Ontology) parsed.getRootASTElement());
+    return new Vocabulary((Ontology) parsed.getRootASTElement());
+  }
+
+  @BeforeAll static void configure() throws Exception {
+    try (var in = LandCoverPrototypeTest.class.getResourceAsStream("/vocabularies/landcover.kwv")) {
+      vocabulary = parseVocabulary(new String(Objects.requireNonNull(in).readAllBytes(), StandardCharsets.UTF_8));
+    }
     authority = new LandAuthority();
     authority.bindWorldview(vocabulary);
     bridge = authority.configure(request(CATALOGS, "RULES"));
@@ -169,6 +247,12 @@ class LandCoverPrototypeTest {
     var initial = json.readTree(authority.preview(bridge, "crosswalking", query.toString(), null, original));
     assertEquals("COMPATIBLE", initial.at("/cells/0/0/forward/status").asText());
     assertEquals("UNKNOWN", initial.at("/cells/0/0/reverse/status").asText());
+    var sourceId = catalog.identityCode(urban);
+    var targetId = authority.getCatalogs().get(IGBP).identityCode(target);
+    assertEquals(initial.at("/cells/0/0/forward/distance").asInt(-1),
+        authority.semanticDistance(bridge, targetId, sourceId).distance());
+    assertEquals(initial.at("/cells/0/0/reverse/status").asText(),
+        authority.semanticDistance(bridge, sourceId, targetId).status().name());
     assertThrows(ConcurrentModificationException.class, () -> authority.preview(bridge, "crosswalking", query.toString(), null, edited));
     var latest = json.readTree(authority.preview(bridge, "crosswalking", "{\"operation\":\"describe\"}", null, edited));
     query.put("revision", latest.path("revision").asText());
@@ -317,6 +401,37 @@ class LandCoverPrototypeTest {
     });
   }
 
+  @Test void surfaceShapeMaterialAndUseRemainIndependent() {
+    var narrower = PatternSemantics.Relation.NARROWER;
+    var unknown = PatternSemantics.Relation.UNKNOWN;
+    assertEquals(narrower, vocabulary.relate("land:TransportInfrastructure", "land:BuiltStructure"));
+    assertEquals(narrower, vocabulary.relate("land:BuiltStructure", "land:ArtificialSurface"));
+    assertEquals(narrower, vocabulary.relate("land:ImperviousSurface", "land:ArtificialSurface"));
+    assertEquals(unknown, vocabulary.relate("land:TransportInfrastructure", "land:ImperviousSurface"));
+    assertEquals(unknown, vocabulary.relate("land:BuiltStructure", "land:ImperviousSurface"));
+    assertEquals(unknown, vocabulary.relate("land:LinearNetwork", "land:ArealCoverage"));
+    assertEquals(narrower, vocabulary.relate("land:ExcavatedCoverage", "land:SurfaceCut"));
+    assertEquals(narrower, vocabulary.relate("land:DepositedCoverage", "land:SurfaceAccumulation"));
+    assertEquals(unknown, vocabulary.relate("land:SurfaceCut", "land:ArealCoverage"));
+    assertEquals(unknown, vocabulary.relate("land:SurfaceCut", "land:SurfaceAccumulation"));
+    for (var site : Map.of("131", "land:MineralExtraction", "132", "land:WasteDisposal").entrySet()) {
+      var rule = PatternRuleYaml.decode(code(CLC, site.getKey()));
+      var working = (PatternRule.Qualification) rule.criteria();
+      assertTrue(working.present());
+      assertEquals(site.getValue(), working.predicate());
+      var patch = rule.participants().getFirst();
+      assertTrue(patch.path().isEmpty());
+      assertEquals(PATCH, patch.bearer());
+      assertEquals(patch.id(), working.participant());
+    }
+    assertEquals(narrower, vocabulary.relate("land:MarineWater", "land:SurfaceWater"));
+    assertEquals(narrower, vocabulary.relate("land:SalineWater", "land:SurfaceWater"));
+    assertEquals(unknown, vocabulary.relate("land:MarineWater", "land:SalineWater"));
+    assertEquals(unknown, vocabulary.relate("land:RiverMouth", "land:TidalInfluence"));
+    assertEquals(unknown, vocabulary.relate("land:LinearChannel", "land:ArealCoverage"));
+    assertEquals(unknown, vocabulary.relate("land:WetlandHerb", "land:NaturalHerb"));
+  }
+
   @Test void everyDocumentedRuleIsReachableThroughTheCodelist() throws Exception {
     var lists = authority.getCodelists(bridge);
     var guides = Map.of(CLC, "CORINE", IGBP, "IGBP", WC, "WORLDCOVER");
@@ -403,6 +518,11 @@ class LandCoverPrototypeTest {
       assertFalse(staged.resolveIdentity(id, rule + "x").getNotifications().isEmpty());
       assertEquals(Authority.DistanceStatus.UNKNOWN, staged.semanticDistance(id, rule, rule).status());
       assertEquals(MediationResult.Status.UNKNOWN, staged.mediate(id, rule, rule).status());
+      var catalog = staged.getCatalogs().get(CLC);
+      var source = catalog.identityCode(catalog.entries().getFirst());
+      assertEquals(Authority.Subsumption.UNKNOWN, staged.subsumption(id, source, source));
+      assertEquals(Authority.DistanceStatus.UNKNOWN, staged.semanticDistance(id, source, rule).status());
+      assertEquals(MediationResult.Status.UNKNOWN, staged.mediate(id, source, rule).status());
       assertThrows(IllegalStateException.class, () -> staged.captureConfiguration(id));
     }
   }
@@ -421,16 +541,24 @@ class LandCoverPrototypeTest {
     var id = authority.reconcile(annotations, Map.of("catalog", CLC, "code", "111")).getId();
     assertTrue(CatalogEntryId.isEntryCode(id));
     assertEquals(id, authority.reconcile(bridge, Map.of("entry", id)).getId());
-    assertEquals(Authority.DistanceStatus.UNKNOWN, authority.semanticDistance(bridge, id, urban).status());
+    assertEquals(PatternComparison.Status.UNKNOWN, authority.compareIdentities(bridge, id, urban).status());
+    assertEquals(Authority.DistanceStatus.UNKNOWN, authority.semanticDistance(annotations, id, urban).status());
+    var match = authority.semanticDistance(bridge, id, urban);
+    assertEquals(Authority.DistanceStatus.COMPATIBLE, match.status());
+    assertEquals(0, match.distance());
     assertThrows(IllegalArgumentException.class,
         () -> authority.configure(request(List.of("corine_2018_draft"), "RULES")));
   }
 
   private static String calibrated(String observable, String unit, String width, String admission, String alpha) {
-    var policy = Map.of("version", MediationPolicy.VERSION, "admission", admission, "admissionAlpha", alpha,
-        "thresholdTolerances", Map.of(observable, Map.of("unit", unit, "halfWidth", width)));
     return authority.configure(new Authority.ConfigurationRequest("prototype.test", "LAND", "land:LandCover",
-        Map.of("urn", LandAuthority.URN, "domain", "LULC", "mediation", policy)));
+        Map.of("urn", LandAuthority.URN, "domain", "LULC", "mediation",
+            calibration(observable, unit, width, admission, alpha))));
+  }
+
+  private static Map<String, Object> calibration(String observable, String unit, String width, String admission, String alpha) {
+    return Map.of("version", MediationPolicy.VERSION, "admission", admission, "admissionAlpha", alpha,
+        "thresholdTolerances", Map.of(observable, Map.of("unit", unit, "halfWidth", width)));
   }
 
   private static String urbanInterval(String minimum, boolean lowerInclusive, String maximum, boolean upperInclusive) {
@@ -456,6 +584,15 @@ class LandCoverPrototypeTest {
     assertEquals(0, new BigDecimal("0.5").compareTo(result.thresholds().getFirst().rightForLeft().lower()));
     assertEquals(50, authority.semanticDistance(tolerant, target, candidate).distance());
     assertEquals(1, authority.semanticDistance(tolerant, candidate, target).distance());
+    var published = authority.configure(new Authority.ConfigurationRequest("prototype.test", "LAND", "land:LandCover",
+        Map.of("urn", LandAuthority.URN, "domain", "LULC", "mode", "RULES", "catalogs", List.of(CLC),
+            "mediation", calibration(observable, "1", "0.10", "ALPHA_CUT", "0.5"))));
+    var catalog = authority.getCatalogs().get(CLC);
+    var entry = catalog.identityCode(catalog.entries().stream()
+        .filter(e -> e.sourceCode().equals("111")).findFirst().orElseThrow());
+    assertEquals(50, authority.semanticDistance(published, entry, candidate).distance());
+    assertEquals(Authority.Subsumption.UNKNOWN, authority.subsumption(published, entry, candidate));
+    assertEquals(entry, authority.mediate(published, entry, candidate).leftIdentity());
     for (var strict : List.of(bridge, calibrated(observable, "1", "0.1", "PROVEN_ONLY", "0.5"),
         calibrated(observable, "1", "0.1", "ALPHA_CUT", "0.50000001"),
         calibrated(observable, "%", "10", "ALPHA_CUT", "0.5")))
@@ -519,10 +656,36 @@ class LandCoverPrototypeTest {
     assertEquals(BigDecimal.ZERO, disjoint.overlap().upper());
     assertEquals(Authority.DistanceStatus.INCOMPATIBLE, authority.semanticDistance(bridge, open, closed).status());
     assertEquals(Authority.Subsumption.INCOMPATIBLE, authority.subsumption(bridge, closed, open));
-    assertEquals(Authority.DistanceStatus.UNKNOWN,
+    assertEquals(Authority.DistanceStatus.INCOMPATIBLE,
         authority.semanticDistance(bridge, code(IGBP, "8"), code(IGBP, "9")).status());
     String otherSupport = open.replace("area-fraction", "annual-maximum-area-fraction");
     assertEquals(Authority.DistanceStatus.UNKNOWN, authority.semanticDistance(bridge, closed, otherSupport).status());
+  }
+
+  @Test void isolatesTheWorldCoverTreeExclusionFromOtherRequirementsInOpenMode() {
+    var target = PatternRuleYaml.decode(code(WC, "10"));
+    var exclusion = ((PatternRule.Group) target.criteria()).children().stream()
+        .filter(c -> c instanceof PatternRule.Qualification q && !q.present()
+            && q.predicate().equals("land:MangroveStand"))
+        .findFirst().orElseThrow();
+    for (var catalog : List.of(IGBP, CLC)) {
+      for (var id : catalog.equals(IGBP) ? List.of("1", "2", "3", "4", "8", "9") : List.of("311", "312")) {
+        var source = PatternRuleYaml.decode(code(catalog, id));
+        var explicit = new PatternRule(2, source.composition(), source.participants(), source.profiles(),
+            new PatternRule.Group(PatternRule.Logic.ALL, 0, List.of(source.criteria(), exclusion)),
+            source.provenance());
+        assertTrue(authority.validateRule(bridge, explicit).ready());
+        var proof = RuleComparison.compare(explicit, target, vocabulary);
+        if (catalog.equals(IGBP) && Set.of("1", "2", "3", "4").contains(id)) {
+          assertEquals(List.of("land:CoverPatch lacks land:MangroveStand"),
+              RuleComparison.unprovenRequirements(source, target, vocabulary), id);
+          assertEquals(PatternComparison.Status.LEFT_REFINES_RIGHT, proof.status(), id);
+        } else {
+          // Neither savanna presence nor the stem-count branch proves the target.
+          assertEquals(PatternComparison.Status.UNKNOWN, proof.status(), id);
+        }
+      }
+    }
   }
 
   @Test void checksAlternativesAndExclusionsOnTheBoundPatch() {
@@ -541,15 +704,27 @@ class LandCoverPrototypeTest {
     var invalid = new PatternRule(2, rule.composition(), rule.participants(), rule.profiles(),
         new PatternRule.Group(PatternRule.Logic.ALL, 0, List.of(excluded, alternatives)), rule.provenance());
     assertFalse(authority.validateRule(bridge, invalid).ready());
-    assertEquals(PatternComparison.Status.UNKNOWN,
+    assertEquals(PatternComparison.Status.LEFT_REFINES_RIGHT,
         authority.comparePatterns(bridge, "land:TidalChannel(land:FlowingWater)",
             "land:LinearChannel(land:FlowingWater)").status());
   }
 
   private static RuleEvaluation.Truth measure(String catalog, String sourceCode, Map<String, String> values) {
+    return observe(catalog, sourceCode, values, Map.of());
+  }
+
+  private static RuleEvaluation.Truth observe(String catalog, String sourceCode, Map<String, String> values,
+      Map<String, RuleEvaluation.Truth> attributes) {
     var rule = PatternRuleYaml.decode(code(catalog, sourceCode));
     return RuleEvaluation.evaluate(rule, new RuleEvaluation.Evidence() {
       public RuleEvaluation.Truth composition(PatternRule r) { return TRUE; }
+      public RuleEvaluation.Finding finding(PatternRule r, PatternRule.Clause criterion) {
+        if (criterion instanceof PatternRule.Qualification q) {
+          var truth = attributes.get(q.predicate().substring("land:".length()));
+          if (truth != null) return new RuleEvaluation.Finding(truth, true);
+        }
+        return RuleEvaluation.Finding.unknown();
+      }
       public Optional<RuleEvaluation.NumericObservation> measurement(PatternRule r, PatternRule.Constraint c) {
         return Optional.ofNullable(values.get(c.observable().substring("land:".length())))
             .map(v -> new RuleEvaluation.NumericObservation(new BigDecimal(v), c.unit(), c.support()));
@@ -557,13 +732,253 @@ class LandCoverPrototypeTest {
     }).truth();
   }
 
+  @Test void siteUsesAndEstuariesRequireEvidenceAtTheMappedScale() {
+    var port = Map.of("WaterTransport", TRUE);
+    assertEquals(UNKNOWN, observe(CLC, "123", Map.of(), port));
+    assertEquals(TRUE, observe(CLC, "123", Map.of(), Map.of("WaterTransport", TRUE, "AirTransport", FALSE)));
+    assertEquals(FALSE, observe(CLC, "123", Map.of(), Map.of("WaterTransport", TRUE, "AirTransport", TRUE)));
+    assertEquals(TRUE, observe(CLC, "141", Map.of(), Map.of("UrbanGreenSpace", TRUE, "RecreationAndSportUse", FALSE)));
+    assertEquals(FALSE, observe(CLC, "141", Map.of(), Map.of("UrbanGreenSpace", TRUE, "RecreationAndSportUse", TRUE)));
+    var channel = Map.of("MappedCorridorWidth", "100");
+    assertEquals(UNKNOWN, measure(CLC, "511", channel));
+    for (var absent : List.of("RiverMouth", "TidalInfluence"))
+      assertEquals(TRUE, observe(CLC, "511", channel, Map.of(absent, FALSE)));
+    var mouth = Map.of("RiverMouth", TRUE, "TidalInfluence", TRUE);
+    assertEquals(FALSE, observe(CLC, "511", channel, mouth));
+    assertEquals(TRUE, observe(CLC, "522", Map.of(), mouth));
+  }
+
+  @Test void denseStandsAndSeasonalCrownSharesHaveDifferentDenominators() {
+    for (var code : List.of("311", "312")) {
+      var share = code.equals("311") ? "BroadleafCrownShare" : "ConiferCrownShare";
+      var dense = Map.of("CanopyHeight", "5", "TreeFraction", "0.29", "TreeStemDensity", "500", share, "0.76");
+      assertEquals(TRUE, measure(CLC, code, dense));
+      var sparse = new HashMap<>(dense);
+      sparse.put("TreeStemDensity", "499");
+      assertEquals(FALSE, measure(CLC, code, sparse));
+    }
+    var mixed = Map.of("CanopyHeight", "5", "TreeFraction", "0.29", "TreeStemDensity", "500",
+        "BroadleafCrownShare", "0.5", "ConiferCrownShare", "0.5");
+    assertEquals(UNKNOWN, measure(CLC, "313", mixed));
+    assertEquals(TRUE, observe(CLC, "313", mixed, Map.of("Plantation", TRUE)));
+    var canopy = Map.of("TreeFraction", "0.61", "CanopyHeight", "2.1",
+        "EvergreenCrownShare", "0.60", "DeciduousCrownShare", "0.4");
+    assertEquals(TRUE, measure(IGBP, "5", canopy));
+    for (var code : List.of("1", "2", "3", "4")) {
+      var habit = List.of("1", "2").contains(code) ? "EvergreenCrownShare" : "DeciduousCrownShare";
+      assertEquals(FALSE, measure(IGBP, code, canopy));
+      assertEquals(UNKNOWN, measure(IGBP, code, Map.of("TreeFraction", "0.61", "CanopyHeight", "2.1")));
+      assertEquals(TRUE, measure(IGBP, code, Map.of("TreeFraction", "0.61", "CanopyHeight", "2.1", habit, "0.601")));
+    }
+  }
+
+  @Test void grasslandDoesNotDefaultAwayAnUnobservedFloodRegime() {
+    var herb = Map.of("NaturalHerbFraction", "0.10", "WoodyFraction", "0.09");
+    assertEquals(UNKNOWN, measure(WC, "30", herb));
+    assertEquals(TRUE, observe(WC, "30", herb, Map.of("RegularlyFlooded", FALSE, "PermanentlyInundated", FALSE)));
+    for (var flood : List.of("RegularlyFlooded", "PermanentlyInundated")) {
+      var wet = Map.of(flood, TRUE, "MangroveStand", FALSE);
+      assertEquals(FALSE, observe(WC, "30", herb, wet));
+      assertEquals(TRUE, observe(WC, "90", herb, wet));
+    }
+  }
+
+  @Test void distinguishesExposedSubstrateFromVegetationAndLandUse() {
+    var narrower = PatternSemantics.Relation.NARROWER;
+    assertEquals(narrower, vocabulary.relate("land:Rock", "land:ExposedMineral"));
+    assertEquals(narrower, vocabulary.relate("land:Peat", "land:EarthMaterial"));
+    assertEquals(PatternSemantics.Relation.UNKNOWN, vocabulary.relate("land:Peat", "land:ExposedMineral"));
+    assertEquals(TRUE, observe(CLC, "331", Map.of("VegetationFraction", "0.10"), Map.of("NaturalSedimentLandform", TRUE)));
+    var bare = Map.of("RockFraction", "0.90", "VegetationFraction", "0.099");
+    assertEquals(TRUE, measure(CLC, "332", bare));
+    assertEquals(FALSE, measure(CLC, "332", Map.of("RockFraction", "0.90", "VegetationFraction", "0.10")));
+    assertEquals(FALSE, measure(CLC, "332", Map.of("RockFraction", "0.89", "VegetationFraction", "0.09")));
+    assertEquals(UNKNOWN, measure(IGBP, "16", bare)); // Rule entailment does not populate observational evidence.
+    var sparse = Map.of("VegetationFraction", "0.10");
+    assertEquals(TRUE, observe(CLC, "333", sparse, Map.of("NaturallyExposedGround", TRUE, "YoungAfforestation", FALSE)));
+    assertEquals(UNKNOWN, observe(CLC, "333", sparse, Map.of("NaturallyExposedGround", TRUE)));
+    assertEquals(FALSE, observe(CLC, "333", sparse, Map.of("NaturallyExposedGround", TRUE, "YoungAfforestation", TRUE)));
+    var rock = code(CLC, "332");
+    var barren = code(IGBP, "16");
+    var proof = authority.compareIdentities(bridge, rock, barren);
+    assertEquals(PatternComparison.Status.LEFT_REFINES_RIGHT, proof.status());
+    assertTrue(proof.explanations().stream().anyMatch(x -> x.contains("RockFraction") && x.contains("BarrenFraction")));
+    assertEquals(1, authority.semanticDistance(bridge, barren, rock).distance()); // Open binding uses a flat cost.
+    assertEquals(-1, authority.semanticDistance(bridge, rock, barren).distance());
+    assertEquals(-1, authority.semanticDistance(bridge, code(WC, "60"), rock).distance());
+  }
+
+  @Test void independentWaterFindingSurvivesMediationOfDifferentArgumentCounts() {
+    var wetland = code(IGBP, "11");
+    var water = PatternRuleYaml.decode(code(IGBP, "17"));
+    String presence = PatternRuleYaml.canonical(new PatternRule(2, water.composition(), water.participants(),
+        water.profiles(), new PatternRule.Typical(water.criteria(), "Areal presence only"), water.provenance()));
+    assertTrue(authority.mediate(bridge, presence, wetland).rightAdmittedForLeft());
+    assertTrue(authority.mediate(bridge, wetland, presence).leftAdmittedForRight());
+    assertEquals(-1, authority.semanticDistance(bridge, code(IGBP, "17"), wetland).distance());
+  }
+
+  @Test void separatesFloodCycleFromDriverUseAndBioticCover() {
+    var narrower = PatternSemantics.Relation.NARROWER;
+    var unknown = PatternSemantics.Relation.UNKNOWN;
+    assertEquals(narrower, vocabulary.relate("land:SeasonalInundation", "land:RegularlyFlooded"));
+    assertEquals(narrower, vocabulary.relate("land:TidalInundation", "land:RegularlyFlooded"));
+    assertEquals(narrower, vocabulary.relate("land:TidalInundation", "land:TidalInfluence"));
+    assertEquals(unknown, vocabulary.relate("land:SeaFloodProne", "land:TidalInundation"));
+    assertEquals(unknown, vocabulary.relate("land:SeasonalInundation", "land:TidalInundation"));
+    assertEquals(narrower, vocabulary.relate("land:PaddyRiceCultivation", "land:ArableCultivation"));
+    assertEquals(UNKNOWN, observe(CLC, "213", Map.of(), Map.of("PaddyRiceCultivation", TRUE)));
+    assertEquals(TRUE, observe(CLC, "213", Map.of(),
+        Map.of("PaddyRiceCultivation", TRUE, "SeasonalInundation", TRUE, "TidalInundation", TRUE)));
+    var flat = Map.of("IntertidalFlat", TRUE, "TidalInundation", TRUE, "MangroveStand", FALSE, "ArableCultivation", FALSE);
+    assertEquals(TRUE, observe(CLC, "423", Map.of(), flat));
+    for (var excluded : List.of("MangroveStand", "ArableCultivation")) {
+      var evidence = new HashMap<>(flat);
+      evidence.remove(excluded);
+      assertEquals(UNKNOWN, observe(CLC, "423", Map.of(), evidence));
+      evidence.put(excluded, TRUE);
+      assertEquals(FALSE, observe(CLC, "423", Map.of(), evidence));
+    }
+    assertEquals(TRUE, observe(WC, "95", Map.of(),
+        Map.of("MangroveStand", TRUE, "ShelteredTropicalCoast", TRUE, "TidalInundation", TRUE)));
+    assertEquals(UNKNOWN, observe(WC, "95", Map.of(),
+        Map.of("MangroveStand", TRUE, "ShelteredTropicalCoast", TRUE, "TidalInfluence", TRUE)));
+    assertEquals(PatternComparison.Status.DISJOINT,
+        authority.compareIdentities(bridge, code(CLC, "423"), code(WC, "95")).status());
+  }
+
+  @Test void keepsWaterloggingPeatOriginAndPermanentInundationIndependent() {
+    var marsh = Map.of("InlandSetting", TRUE, "Waterlogged", TRUE, "FloodProne", TRUE);
+    assertEquals(TRUE, observe(CLC, "411", Map.of(), marsh));
+    assertEquals(UNKNOWN, observe(CLC, "412", Map.of(), marsh));
+    assertEquals(TRUE, observe(CLC, "412", Map.of(), Map.of("MireOrigin", TRUE)));
+    var wet = Map.of("PermanentlyInundated", TRUE);
+    assertEquals(TRUE, observe(IGBP, "11", Map.of("WaterFraction", "0.599", "VegetationFraction", "0.41"), wet));
+    assertEquals(FALSE, observe(IGBP, "11", Map.of("WaterFraction", "0.6", "VegetationFraction", "0.41"), wet));
+    assertEquals(FALSE, observe(IGBP, "11", Map.of("WaterFraction", "0.3", "VegetationFraction", "0.1"), wet));
+    assertEquals(UNKNOWN, observe(IGBP, "11", Map.of("WaterFraction", "0.3", "VegetationFraction", "0.2"), marsh));
+    for (var flood : List.of("PermanentlyInundated", "RegularlyFlooded")) {
+      assertEquals(TRUE, observe(WC, "90", Map.of("NaturalHerbFraction", "0.1"), Map.of(flood, TRUE, "MangroveStand", FALSE)));
+      assertEquals(FALSE, observe(WC, "90", Map.of("NaturalHerbFraction", "0.1"), Map.of(flood, TRUE, "MangroveStand", TRUE)));
+    }
+  }
+
+  @Test void separatesSnowPersistenceMinimumAreaAndTimeAboveThreshold() {
+    for (var type : List.of("PersistentSward", "Perennial"))
+      assertEquals(PatternSemantics.Relation.NARROWER, vocabulary.relate("land:" + type, "land:CoverPersistence"));
+    assertEquals(PatternSemantics.Relation.UNKNOWN, vocabulary.relate("land:PersistentSward", "land:Perennial"));
+    var persists = Map.of("Perennial", TRUE);
+    assertEquals(TRUE, observe(WC, "70", Map.of(), persists));
+    assertEquals(TRUE, observe(CLC, "335", Map.of("PerennialSnowIceFraction", "0.50"), persists));
+    assertEquals(FALSE, observe(CLC, "335", Map.of("PerennialSnowIceFraction", "0.49"), persists));
+    assertEquals(UNKNOWN, observe(CLC, "335", Map.of("SnowIceFraction", "1"), persists));
+    var timed = code(IGBP, "15");
+    for (var minimum : List.of(code(WC, "70"), code(CLC, "335"))) {
+      assertEquals(-1, authority.semanticDistance(bridge, timed, minimum).distance());
+      assertEquals(-1, authority.semanticDistance(bridge, minimum, timed).distance());
+    }
+  }
+
+  @Test void distinguishesFreshBurnFromWoodyRecoveryOrLoss() {
+    var fresh = Map.of("PriorNaturalVegetation", TRUE, "VisibleBurnScar", TRUE);
+    var threshold = Map.of("TimeSinceFire", "1", "PostFireRecoveryFraction", "0.50");
+    assertEquals(TRUE, observe(CLC, "334", threshold, fresh));
+    assertEquals(UNKNOWN, observe(CLC, "334", threshold, Map.of("VisibleBurnScar", TRUE)));
+    assertEquals(UNKNOWN, observe(CLC, "334", Map.of("TimeSinceFire", "0.1"), fresh));
+    assertEquals(FALSE, observe(CLC, "334", Map.of("TimeSinceFire", "0", "PostFireRecoveryFraction", "0.51"), fresh));
+    for (var invalid : List.of("-0.01", "1.01"))
+      assertEquals(FALSE, observe(CLC, "334", Map.of("TimeSinceFire", invalid, "PostFireRecoveryFraction", "0"), fresh));
+    for (var state : List.of("WoodlandRecovery", "WoodlandDegradation")) {
+      assertEquals(FALSE, observe(CLC, "324", Map.of(), Map.of(state, TRUE, "VisibleBurnScar", TRUE)));
+      assertEquals(TRUE, observe(CLC, "324", Map.of(), Map.of(state, TRUE, "VisibleBurnScar", FALSE)));
+    }
+    assertEquals(PatternComparison.Status.DISJOINT,
+        authority.compareIdentities(bridge, code(CLC, "324"), code(CLC, "334")).status());
+  }
+
+  @Test void distinguishesParcelLayoutFromCropIdentityAndWaterSupply() {
+    var unknown = PatternSemantics.Relation.UNKNOWN;
+    assertEquals(unknown, vocabulary.relate("land:AnnualCrop", "land:ArableLand"));
+    assertEquals(unknown, vocabulary.relate("land:AnnualCrop", "land:AnnualHerb"));
+    assertEquals(unknown, vocabulary.relate("land:WithinParcelMixture", "land:ParcelMosaic"));
+    assertEquals(unknown, vocabulary.relate("land:ParcelMosaic", "land:ArealCoverage"));
+    assertEquals(unknown, vocabulary.relate("land:WithinParcelMixture", "land:ParcelCoverage"));
+    assertEquals(PatternComparison.Status.LEFT_REFINES_RIGHT, authority.comparePatterns(bridge,
+        "land:PlantedStand(land:Grapevine)", "land:ParcelCoverage(land:Cropland)").status());
+    assertEquals(PatternComparison.Status.UNKNOWN, authority.comparePatterns(bridge,
+        "land:ParcelMosaic(land:Cropland,land:NaturalVegetation)", "land:ArealCoverage(land:Cropland)").status());
+
+    assertEquals(UNKNOWN, observe(CLC, "211", Map.of(), Map.of("RainfedCultivation", TRUE)));
+    assertEquals(TRUE, observe(CLC, "211", Map.of(),
+        Map.of("RainfedCultivation", TRUE, "RegularIrrigation", FALSE, "FixedIrrigationWorks", TRUE)));
+    assertEquals(FALSE, observe(CLC, "211", Map.of(), Map.of("RainfedCultivation", TRUE, "RegularIrrigation", TRUE)));
+    assertEquals(UNKNOWN, observe(CLC, "212", Map.of(), Map.of("FixedIrrigationWorks", TRUE)));
+    assertEquals(TRUE, observe(CLC, "212", Map.of(), Map.of("RegularIrrigation", TRUE, "FixedIrrigationWorks", TRUE)));
+    assertEquals(PatternComparison.Status.DISJOINT,
+        authority.compareIdentities(bridge, code(CLC, "211"), code(CLC, "212")).status());
+  }
+
+  @Test void cropCycleAndCoverThresholdsHaveIndependentSupports() {
+    var openAir = Map.of("GreenhouseCultivation", FALSE);
+    assertEquals(TRUE, observe(WC, "40", Map.of("TimeToHarvestability", "12"), openAir));
+    assertEquals(FALSE, observe(WC, "40", Map.of("TimeToHarvestability", "12.1"), openAir));
+    assertEquals(FALSE, observe(WC, "40", Map.of("TimeToHarvestability", "6"), Map.of("GreenhouseCultivation", TRUE)));
+    assertEquals(UNKNOWN, observe(WC, "40", Map.of("CroplandFraction", "1"), openAir));
+    // At exactly 60% the cropland threshold takes precedence over the mosaic.
+    var sixty = Map.of("CroplandFraction", "0.60");
+    assertEquals(TRUE, measure(IGBP, "12", sixty));
+    var below = Map.of("CroplandFraction", "0.599");
+    assertEquals(FALSE, measure(IGBP, "12", below));
+    assertEquals(TRUE, observe(IGBP, "14", below, Map.of("FineGrainedCultivation", TRUE)));
+    assertEquals(FALSE, observe(IGBP, "14", sixty, Map.of("FineGrainedCultivation", TRUE)));
+    assertEquals(FALSE, observe(IGBP, "14", Map.of("CroplandFraction", "0.61"), Map.of("FineGrainedCultivation", TRUE)));
+    assertEquals(FALSE, measure(IGBP, "14", sixty));
+    assertEquals(UNKNOWN, measure(IGBP, "14", below));
+  }
+
+  @Test void distinguishesSwardPersistenceFromUseAndNaturalOrigin() {
+    for (var use : List.of("GrazingUse", "ForageMowing", "StrongHumanDisturbance")) {
+      assertEquals(UNKNOWN, observe(CLC, "231", Map.of(), Map.of(use, TRUE)), use);
+      assertEquals(TRUE, observe(CLC, "231", Map.of(), Map.of(use, TRUE, "PersistentSward", TRUE)), use);
+      assertEquals(FALSE, observe(CLC, "231", Map.of(), Map.of(use, TRUE, "PersistentSward", FALSE)), use);
+    }
+    assertEquals(PatternSemantics.Relation.NARROWER, vocabulary.relate("land:NaturalShrub", "land:NaturalVegetation"));
+    assertEquals(PatternSemantics.Relation.NARROWER, vocabulary.relate("land:NaturalHerb", "land:NaturalVegetation"));
+    for (var type : List.of("WetlandHerb", "AnnualHerb", "Graminoid", "DwarfShrub", "SclerophyllousShrub"))
+      assertEquals(PatternSemantics.Relation.UNKNOWN, vocabulary.relate("land:" + type, "land:NaturalVegetation"), type);
+    assertEquals(UNKNOWN, measure(WC, "30", Map.of("HerbFraction", "0.9", "WoodyFraction", "0.05")));
+    assertEquals(UNKNOWN, measure(WC, "20", Map.of("ShrubFraction", "0.9", "ShrubHeight", "1", "TreeFraction", "0.05")));
+    assertEquals(TRUE, measure(WC, "20", Map.of("NaturalShrubFraction", "0.1", "ShrubHeight", "1", "TreeFraction", "0.05")));
+  }
+
+  @Test void admitsManagedHeathButKeepsYoungAfforestationSeparate() {
+    var managed = Map.of("ClimaxScrub", FALSE, "HeathMaintenance", TRUE, "YoungAfforestation", FALSE);
+    assertEquals(TRUE, observe(CLC, "322", Map.of(), managed));
+    assertEquals(FALSE, observe(CLC, "323", Map.of(), managed));
+    for (var c : List.of("322", "323")) {
+      assertEquals(TRUE, observe(CLC, c, Map.of(), Map.of("ClimaxScrub", TRUE, "YoungAfforestation", FALSE)));
+      assertEquals(UNKNOWN, observe(CLC, c, Map.of(), Map.of("ClimaxScrub", TRUE)));
+      assertEquals(FALSE, observe(CLC, c, Map.of(),
+          Map.of("ClimaxScrub", TRUE, "HeathMaintenance", TRUE, "YoungAfforestation", TRUE)));
+    }
+    assertEquals(PatternSemantics.Relation.NARROWER,
+        vocabulary.relate("land:YoungAfforestation", "land:WoodlandRecovery"));
+    assertEquals(UNKNOWN, observe(CLC, "324", Map.of(), Map.of("WoodlandRecovery", TRUE)));
+    assertEquals(TRUE, observe(CLC, "324", Map.of(), Map.of("WoodlandRecovery", TRUE, "VisibleBurnScar", FALSE)));
+  }
+
   @Test void exercisesPublishedCoverBoundariesAgainstSyntheticEvidence() {
     var shrubs = Map.of("ShrubFraction","0.60","ShrubHeight","1");
+    assertEquals(PatternComparison.Status.DISJOINT,
+        authority.compareIdentities(bridge, code(IGBP, "6"), code(IGBP, "7")).status());
     assertEquals(FALSE, measure(IGBP,"6",shrubs));
     assertEquals(TRUE, measure(IGBP,"7",shrubs));
     var savanna = Map.of("TreeFraction","0.30","CanopyHeight","2.1");
     assertEquals(TRUE, measure(IGBP,"8",savanna));
-    assertEquals(TRUE, measure(IGBP,"9",savanna));
+    assertEquals(FALSE, measure(IGBP,"9",savanna));
+    var below = Map.of("TreeFraction","0.299","CanopyHeight","2.1");
+    assertEquals(FALSE, measure(IGBP,"8",below));
+    assertEquals(TRUE, measure(IGBP,"9",below));
     assertEquals(TRUE, measure(WC,"60",Map.of("VegetationFraction","0.10")));
     assertEquals(FALSE, measure(IGBP,"16",Map.of("BarrenFraction","0.90","VegetationFraction","0.10")));
     assertEquals(UNKNOWN, measure(WC,"10",Map.of("TreeFraction","0.40")));
@@ -586,6 +1001,25 @@ class LandCoverPrototypeTest {
         "LargestCultivationTypeFraction", "0.74", "VineParcelFraction", "0.39"));
     assertEquals(FALSE, measure(CLC, "242", patch));
     assertEquals(TRUE, measure(CLC, "243", patch));
+    patch.put("LargestComponentParcelArea", "25");
+    assertEquals(FALSE, measure(CLC, "243", patch));
+    patch.put("LargestComponentParcelArea", "24.9");
+    patch.put("NaturalPatchFraction", "0.75");
+    assertEquals(FALSE, measure(CLC, "243", patch));
+
+    // One vineyard footprint cannot count again as a fruit orchard.
+    patch.putAll(Map.of("NaturalPatchFraction", "0.25", "PermanentCropParcelFraction", "0.4",
+        "VineParcelFraction", "0.4", "FruitParcelFraction", "0", "OliveParcelFraction", "0"));
+    assertEquals(FALSE, measure(CLC, "242", patch));
+    patch.remove("FruitParcelFraction");
+    assertEquals(UNKNOWN, measure(CLC, "242", patch));
+    patch.putAll(Map.of("PermanentCropParcelFraction", "0.75", "FruitParcelFraction", "0.35"));
+    assertEquals(TRUE, measure(CLC, "242", patch));
+    patch.put("LargestComponentParcelArea", "25");
+    assertEquals(FALSE, measure(CLC, "242", patch));
+    for (var other : List.of("221", "222", "223", "243"))
+      assertEquals(PatternComparison.Status.DISJOINT,
+          authority.compareIdentities(bridge, code(CLC, "242"), code(CLC, other)).status(), other);
     assertEquals(Authority.DistanceStatus.INCOMPATIBLE,
         authority.semanticDistance(bridge, code(CLC, "242"), code(CLC, "243")).status());
   }

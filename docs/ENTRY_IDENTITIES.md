@@ -102,14 +102,21 @@ annotation as a failed identity merely because its interpretation is absent or p
 
 ## Matching, search and reconciliation
 
-The exact same admitted source entry, including any of its curated aliases, has distance zero.
+In the default and `ENTRY_ONLY` bindings, the same admitted entry has distance zero.
 Different entries return `UNKNOWN` unless the selected exact catalogue explicitly declares class inclusion.
-Equal definitions, labels or aliases never establish inclusion, even when both definitions are reviewed. Entry-to-direct-definition comparisons are also `UNKNOWN`. A separately
-specified, reviewed mapping would be needed to authorize more; this implementation introduces no
-mapping registry, fuzzy entry admission or executable class-membership assertion. Existing direct
-pattern/rule comparison and optional fuzzy mathematics remain confined to their explicit route.
+Equal definitions, labels or aliases never establish source inclusion. Entry-to-direct-definition
+comparisons are also `UNKNOWN`. Direct `compareIdentities` inspection retains those source semantics
+in every binding.
 
-Search retains each matching source-entry ID, with its own label/provenance, and returns up to the
+In `RULES`, Git aliases can still resolve to pinned entries. Once the binding passes worldview
+validation, `semanticDistance`, `subsumption` and `mediate` evaluate each selected entry through
+its effective rule. The other operand may be another entry or a direct rule. Repository overrides
+and restored snapshots use the same path. A stale edition cannot borrow the current definition.
+Policy-based admission affects distance and mediation only. Strict subsumption requires a native
+proof. Two interpretations can have distance zero while both original entry IDs remain available
+for source inspection, editing and explanation.
+
+In source-entry bindings, search retains each matching source-entry ID, with its own label/provenance, and returns up to the
 existing 100-result limit. Exact reconciliation accepts one selector (`alias`, `name`, or `code`),
 optionally constrained by `catalog`, `revision`, and `sourceEdition`. Names include the exact source
 label and curated aliases. An exact name referring to multiple entries is rejected, even if all those
@@ -135,6 +142,17 @@ classifier, add a remote protocol, register/configure a running provider, or ext
 support. `LandIdentity` exports only explicitly declared source-class parent edges, never pattern-derived parents,
 and uses the actual configured identity root. Existing host binding, authorization and component-version checks remain required.
 
+
+## Executable LAND hierarchies
+
+The [dependency catalog](landcover/DEPENDENCIES.md) also uses schema 4. In a validated
+`LULC` / `RULES` selection, parent metadata alone cannot admit a rule. The provider
+checks strict native refinement against **every** declared ancestor on the effective
+definitions, including repository replacements, editor changes and restored bindings.
+An unresolved edge, an equivalent endpoint or a duplicate canonical definition within
+the hierarchy prevents activation. A pending bridge defers that proof until semantic
+validation. Numeric distances come from the rules. The explicit source-only convention
+below continues to apply to `ENTRY_ONLY`.
 
 ## Explicit entry-only class hierarchy (schema 4)
 
@@ -167,7 +185,7 @@ locators retain the complete versioned entry key. Snapshot formats `land.catalog
 `land.catalog-entries.v3` preserve the explicit DAG. Version 3 also preserves original definitions
 for bindings with repository overrides. Version 1 lacks the hierarchy required for replay.
 
-`semanticDistance(configuration, target, candidate)` returns zero for the same admitted term and
+For source-entry bindings, `semanticDistance(configuration, target, candidate)` returns zero for the same admitted term and
 **1 for a proven strict refinement**, including transitive ancestors. This reuses LAND's existing
 strict-refinement convention; it is not path length or a new weighted metric. Reverse, unrelated,
 cross-catalogue and unadmitted-edition requests are `UNKNOWN`, not provably incompatible. Explicit

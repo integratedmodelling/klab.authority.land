@@ -4,6 +4,8 @@ const names = {
   corine_2018_rules_v1: "CORINE Land Cover 2018 · interpretation rules",
   igbp_modis61_rules_v1: "MODIS IGBP 6.1 · interpretation rules",
   worldcover_2021_rules_v1: "ESA WorldCover 2021 · interpretation rules",
+  nlcd_us_rules_v1: "US NLCD legacy legend · interpretation rules",
+  land_dependencies_v1: "LAND · shared cover dependencies",
   corine_2018_draft: "CORINE Land Cover 2018 · draft legend",
   igbp_modis61_draft: "MODIS IGBP 6.1 · draft legend",
   corine_entry_hierarchy_example: "CORINE · hierarchy example",

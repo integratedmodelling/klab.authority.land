@@ -4,7 +4,7 @@ This catalog contains 44 class interpretations. CLC polygons use a 25 ha minimum
 
 Each block gives the exact ordered composition followed by its typed criteria. Short criterion names belong to `land:` and refer to the root `patch` (`land:CoverPatch`). Brackets include the endpoint and parentheses exclude it. The unit `1` denotes a fraction. The name after `@` is the aggregation and an optional suffix changes the time support from `reference-year`. Attributes use `patch-character`. The proposed configurations, measurement conventions and activation example are in the [prototype guide](README.md). [Runtime catalog](../../src/main/resources/catalogs/corine_2018_rules_v1.yaml)
 
-The ordinary forest rules follow the guide’s strict crown-cover bound above 30% and its planted-density alternative. Some applicability lists also use inclusive wording at 30%. Regional low-cover forests, short plantations and mapping exceptions are identified in the relevant class notes.
+The ordinary forest rules allow crown cover above 30% or a density of at least 500 stems per hectare. Only mixed forest requires plantation structure for the density alternative. Some applicability lists also use inclusive wording at 30%. Regional low-cover forests, short plantations and mapping exceptions are identified in the relevant class notes.
 
 ## 111 · Continuous urban fabric
 
@@ -54,9 +54,11 @@ The bound is on the delineated corridor including ancillary strips. The guide al
 
 Harbour infrastructure serving vessels, including working ports and marinas.
 
+Use the principal designation of the mapped facility. Where both port and airfield functions define one unit, this interpretation gives the airfield priority under 124. Incidental air traffic does not change a port designation.
+
 ```text
 land:ArealCoverage(land:TransportInfrastructure)
-WaterTransport
+ALL(WaterTransport, ABSENT AirTransport)
 ```
 
 Water transport identifies the facility. A dockyard within a port can qualify without open water inside the individual patch. [CLC 123](https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-123.html)
@@ -76,8 +78,10 @@ Operational purpose also covers recognizable retained installations. The prototy
 
 Surface workings for quarrying or open-pit mining, including workings that have flooded.
 
+Use the cut profile for shape and MineralExtraction for the working, including a flooded pit. Neither exposed ground nor current operation is required.
+
 ```text
-land:ExcavatedCoverage(land:EarthMaterial)
+land:SurfaceCut(land:EarthMaterial)
 MineralExtraction
 ```
 
@@ -87,8 +91,10 @@ The excavated form and extraction use distinguish a quarry from a natural exposu
 
 Land where municipal, industrial or mining waste has been deposited.
 
+Separate the accumulated surface material from WasteDisposal, which identifies the site even when disposal has ceased.
+
 ```text
-land:DepositedCoverage(land:DiscardedMaterial)
+land:SurfaceAccumulation(land:DiscardedMaterial)
 WasteDisposal
 ```
 
@@ -109,9 +115,11 @@ The argument identifies the developing artificial surface. The change is observe
 
 Vegetated open space within or partly enclosed by settlement.
 
+Reserve 142 for units mapped as sport or leisure facilities. A park can host recreation and include sports grounds below 25 ha while remaining urban green space. The exclusion concerns the function of the whole mapped unit.
+
 ```text
 land:DominantCover(land:Vegetation)
-UrbanGreenSpace
+ALL(UrbanGreenSpace, ABSENT RecreationAndSportUse)
 ```
 
 Urban enclosure and green-space use distinguish a park from agriculture. The rule accepts sites with restricted access. [CLC 141](https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-141.html)
@@ -131,9 +139,11 @@ The broad material slot is intentional. The bounds of a golf course or campsite 
 
 Arable parcels under principally rainfed cultivation, including rotational fallow.
 
+Parcel layout and the water regime are independent. This principal rainfed case excludes regular irrigation. Occasional watering and idle infrastructure remain possible. Delivery-method exceptions need local evidence.
+
 ```text
-land:ManagedParcels(land:ArableLand)
-RainfedCultivation
+land:ParcelCoverage(land:ArableLand)
+ALL(RainfedCultivation, ABSENT RegularIrrigation)
 ```
 
 The arable land identity persists during fallow. Occasional portable sprinklers are compatible with the rainfed regime. Greenhouse exceptions need local review. [CLC 211](https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-211.html)
@@ -142,8 +152,10 @@ The arable land identity persists during fallow. Occasional portable sprinklers 
 
 Arable land regularly supplied with irrigation through permanent works.
 
+Parcel layout and arable occupation are shared with 211. Regular supply and fixed works must each be established.
+
 ```text
-land:ManagedParcels(land:ArableLand)
+land:ParcelCoverage(land:ArableLand)
 ALL(RegularIrrigation, FixedIrrigationWorks)
 ```
 
@@ -153,9 +165,11 @@ A water application and maintained infrastructure are separate requirements. The
 
 Rice paddies prepared for cultivation with recurring flooded and exposed phases.
 
+The two ground phases are shared with other inundated sites. SeasonalInundation supplies the seasonal cycle and PaddyRiceCultivation retains the managed use. Neither follows from the sequence alone.
+
 ```text
-land:SeasonalAlternation(land:InundatedGround,land:ExposedGround)
-PaddyRiceCultivation
+land:RecurringAlternation(land:InundatedGround,land:ExposedGround)
+ALL(PaddyRiceCultivation, SeasonalInundation)
 ```
 
 The cycle applies to the managed field across growing seasons. A wet image alone is insufficient. The prototype covers active rotations, with historical evidence needed during fallow. [CLC 213](https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-213.html)
@@ -164,19 +178,23 @@ The cycle applies to the managed field across growing seasons. A wet image alone
 
 Managed land in which vineyard parcels occupy the majority of the area.
 
+The cultivated component establishes vineyard use. Assign inter-row ground to the vineyard footprint once and exclude it from the orchard and olive shares.
+
 ```text
-land:PlantedStand(land:Grapevine)
+land:ParcelCoverage(land:Grapevine)
 VineParcelFraction ∈ (0.5, +∞) 1 @area-fraction
 ```
 
-The denominator is parcel area including the inter-row space. The guide also uses inclusive wording for mosaics at 50%. Here the headline strict bound is used. [CLC 221](https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-221.html)
+The denominator is mapped patch area. Inter-row space belongs to the vineyard numerator. The guide also uses inclusive wording for mosaics at 50%. Here the headline strict bound is used. [CLC 221](https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-221.html)
 
 ## 222 · Fruit tree and berry plantations
 
 Orchards and berry plantations for harvest, including nut orchards.
 
+Count the planted orchard footprint once. The wider fruit group includes grapes, so it cannot substitute for this share after vineyards and olive groves are excluded.
+
 ```text
-land:PlantedStand(land:FruitCrop)
+land:ParcelCoverage(land:FruitCrop)
 ALL(FruitProduction, FruitParcelFraction ∈ [0.5, +∞) 1 @area-fraction)
 ```
 
@@ -186,8 +204,10 @@ Parcel share handles the mosaic case. FruitCrop covers the orchard and berry gro
 
 Cultivated olive groves, including mixed planting where olives occupy a majority.
 
+The cultivated olive component establishes planting. Count the occupied ground once, separately from vineyards and other orchards.
+
 ```text
-land:PlantedStand(land:CultivatedOlive)
+land:ParcelCoverage(land:CultivatedOlive)
 OliveParcelFraction ∈ (0.5, +∞) 1 @area-fraction
 ```
 
@@ -197,9 +217,11 @@ The share refers to occupied cultivation area, including spacing between trees. 
 
 Long-lived grass swards used for grazing or mowing, and grasslands shaped by strong human disturbance.
 
+The graminoid layer prevails. PersistentSward distinguishes lasting grassland from a temporary rotational ley. Grazing, forage mowing and strong disturbance remain alternative findings.
+
 ```text
-land:PersistentCoverage(land:Graminoid)
-ANY(GrazingUse, ForageMowing, StrongHumanDisturbance)
+land:DominantCover(land:Graminoid)
+ALL(PersistentSward, ANY(GrazingUse, ForageMowing, StrongHumanDisturbance))
 ```
 
 Alternative use evidence distinguishes hay meadows from grazing land. Some abandoned and reclaimed areas require local interpretation. [CLC 231](https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-231.html)
@@ -272,30 +294,36 @@ Joint management distinguishes a dehesa from a meadow with incidental trees. COR
 
 Forest in which broadleaved trees account for over three quarters of the tree canopy.
 
+Follow the clarification allowing at least 500 stems per hectare as an alternative to crown cover above 30%, including naturally established stands. The 5 m minimum height and broadleaf share above 75% apply to both routes.
+
 ```text
 land:DominantCover(land:BroadleavedTree)
-ALL(ALL(ANY(TreeFraction ∈ (0.3, +∞) 1 @area-fraction, ALL(Plantation, TreeStemDensity ∈ [500, +∞) ha^-1 @stems-per-area)), CanopyHeight ∈ [5, +∞) m @tree-stratum-height), BroadleafCrownShare ∈ (0.75, +∞) 1 @share-of-tree-canopy)
+ALL(ALL(ANY(TreeFraction ∈ (0.3, +∞) 1 @area-fraction, TreeStemDensity ∈ [500, +∞) ha^-1 @stems-per-area), CanopyHeight ∈ [5, +∞) m @tree-stratum-height), BroadleafCrownShare ∈ (0.75, +∞) 1 @share-of-tree-canopy)
 ```
 
-Use stand height and the crown-cover or planted-density route. The share is within the canopy. Leaf persistence is independent. The sparse boreal exception is outside this rule. [CLC 311](https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-311.html)
+The broadleaf share is measured within the canopy. Leaf persistence is independent. The sparse boreal exception is outside this rule. [CLC 311](https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-311.html)
 
 ## 312 · Coniferous forest
 
 Forest in which conifers account for over three quarters of the tree canopy.
 
+Apply the same alternative to naturally established and planted conifer stands. Either crown cover exceeds 30% or density reaches 500 stems per hectare. Both routes require at least 5 m height and a conifer share above 75%.
+
 ```text
 land:DominantCover(land:ConiferTree)
-ALL(ALL(ANY(TreeFraction ∈ (0.3, +∞) 1 @area-fraction, ALL(Plantation, TreeStemDensity ∈ [500, +∞) ha^-1 @stems-per-area)), CanopyHeight ∈ [5, +∞) m @tree-stratum-height), ConiferCrownShare ∈ (0.75, +∞) 1 @share-of-tree-canopy)
+ALL(ALL(ANY(TreeFraction ∈ (0.3, +∞) 1 @area-fraction, TreeStemDensity ∈ [500, +∞) ha^-1 @stems-per-area), CanopyHeight ∈ [5, +∞) m @tree-stratum-height), ConiferCrownShare ∈ (0.75, +∞) 1 @share-of-tree-canopy)
 ```
 
-Deciduous conifers qualify. This prototype models the ordinary stand and plantation density criteria. It omits the short Christmas-tree and sparse boreal exceptions. [CLC 312](https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-312.html)
+Deciduous conifers qualify. This prototype omits the short Christmas-tree and sparse boreal exceptions. [CLC 312](https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-312.html)
 
 ## 313 · Mixed forest
 
 Forest with appreciable broadleaved and coniferous components and neither group exceeding three quarters of the canopy.
 
+The tree layer is diagnostic. Both positive crown shares retain the broadleaf and conifer components, even in adjacent stands. Neither component alone must dominate.
+
 ```text
-land:ArealCoverage(land:BroadleavedTree,land:ConiferTree)
+land:DominantCover(land:Tree)
 ALL(ALL(ANY(TreeFraction ∈ (0.3, +∞) 1 @area-fraction, ALL(Plantation, TreeStemDensity ∈ [500, +∞) ha^-1 @stems-per-area)), CanopyHeight ∈ [5, +∞) m @tree-stratum-height), BroadleafCrownShare ∈ [0.25, 0.75] 1 @share-of-tree-canopy, ConiferCrownShare ∈ [0.25, 0.75] 1 @share-of-tree-canopy)
 ```
 
@@ -314,11 +342,13 @@ The management and productivity criteria distinguish this case from improved pas
 
 ## 322 · Moors and heathland
 
-Low, closed heath or moor vegetation maintained as a mature shrub formation.
+Low, closed heath or moor vegetation dominated by dwarf shrubs.
+
+A low closed heath can be mature or maintained by grazing or cutting, as in the managed Drenthe example. Conversion to forest with young planted trees is excluded even while heath dominates.
 
 ```text
 land:ContinuousCoverage(land:DwarfShrub)
-ClimaxScrub
+ALL(ANY(ClimaxScrub, HeathMaintenance), ABSENT YoungAfforestation)
 ```
 
 The continuous low stratum and mature state represent the main heath case. Icelandic moss pioneers and tundra variants need further branches. [CLC 322](https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-322.html)
@@ -327,9 +357,11 @@ The continuous low stratum and mature state represent the main heath case. Icela
 
 Mature scrub with hard-leaved woody plants, including maquis and garrigue.
 
+Keep the mature scrub requirement and exclude conversion by young forest planting. Natural recovery after fire alone does not establish afforestation.
+
 ```text
 land:DominantCover(land:SclerophyllousShrub)
-ClimaxScrub
+ALL(ClimaxScrub, ABSENT YoungAfforestation)
 ```
 
 The functional leaf trait identifies this vegetation across species. Openness varies between forms, so the arrangement allows both open and dense scrub. [CLC 323](https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-323.html)
@@ -338,9 +370,11 @@ The functional leaf trait identifies this vegetation across species. Openness va
 
 Shrubby or herbaceous ground in transition to or from woodland.
 
+Exclude a fresh scar that still characterizes the patch. Residual damage after a fire can remain visible during recovery or degradation. The trajectory needs independent evidence.
+
 ```text
 land:ChangingCoverage(land:WoodyVegetation)
-ANY(WoodlandRecovery, WoodlandDegradation)
+ALL(ANY(WoodlandRecovery, WoodlandDegradation), ABSENT VisibleBurnScar)
 ```
 
 A time series or stand history distinguishes development from stable scrub. Both recovery and degradation qualify, with no assumed time to canopy closure. [CLC 324](https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-324.html)
@@ -365,15 +399,17 @@ land:ArealCoverage(land:Rock)
 ALL(RockFraction ∈ [0.9, +∞) 1 @area-fraction, VegetationFraction ∈ (−∞, 0.1) 1 @area-fraction)
 ```
 
-The ordinary rock-outcrop and scree case uses both source bounds. Salt pans and volcanic ash in the broader guide need their own substrate interpretations. [CLC 332](https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-332.html)
+The ordinary rock-outcrop and scree case uses both source bounds. Count only exposed, unvegetated rock in the numerator, so that its area is included in the barren mineral footprint on the same patch. Salt pans and volcanic ash in the broader guide need their own substrate interpretations. [CLC 332](https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-332.html)
 
 ## 333 · Sparsely vegetated areas
 
 Open ground with scattered vegetation covering 10–50% of the surface.
 
+Exclude conversion by young forest planting even where the previous ground cover is still sparse. This does not classify natural regrowth or clear cuts from vegetation fraction alone.
+
 ```text
 land:DiscontinuousCoverage(land:Vegetation)
-ALL(VegetationFraction ∈ [0.1, 0.5] 1 @area-fraction, NaturallyExposedGround)
+ALL(VegetationFraction ∈ [0.1, 0.5] 1 @area-fraction, NaturallyExposedGround, ABSENT YoungAfforestation)
 ```
 
 The rest of the patch is naturally bare. Use growing-season evidence for ephemeral vegetation. Exactly 10% can also satisfy a substrate-specific class. [CLC 333](https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-333.html)
@@ -382,9 +418,11 @@ The rest of the patch is naturally bare. Use growing-season evidence for ephemer
 
 Recently burned natural woody cover with a recognizable burn scar.
 
+Require the prior natural or seminatural woody cover, a diagnostic fresh scar and at most one year since the fire. Exclude patches with regrowth on more than half the area. A residual trace alone cannot route a recovering patch here.
+
 ```text
 land:ChangingCoverage(land:WoodyVegetation)
-ALL(VisibleBurnScar, TimeSinceFire ∈ (−∞, 1] year @time-since-last-fire)
+ALL(PriorNaturalVegetation, VisibleBurnScar, TimeSinceFire ∈ [0, 1] year @time-since-last-fire, PostFireRecoveryFraction ∈ [0, 0.5] 1 @area-fraction)
 ```
 
 The prior woody cover and visible fire effect distinguish burns from dark soil. The one-year window follows the guide. Later regeneration requires reassessment. [CLC 334](https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-334.html)
@@ -448,9 +486,11 @@ The impoundment and use distinguish a saltworks from natural salt marsh. Later a
 
 A shore flat exposed at low water and covered again by the tide.
 
+Interpret an open, predominantly bare shore as excluding both managed arable production and a mangrove stand on the mapped patch. This allows seaweed and scattered halophytes. Tidal influence alone does not exclude farming.
+
 ```text
-land:TidalAlternation(land:InundatedGround,land:ExposedGround)
-IntertidalFlat
+land:RecurringAlternation(land:InundatedGround,land:ExposedGround)
+ALL(IntertidalFlat, TidalInundation, ABSENT MangroveStand, ABSENT ArableCultivation)
 ```
 
 The tide supplies evidence of recurrence. The substrate can be mud, sand or rock. Site-specific tide periods are left open. [CLC 423](https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-423.html)
@@ -459,9 +499,11 @@ The tide supplies evidence of recurrence. The substrate can be mud, sand or rock
 
 River or canal occupying a mapped drainage corridor at least 100 m wide.
 
+A river mouth subject to tides belongs to 522. A non-tidal outlet or a tidal channel away from a river mouth can qualify here if the channel meets the width requirement.
+
 ```text
 land:LinearChannel(land:FlowingWater)
-MappedCorridorWidth ∈ [100, +∞) m @mapped-corridor-width
+ALL(MappedCorridorWidth ∈ [100, +∞) m @mapped-corridor-width, ANY(ABSENT RiverMouth, ABSENT TidalInfluence))
 ```
 
 The width can include the seasonal channel bed. The prototype omits detailed rules for dry channels and generalization. [CLC 511](https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-511.html)
@@ -492,9 +534,11 @@ The configuration records the barrier and restricted exchange even when an inlet
 
 River-mouth water within the reach of the rising and falling tide.
 
+Use channel geometry with two required patch attributes. RiverMouth states where the reach lies and TidalInfluence states how water level or flow responds. Neither supplies the other.
+
 ```text
-land:TidalChannel(land:FlowingWater)
-RiverMouth
+land:LinearChannel(land:FlowingWater)
+ALL(RiverMouth, TidalInfluence)
 ```
 
 River discharge and tidal influence are defining. A prescribed salinity would exclude parts of the tidal reach. [CLC 522](https://land.copernicus.eu/content/corine-land-cover-nomenclature-guidelines/html/index-clc-522.html)

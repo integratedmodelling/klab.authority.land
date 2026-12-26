@@ -22,27 +22,33 @@ class CompleteCoverageTest {
       new Qualification("patch", PredicateType.ATTRIBUTE, "land:Use", true, PATCH);
   private static final Qualification HOME =
       new Qualification("patch", PredicateType.ATTRIBUTE, "land:Home", true, PATCH);
-  private static final RuleSemantics SEMANTICS = new RuleSemantics() {
+  private static final RuleSemantics SEMANTICS = new CoverageHost();
+  private static class CoverageHost implements RuleSemantics {
     public String worldview() { return "test"; }
     public String validate(String reference, Role role) { return reference; }
     public String validateTyped(String reference, String type) { return reference; }
     public String validateObservable(String expression) { return expression; }
     public boolean validateAttribution(String bearer, List<String> predicates) { return true; }
     public boolean sameUnaryArgumentContract(String a, String b) { return true; }
+    public boolean isArealCoverage(String configuration) {
+      return "land:DominantCover".equals(configuration) || RuleSemantics.super.isArealCoverage(configuration);
+    }
     public int refinementDistance(String a, String b) { return 2; }
     public Relation relate(String a, String b) {
       if (a.equals(b)) return Relation.EQUIVALENT;
       if (a.equals("land:Continuous") && b.equals("land:Areal")) return Relation.NARROWER;
       if (a.equals("land:Areal") && b.equals("land:Continuous")) return Relation.BROADER;
-      if (a.equals("land:ContinuousCoverage") && b.equals("land:ArealCoverage")) return Relation.NARROWER;
-      if (a.equals("land:ArealCoverage") && b.equals("land:ContinuousCoverage")) return Relation.BROADER;
+      if (a.equals("land:Artificial") && b.equals("land:Material")) return Relation.NARROWER;
+      if (a.equals("land:Material") && b.equals("land:Artificial")) return Relation.BROADER;
+      if (isArealCoverage(a) && b.equals("land:ArealCoverage")) return Relation.NARROWER;
+      if (a.equals("land:ArealCoverage") && isArealCoverage(b)) return Relation.BROADER;
       return Relation.UNKNOWN;
     }
     public boolean impliesAttributedPredicate(String asserted, String required, String bearer) {
       return asserted.equals("land:Artificial") && required.equals("land:Developed")
           && bearer.equals("land:Patch");
     }
-  };
+  }
 
   private static PatternRule rule(String composition, Clause criteria) {
     return new PatternRule(2, composition,
@@ -152,6 +158,97 @@ class CompleteCoverageTest {
     result = RuleComparison.compareComplete(shapeWithNoAlignment, rule(AREAL, USE), SEMANTICS);
     assertFalse(result.leftForRight().missingCoverage());
     assertFalse(result.rightForLeft().missingCoverage());
+  }
+
+  @Test void patchImplicationsProvePresenceButCannotTransferAnArrangement() {
+    for (var head : List.of("land:DominantCover", "land:ContinuousCoverage", "land:DiscontinuousCoverage")) {
+      var source = rule(head + "(land:Artificial)", USE);
+      var target = rule(head + "(land:Developed)", USE);
+      var presence = rule(IMPLIED, USE);
+      var proof = RuleComparison.compareComplete(source, presence, SEMANTICS);
+      assertEquals(PatternComparison.Status.LEFT_REFINES_RIGHT, proof.status(), head);
+      assertEquals(3, proof.leftForRight().refinementDistance(), head);
+      assertTrue(proof.rightForLeft().missingCoverage(), head);
+      assertEquals(PatternComparison.Status.RIGHT_REFINES_LEFT,
+          RuleComparison.compare(presence, source, SEMANTICS).status(), head);
+      var unsupported = RuleComparison.compareComplete(source, target, SEMANTICS);
+      assertEquals(PatternComparison.Status.UNKNOWN, unsupported.status(), head);
+      assertTrue(unsupported.leftForRight().missingCoverage(), head);
+      assertEquals(PatternComparison.Status.UNKNOWN, RuleComparison.compare(target, source, SEMANTICS).status(), head);
+      // True taxonomy specialization still refines the same arrangement.
+      assertEquals(PatternComparison.Status.LEFT_REFINES_RIGHT,
+          RuleComparison.compare(source, rule(head + "(land:Material)", USE), SEMANTICS).status(), head);
+    }
+  }
+
+  @Test void anExplicitSlotUsesItsOwnAttributionOrDefersIt() {
+    var composition = "land:DominantCover(land:Artificial)";
+    var provenance = rule(composition, USE).provenance();
+    var explicit = List.of(new Participant("patch", List.of(), "land:Other"),
+        new Participant("material", List.of(0), "land:Patch"));
+    var source = new PatternRule(2, composition, explicit, List.of(), USE, provenance);
+    var target = new PatternRule(2, "land:DominantCover(land:Developed)", explicit, List.of(), USE, provenance);
+    assertEquals(PatternComparison.Status.LEFT_REFINES_RIGHT, RuleComparison.compare(source, target, SEMANTICS).status());
+
+    var deferred = List.of(new Participant("patch", List.of(), "land:Patch"),
+        new Participant("material", List.of(0), null));
+    source = new PatternRule(2, composition, deferred, List.of(), USE, provenance);
+    target = new PatternRule(2, IMPLIED, deferred, List.of(), USE, provenance);
+    assertEquals(PatternComparison.Status.UNKNOWN, RuleComparison.compare(source, target, SEMANTICS).status());
+  }
+
+  @Test void completeCoverageRefusesOnlyADeclaredUnarySpecializationAgainstAnArealList() {
+    var one = rule("land:DominantCover(land:Artificial)", USE);
+    var list = rule("land:ArealCoverage(land:Artificial,land:Water)", USE);
+    var proof = RuleComparison.compareComplete(one, list, SEMANTICS);
+    assertEquals(PatternComparison.Status.UNKNOWN, proof.status());
+    assertTrue(proof.leftForRight().missingCoverage());
+    assertTrue(proof.rightForLeft().missingCoverage());
+    assertFalse(RuleComparison.compare(one, list, SEMANTICS).leftForRight().missingCoverage());
+    var unknown = new CoverageHost() {
+      @Override public boolean sameUnaryArgumentContract(String a, String b) { return false; }
+    };
+    for (var target : List.of(list, rule("land:ArealCoverage(land:Artificial)", USE))) {
+      var unassessed = RuleComparison.compareComplete(one, target, unknown);
+      assertEquals(PatternComparison.Status.UNKNOWN, unassessed.status());
+      assertFalse(unassessed.leftForRight().missingCoverage());
+      assertFalse(unassessed.rightForLeft().missingCoverage());
+    }
+  }
+
+  @Test void unaryMaterialContractDoesNotCoverNestedOrQuantifiedOrMultipleSlots() {
+    for (var argument : List.of("land:Layer(land:Artificial)", "+land:Artificial",
+        "land:Artificial,land:Water", "++land:Artificial,+land:Water")) {
+      var one = rule("land:DominantCover(" + argument + ")", USE);
+      var other = rule("land:ArealCoverage(" + argument + ")", USE);
+      var result = RuleComparison.compareComplete(one, other, SEMANTICS);
+      assertEquals(PatternComparison.Status.UNKNOWN, result.status(), argument);
+      assertFalse(result.leftForRight().missingCoverage(), argument);
+      assertFalse(result.rightForLeft().missingCoverage(), argument);
+    }
+  }
+
+  @Test void fuzzyComparisonCannotDropUnaryMarksToProveConfigurationRefinement() {
+    try (var provider = new LandAuthority()) {
+      provider.bindWorldview(SEMANTICS);
+      var binding = provider.configure(new Authority.ConfigurationRequest(SEMANTICS.worldview(),
+          "LAND", "land:Cover", Map.of("urn", LandAuthority.URN, "domain", "LULC",
+              LandAuthority.COVERAGE_COMPARISON, "COMPLETE", "mediation", Map.of("version", MediationPolicy.VERSION))));
+      var dominant = "land:DominantCover(land:Artificial)";
+      var presence = "land:ArealCoverage(land:Artificial)";
+      var marked = "land:DominantCover(+land:Artificial)";
+      assertTrue(provider.mediate(binding, dominant, presence).leftAdmittedForRight());
+      assertTrue(provider.mediate(binding, marked, dominant).leftAdmittedForRight());
+      for (var pair : List.of(List.of(marked, presence), List.of(dominant, "land:ArealCoverage(+land:Artificial)"),
+          List.of(PatternRuleYaml.canonical(rule(marked, USE)), PatternRuleYaml.canonical(rule(presence, USE))))) {
+        var result = provider.mediate(binding, pair.getFirst(), pair.getLast());
+        assertEquals(MediationResult.Status.UNKNOWN, result.status());
+        assertFalse(result.leftAdmittedForRight());
+        assertFalse(provider.mediate(binding, pair.getLast(), pair.getFirst()).rightAdmittedForLeft());
+        assertEquals(Authority.DistanceStatus.UNKNOWN,
+            provider.semanticDistance(binding, pair.getLast(), pair.getFirst()).status());
+      }
+    }
   }
 
   @Test void completeAndOpenBindingsGiveDifferentMatrixVerdictsWithoutChangingSourceEntries() throws Exception {
