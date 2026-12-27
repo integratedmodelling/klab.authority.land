@@ -1,0 +1,8 @@
+private namespace example.ecosystem.membership version 1.0;
+
+private model type of ecosystems.dependencies:MarineSeagrass named matched_habitat
+    observing type of ecology:Ecosystem named habitat
+    lookup (habitat, ?) into
+    ===
+        ecosystems.dependencies:MarineSeagrass | ecosystems.dependencies:MarineSeagrass
+    ===;

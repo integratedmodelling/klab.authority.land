@@ -5,7 +5,7 @@ import static org.integratedmodelling.klab.authority.land.PatternSemantics.Relat
 
 import java.util.List;
 
-/** Negative qualifications in a pair of validated, exhaustive LAND definitions. */
+/** Required findings and negative qualifications in a pair of validated, exhaustive LAND definitions. */
 final class RuleExclusions {
   private RuleExclusions() {}
 
@@ -14,24 +14,28 @@ final class RuleExclusions {
   static boolean omitted(PatternRule candidate, Qualification exclusion, PatternSemantics semantics) {
     if (exclusion.present() || exclusion.type() != PredicateType.ATTRIBUTE
         || !(semantics instanceof RuleSemantics typed)) return false;
+    return absent(candidate, exclusion, typed);
+  }
+
+  private static boolean absent(PatternRule candidate, Qualification exclusion, RuleSemantics typed) {
     var participant = candidate.participants().stream()
         .filter(p -> p.id().equals(exclusion.participant())).findFirst().orElseThrow();
     var bearer = participant.bearer();
     if (bearer == null || !typed.isConcreteBearer(bearer)) return false;
     if (!aligned(candidate.criteria(), exclusion)
-        || mentions(candidate.criteria(), exclusion, bearer, semantics)) return false;
+        || mentions(candidate.criteria(), exclusion, bearer, typed)) return false;
 
-    return !compositionImplies(candidate, participant, exclusion, semantics);
+    return !compositionImplies(candidate, participant, exclusion, typed);
   }
 
-  // The target may require a mapped use through a choice. Fail only when every
+  // The target may require a diagnostic finding through a choice. Fail only when every
   // way to meet that part of its definition is closed on the candidate patch.
-  static String missingUse(PatternRule candidate, Clause target, RuleSemantics semantics) {
+  static String missingDiagnostic(PatternRule candidate, Clause target, RuleSemantics semantics) {
     if (target instanceof Group group) {
       int viable = group.children().size();
       var reasons = new java.util.ArrayList<String>();
       for (var child : group.children()) {
-        var reason = missingUse(candidate, child, semantics);
+        var reason = missingDiagnostic(candidate, child, semantics);
         if (reason != null) {
           reasons.add(reason);
           if (--viable < required(group)) return String.join(", ", reasons);
@@ -39,11 +43,12 @@ final class RuleExclusions {
       }
     } else if (target instanceof Qualification q && q.present() && q.type() == PredicateType.ATTRIBUTE
         && q.support().aggregation().equals("patch-character")
-        && semantics.isDiagnosticUse(q.predicate())
+        && semantics.isDiagnosticFinding(q.predicate())
         && candidate.participants().stream().anyMatch(p -> p.id().equals(q.participant())
             && p.path().isEmpty() && "land:CoverPatch".equals(p.bearer()))) {
-      var exclusion = new Qualification(q.participant(), q.type(), q.predicate(), false, q.support());
-      if (omitted(candidate, exclusion, semantics)) return q.predicate();
+      // No synthetic negation. A positive diagnostic needs evidence even
+      // when the worldview does not define a deniable counterpart.
+      if (absent(candidate, q, semantics)) return q.predicate();
     }
     return null;
   }

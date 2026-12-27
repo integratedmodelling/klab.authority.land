@@ -97,11 +97,15 @@ class ImpliedCoverageTest {
     var wet = new Group(Logic.ANY, 0, List.of(flooding, attribute("Waterlogged")));
     assertEquals(LEFT_REFINES_RIGHT,
         RuleComparison.compareComplete(source, rule(material, wet), vocabulary).status());
-    noProof(rule(source.composition(), wet), rule(material, wet));
+    // The configuration supplies the component independently of any alternative.
+    assertEquals(LEFT_REFINES_RIGHT, RuleComparison.compareComplete(
+        rule(source.composition(), wet), rule(material, wet), vocabulary).status());
+    noProof(rule(SOURCE, wet), rule("land:ArealCoverage(land:SurfaceWater)", wet));
     var otherYear = new Qualification("patch", PredicateType.ATTRIBUTE, "land:Waterlogged", true,
         new Support(WINDOW.space(), "other-year", WINDOW.aggregation()));
     noProof(source, rule(material, new Group(Logic.ANY, 0, List.of(flooding, otherYear))));
-    noProof(source, rule("land:ArealCoverage(land:Vegetation)", wet));
+    assertEquals(LEFT_REFINES_RIGHT, RuleComparison.compareComplete(
+        source, rule("land:ArealCoverage(land:Vegetation)", wet), vocabulary).status());
   }
 
   @Test void explainsOneWayPresenceWithoutRewritingTheRuleOrChargingTheWitnessTwice() {
@@ -138,6 +142,37 @@ class ImpliedCoverageTest {
     noProof(rule(SOURCE, denied), PRESENCE);
     noProof(rule(SOURCE, attribute("IndustrialUse")), PRESENCE);
     noProof(rule(SOURCE, attribute("AirTransport")), PRESENCE);
+  }
+
+  @Test void requiredDiagnosticsNeedEvidenceButDoNotEstablishPhysicalContradictions() {
+    var offer = rule(SOURCE, HOME);
+    var wet = new Group(Logic.ANY, 0,
+        List.of(attribute("RegularlyFlooded"), attribute("Waterlogged")));
+    for (var criterion : List.of(wet, attribute("MossCover"), attribute("LichenCover"),
+        attribute("SedgeForbDominance"))) {
+      var target = rule(SOURCE, criterion);
+      var result = RuleComparison.compareComplete(offer, target, vocabulary);
+      assertEquals(UNKNOWN, result.status());
+      assertTrue(result.leftForRight().missingCoverage());
+      assertFalse(RuleComparison.compare(offer, target, vocabulary).leftForRight().missingCoverage());
+      assertFalse(RuleComparison.compareComplete(offer, target, vocabulary, false).leftForRight().missingCoverage());
+    }
+    // A mapped flood subtype proves the wet regime. A possible alternative alone
+    // prevents a closed refusal but does not entail the wetland.
+    var flood = attribute("SeasonalInundation");
+    var target = rule(SOURCE, wet);
+    assertEquals(LEFT_REFINES_RIGHT, RuleComparison.compareComplete(
+        rule(SOURCE, flood), target, vocabulary).status());
+    var possible = rule(SOURCE, new Group(Logic.ANY, 0, List.of(HOME, flood)));
+    var result = RuleComparison.compareComplete(possible, target, vocabulary);
+    assertEquals(UNKNOWN, result.status());
+    assertFalse(result.leftForRight().missingCoverage());
+    assertFalse(RuleComparison.compareComplete(offer, rule(SOURCE, attribute("IndustrialUse")), vocabulary)
+        .leftForRight().missingCoverage());
+    var past = new Qualification("patch", PredicateType.ATTRIBUTE, "land:Waterlogged", true,
+        new Support(WINDOW.space(), "last-year", WINDOW.aggregation()));
+    assertFalse(RuleComparison.compareComplete(offer, rule(SOURCE, past), vocabulary)
+        .leftForRight().missingCoverage());
   }
 
   @Test void onlyTheMarkedSiteUsesAreClosedAndOnlyIfAllRoutesFail() {
@@ -187,7 +222,8 @@ class ImpliedCoverageTest {
     var supplied = rule("land:ArealCoverage(land:SurfaceWater)", HOME);
     var absent = rule("land:ArealCoverage(land:Tree)", HOME);
     var match = RuleComparison.compareComplete(source, supplied, vocabulary);
-    assertEquals(UNKNOWN, match.status());
+    assertEquals(LEFT_REFINES_RIGHT, match.status());
+    assertEquals(UNKNOWN, RuleComparison.compare(source, supplied, vocabulary).status());
     assertFalse(match.leftForRight().missingCoverage());
     assertTrue(match.rightForLeft().missingCoverage());
     var result = RuleComparison.compareComplete(source, absent, vocabulary);

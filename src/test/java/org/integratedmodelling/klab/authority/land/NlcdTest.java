@@ -13,12 +13,17 @@ import org.junit.jupiter.api.Test;
 /** Source controls for the US legacy legend. No target class is used to evaluate a pixel. */
 class NlcdTest {
   private static final String ID = "nlcd_us_rules_v1";
+  private static final String BLIND = "/nlcd-blind-v1.yaml";
   private static final List<String> CONUS =
       List.of("11", "12", "21", "22", "23", "24", "31", "41", "42", "43", "52", "71", "81", "82", "90", "95");
   private static final List<String> ALASKA_ONLY = List.of("51", "72", "73", "74");
 
   static PatternCatalog source() {
     return PatternCatalogYaml.loadClasspath("/catalogs/" + ID + ".yaml");
+  }
+
+  static PatternCatalog blind() {
+    return PatternCatalogYaml.loadClasspath(BLIND);
   }
 
   static void checkDigest(String text, String expected) throws Exception {
@@ -28,13 +33,17 @@ class NlcdTest {
 
   @Test void firstEditionAndReferenceArePinned() throws Exception {
     var hashes = Map.of(
-        ID, "eec4e0ccfa0f3f46c95353b1e60f159f7ae1754b1d7210a47cf6cfb1a360805d",
-        "land_dependencies_v1", "dee8c2cfb193774b612d816f02336295014bc8278a1abbfd94488059deeb08be");
+        BLIND, "eec4e0ccfa0f3f46c95353b1e60f159f7ae1754b1d7210a47cf6cfb1a360805d",
+        "/catalogs/land_dependencies_v1.yaml", "dee8c2cfb193774b612d816f02336295014bc8278a1abbfd94488059deeb08be");
     for (var entry : hashes.entrySet())
-      try (var in = getClass().getResourceAsStream("/catalogs/" + entry.getKey() + ".yaml")) {
+      try (var in = getClass().getResourceAsStream(entry.getKey())) {
         checkDigest(new String(Objects.requireNonNull(in).readAllBytes(), StandardCharsets.UTF_8), entry.getValue());
       }
-    var catalog = source();
+    var original = blind();
+    assertEquals(original.entries().stream().map(original::identityCode).toList(),
+        catalog.entries().stream().map(catalog::identityCode).toList());
+    assertEquals(original.entries().stream().map(PatternCatalog.Entry::alias).toList(),
+        catalog.entries().stream().map(PatternCatalog.Entry::alias).toList());
     assertEquals(ID, catalog.id());
     assertEquals(PatternCatalog.Domain.LULC, catalog.domain());
     assertTrue(catalog.metadata().tentative());
@@ -61,6 +70,10 @@ class NlcdTest {
   private final PatternCatalog catalog = source();
 
   private Truth evaluate(String code, Map<String, String> values, Map<String, Truth> attributes) {
+    return evaluate(catalog, code, values, attributes);
+  }
+
+  private static Truth evaluate(PatternCatalog catalog, String code, Map<String, String> values, Map<String, Truth> attributes) {
     var rule = catalog.entries().stream().filter(e -> code.equals(e.sourceCode())).findFirst().orElseThrow().rule();
     return RuleEvaluation.evaluate(rule, new RuleEvaluation.Evidence() {
       public Truth composition(PatternRule r) { return TRUE; }
@@ -91,25 +104,80 @@ class NlcdTest {
     }
   }
 
-  @Test void forestAndScrubBounds() {
-    // The necessary presence proxies are deliberately weaker than species-count dominance.
+  @Test void blindForestAndScrubOverlapsRemainReproducible() {
+    var original = blind();
+    var crowns = Map.of("land:DeciduousCrownShare", ".5", "land:EvergreenCrownShare", ".5");
+    for (String code : List.of("41", "42", "43")) assertEquals(TRUE, evaluate(original, code, crowns, Map.of()));
+    for (String code : List.of("51", "52"))
+      assertEquals(TRUE, evaluate(original, code, Map.of("land:ShrubHeight", ".199"), Map.of()));
+    for (String code : List.of("71", "72"))
+      assertEquals(TRUE, evaluate(original, code, Map.of("land:HerbFraction", ".1"), Map.of()));
+  }
+
+  @Test void dominantForestRequiresSpeciesCountsAndPositiveCrownPresence() {
     for (String code : List.of("41", "42")) {
-      var share = "41".equals(code) ? "land:DeciduousCrownShare" : "land:EvergreenCrownShare";
-      assertEquals(FALSE, evaluate(code, Map.of(share, "0"), Map.of()));
-      assertEquals(TRUE, evaluate(code, Map.of(share, ".01", "land:CanopyHeight", "4"), Map.of()));
-      assertEquals(UNKNOWN, evaluate(code, Map.of("land:TreeFraction", ".9"), Map.of()));
+      boolean deciduous = code.equals("41");
+      String crown = deciduous ? "land:DeciduousCrownShare" : "land:EvergreenCrownShare";
+      String major = deciduous ? "land:DeciduousSpeciesShare" : "land:EvergreenSpeciesShare";
+      String minor = deciduous ? "land:EvergreenSpeciesShare" : "land:DeciduousSpeciesShare";
+      var measured = Map.of(crown, ".01", major, ".751", minor, ".249", "land:CanopyHeight", "4");
+      assertEquals(TRUE, evaluate(code, measured, Map.of()));
+      assertEquals(FALSE, evaluate(deciduous ? "42" : "41", measured, Map.of()));
+      assertEquals(FALSE, evaluate("43", measured, Map.of()));
+      assertEquals(FALSE, evaluate(code, Map.of(crown, "0"), Map.of()));
+      assertEquals(FALSE, evaluate(code, Map.of(major, ".75"), Map.of()));
+      assertEquals(FALSE, evaluate(code, Map.of(minor, ".25"), Map.of()));
+      for (String key : List.of(crown, major, minor)) {
+        var incomplete = new HashMap<>(measured);
+        incomplete.remove(key);
+        assertEquals(UNKNOWN, evaluate(code, incomplete, Map.of()), key);
+      }
     }
-    // A plausible observation currently satisfies all three drafts. Peer UNKNOWN alone
-    // must not be interpreted as physical exclusion.
-    var mixture = Map.of("land:DeciduousCrownShare", ".5", "land:EvergreenCrownShare", ".5");
-    for (String code : List.of("41", "42", "43")) assertEquals(TRUE, evaluate(code, mixture, Map.of()));
-    assertEquals(TRUE, evaluate("43", Map.of("land:DeciduousCrownShare", ".75", "land:EvergreenCrownShare", ".25"), Map.of()));
-    assertEquals(FALSE, evaluate("43", Map.of("land:DeciduousCrownShare", ".751", "land:EvergreenCrownShare", ".249"), Map.of()));
-    assertEquals(TRUE, evaluate("51", Map.of("land:ShrubHeight", ".199"), Map.of()));
-    assertEquals(FALSE, evaluate("51", Map.of("land:ShrubHeight", ".2"), Map.of()));
-    assertEquals(TRUE, evaluate("52", Map.of("land:ShrubHeight", ".199"), Map.of()));
-    assertEquals(TRUE, evaluate("52", Map.of("land:CanopyHeight", "4.99"), Map.of()));
-    assertEquals(FALSE, evaluate("52", Map.of("land:CanopyHeight", "5", "land:ShrubHeight", "5"), Map.of()));
+  }
+
+  @Test void mixedForestRequiresAllFourInclusiveCaps() {
+    for (String first : List.of("Deciduous", "Evergreen")) {
+      String second = first.equals("Deciduous") ? "Evergreen" : "Deciduous";
+      var measured = Map.of("land:" + first + "CrownShare", ".75", "land:" + second + "CrownShare", ".25",
+          "land:" + first + "SpeciesShare", ".25", "land:" + second + "SpeciesShare", ".75");
+      assertEquals(TRUE, evaluate("43", measured, Map.of()));
+      for (String key : measured.keySet()) {
+        var incomplete = new HashMap<>(measured);
+        incomplete.remove(key);
+        assertEquals(UNKNOWN, evaluate("43", incomplete, Map.of()), key);
+        assertEquals(FALSE, evaluate("43", Map.of(key, ".751"), Map.of()), key);
+      }
+    }
+  }
+
+  @Test void shrubHeightDoesNotSubstituteForDwarfDominance() {
+    var dwarf = Map.of("land:DwarfShrubDominance", TRUE);
+    var other = Map.of("land:DwarfShrubDominance", FALSE);
+    var shortShrubs = Map.of("land:ShrubHeight", ".199");
+    for (String code : List.of("51", "52")) {
+      assertEquals(UNKNOWN, evaluate(code, shortShrubs, Map.of()));
+      assertEquals(code.equals("51") ? TRUE : FALSE, evaluate(code, shortShrubs, dwarf));
+      assertEquals(code.equals("52") ? TRUE : FALSE, evaluate(code, shortShrubs, other));
+    }
+    assertEquals(UNKNOWN, evaluate("51", Map.of(), dwarf));
+    assertEquals(UNKNOWN, evaluate("52", Map.of(), other));
+    assertEquals(FALSE, evaluate("51", Map.of("land:ShrubHeight", ".2"), dwarf));
+    assertEquals(TRUE, evaluate("52", Map.of("land:CanopyHeight", "4.99"), other));
+    assertEquals(FALSE, evaluate("52", Map.of("land:CanopyHeight", "5", "land:ShrubHeight", "5"), other));
+  }
+
+  @Test void sedgeForbDominanceAndHerbFractionAreIndependentFindings() {
+    var sedge = Map.of("land:SedgeForbDominance", TRUE);
+    var other = Map.of("land:SedgeForbDominance", FALSE, "land:GrazingUse", FALSE);
+    var herbs = Map.of("land:HerbFraction", ".1");
+    for (String code : List.of("71", "72")) {
+      assertEquals(UNKNOWN, evaluate(code, herbs, Map.of()));
+      assertEquals(code.equals("72") ? TRUE : FALSE, evaluate(code, herbs, sedge));
+      assertEquals(code.equals("71") ? TRUE : FALSE, evaluate(code, herbs, other));
+    }
+    assertEquals(TRUE, evaluate("71", Map.of(), other));
+    assertEquals(UNKNOWN, evaluate("72", Map.of(), sedge));
+    assertEquals(FALSE, evaluate("72", Map.of("land:HerbFraction", "0"), sedge));
   }
 
   @Test void advisoryAmountsAndRequiredFindings() {
@@ -117,8 +185,6 @@ class NlcdTest {
     assertEquals(TRUE, evaluate("31", Map.of("land:VegetationFraction", ".15"), Map.of()));
     assertEquals(TRUE, evaluate("12", Map.of("land:PerennialSnowIceFraction", ".25"), Map.of("land:Perennial", TRUE)));
     assertEquals(UNKNOWN, evaluate("12", Map.of("land:PerennialSnowIceFraction", ".9"), Map.of()));
-    assertEquals(TRUE, evaluate("71", Map.of(), Map.of("land:GrazingUse", FALSE)));
-    assertEquals(TRUE, evaluate("72", Map.of("land:HerbFraction", ".1"), Map.of()));
     var both = Map.of("land:LichenCover", TRUE, "land:MossCover", TRUE);
     for (String code : List.of("73", "74")) assertEquals(TRUE, evaluate(code, Map.of(), both));
     assertEquals(UNKNOWN, evaluate("73", Map.of(), Map.of("land:MossCover", TRUE)));

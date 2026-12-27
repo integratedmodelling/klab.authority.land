@@ -10,13 +10,13 @@ import org.integratedmodelling.klab.api.services.Authority;
 import org.junit.jupiter.api.Test;
 
 /**
- * Reproduce the first independent NLCD transfer, including its failures. Supply the Stage 6
- * candidate with -Dland.ontology. LandTransferAudit remains the separate strict acceptance gate.
+ * Compare the active US rules with the unchanged Stage 6 requests. The blind
+ * transfer and its historical matcher results are retained as separate evidence.
  */
 class NlcdTransferAudit {
   private static final String REQUESTS = "land_dependencies_v1";
   private enum Matrix {
-    WITHIN("within", 12, 21), FORWARD("coverage", 0, 60), REVERSE("reverse", 0, 33);
+    WITHIN("within", 22, 0), FORWARD("coverage", 0, 54), REVERSE("reverse", 0, 23);
 
     final String name;
     final int contradictions;
@@ -31,11 +31,10 @@ class NlcdTransferAudit {
 
   private record Item(String code, String id, String rule, PatternCatalog.Entry entry) {}
 
-  @Test void firstTransfer() throws Exception {
+  @Test void currentTransfer() throws Exception {
     var ontology = Files.readString(Path.of(System.getProperty("land.ontology")));
-    NlcdTest.checkDigest(ontology, "fa4a3cce45daea6a55c9d328a3b0735283ff5bc174ccc5040e673ca3212fd172");
     var vocabulary = LandCoverPrototypeTest.parseVocabulary(ontology);
-    var out = Files.createDirectories(Path.of("target", "nlcd-transfer"));
+    var out = Files.createDirectories(Path.of("target", "nlcd-current"));
     try (var authority = new LandAuthority()) {
       var source = authority.getCatalogs().get("nlcd_us_rules_v1");
       assertEquals(NlcdTest.source(), source);
@@ -55,7 +54,7 @@ class NlcdTransferAudit {
 
       // A checked-in record of the observation, never used to define a rule or select a match.
       List<String> rows;
-      try (var in = getClass().getResourceAsStream("/nlcd-transfer.tsv")) {
+      try (var in = getClass().getResourceAsStream("/nlcd-current.tsv")) {
         rows = new String(Objects.requireNonNull(in).readAllBytes(), StandardCharsets.UTF_8).lines().toList();
       }
       assertEquals(codes.size() + 1, rows.size());
@@ -124,12 +123,14 @@ class NlcdTransferAudit {
         if (id.status() == Authority.DistanceStatus.UNKNOWN) unresolved++;
         if (proof.status() == PatternComparison.Status.DISJOINT) contradictions++;
         if (kind == Matrix.FORWARD && Set.of("21", "22", "23").contains(candidate.code)) {
-          // A flat two-material description cannot currently discharge even one of its slots.
-          // The positive sealing bounds for 22 and 23 have a separate, quantitative gap.
           if (Set.of("ArtificialSurface", "Vegetation").contains(target.code)
               || candidate.code.equals("21") && Set.of("HerbaceousCover", "Graminoids").contains(target.code))
-            assertEquals(Authority.DistanceStatus.UNKNOWN, id.status(), key);
-          if (target.code.equals("SealedSurface")) assertTrue(missing, key);
+            assertTrue(admitted, key);
+          if (target.code.equals("SealedSurface")) {
+            assertEquals(!candidate.code.equals("21"), admitted, key);
+            assertEquals(candidate.code.equals("21"), missing, key);
+          }
+          if (Set.of("Structures", "ResidentialSealing").contains(target.code)) assertFalse(admitted, key);
         }
         var why = id.status() == Authority.DistanceStatus.UNKNOWN
             ? RuleComparison.unprovenRequirements(candidate.entry.rule(), target.entry.rule(), vocabulary, true)

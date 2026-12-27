@@ -58,7 +58,15 @@ final class EntrySnapshotCodec {
           e.classParents());
     }
 
-    PatternCatalog.Entry entry() {
+    PatternCatalog.Entry entry(boolean habitat) {
+      var decoded = rule == null ? null : PatternRuleYaml.decode(rule);
+      // Canonical identities omit provenance. The generated habitat inventories capture
+      // their interpretation separately as the single source note. Restore it from the
+      // snapshot itself before applying edits, without looking up a newer inventory.
+      if (habitat && decoded != null && source != null && notes.size() == 1) {
+        decoded = new PatternRule(decoded.schemaVersion(), decoded.composition(), decoded.participants(),
+            decoded.profiles(), decoded.criteria(), new PatternRule.Provenance(source.toString(), sourceCode, notes.getFirst()));
+      }
       return new PatternCatalog.Entry(
           alias,
           label,
@@ -66,7 +74,7 @@ final class EntrySnapshotCodec {
           sourceCode,
           source,
           notes,
-          rule == null ? null : PatternRuleYaml.decode(rule),
+          decoded,
           entryVerification,
           definitionReview,
           aliases,
@@ -94,12 +102,19 @@ final class EntrySnapshotCodec {
     PatternCatalog catalog() {
       if (entries.size() > 100000)
         throw new IllegalArgumentException("Snapshot catalog exceeds entry bound");
+      boolean habitat = domain == PatternCatalog.Domain.ECOSYSTEM && EcosystemCatalogs.habitatRules(id);
       return new PatternCatalog(
-          id, domain, version, source, entries.stream().map(Entry::entry).toList(), metadata);
+          id, domain, version, source, entries.stream().map(e -> e.entry(habitat)).toList(), metadata);
     }
   }
 
   private record State(Authority.ConfigurationRequest request, List<Catalog> catalogs) {}
+
+  /** Canonical capture equality includes entry notes, aliases and hierarchy, but ignores
+   * local participant names and criterion ordering lost in a snapshot round trip. */
+  static boolean sameCatalog(PatternCatalog a, PatternCatalog b) {
+    return b != null && (a.equals(b) || new Catalog(a).equals(new Catalog(b)));
+  }
 
   static boolean containsOriginals(ConfiguredAuthoritySnapshot snapshot) {
     return ENTRY_SEEDS.equals(snapshot.format()) || RULE_SEEDS.equals(snapshot.format());

@@ -1,0 +1,352 @@
+{
+  "N18 N1A": {
+    "criterion": "Scrub cover",
+    "source": "June 2021 factsheets 43, 39, ESy 42450, 42444",
+    "reason": "Crowberry dominance in a heath does not preclude the shrub cover required for dune scrub. The cover groups overlap."
+  },
+  "N19 N1A": {
+    "criterion": "Scrub cover",
+    "source": "June 2021 factsheets 43, 41, ESy 42450, 42447",
+    "reason": "Calluna and Ulex heath can contain a scrub layer. The crowberry ceiling distinguishes the two heaths, not all scrub."
+  },
+  "Q11 Q13": {
+    "criterion": "Peat throughflow",
+    "source": "EEA Wetland row 77, June 2021 factsheets 82, ESy 42501",
+    "reason": "Raised bog describes a dome. Surface relief cannot exclude movement of rainwater through the peat. Q13 has no matching June plot key."
+  },
+  "Q12 Q13": {
+    "criterion": "Peat throughflow",
+    "source": "EEA Wetland row 77, June 2021 factsheets 85, ESy 42504",
+    "reason": "Blanket bog describes peat extending over the landscape. Extent does not determine throughflow. Q13 has no matching June plot key."
+  },
+  "Q22 Q24": {
+    "criterion": "Seepage regime",
+    "source": "June 2021 factsheets 96, 90, ESy 42516, 42510",
+    "reason": "Acidic groundwater feeding a poor fen can seep diffusely. Contrasting +09 plant groups cannot exclude all acidic water."
+  },
+  "Q41 Q42": {
+    "criterion": "Carbonate precipitation",
+    "source": "June 2021 factsheets 107, 104, ESy 42528, 42525",
+    "reason": "Calcareous springs can deposit carbonate but the Q41 account does not require active precipitation in every stand."
+  },
+  "Q43 Q42": {
+    "criterion": "Carbonate precipitation",
+    "source": "June 2021 factsheets 107, 110, ESy 42528, 42531",
+    "reason": "Tall sedges in a base-rich fen do not establish active carbonate deposition. The +10 floristic test is separate."
+  },
+  "R18 R14": {
+    "criterion": "Regional flora",
+    "source": "June 2021 factsheets 138, 153, ESy 42567, 42579",
+    "reason": "The western longitude window reaches 9 degrees east, including part of Italy. Italian and western affinities need not conflict."
+  },
+  "R14 R16": {
+    "criterion": "Regional flora and rooting medium",
+    "source": "June 2021 factsheets 146, 138, ESy 42573, 42567",
+    "reason": "The continental geographic filter overlaps Italy. Rocky grassland on the peninsula need not lack shallow, nutrient-poor substrate."
+  },
+  "R18 R16": {
+    "criterion": "Regional flora",
+    "source": "June 2021 factsheets 146, 153, ESy 42573, 42579",
+    "reason": "The geographic filters overlap between 5 and 9 degrees east. The western flora is not geographically excluded."
+  },
+  "R1C R1B": {
+    "criterion": "Seasonal drought",
+    "source": "June 2021 factsheets 163, 166, ESy 42588, 42594",
+    "reason": "Desert steppe aridity does not establish absence of seasonal drought. Use steppe composition before inferring timing."
+  },
+  "R17 R1R": {
+    "criterion": "Annual component",
+    "source": "June 2021 factsheets 202, 149, ESy 42657, 42576",
+    "reason": "Metal tolerance and annual life history can coincide in the same community. Compare diagnostic species groups."
+  },
+  "R19 R1R": {
+    "criterion": "Annual component and fertility",
+    "source": "June 2021 factsheets 202, 156, ESy 42657, 42582",
+    "reason": "Dry steppic pasture can contain annual plants in nutrient-poor gaps. Grazing cannot exclude either feature."
+  },
+  "R1B R1R": {
+    "criterion": "Annual component and fertility",
+    "source": "June 2021 factsheets 202, 163, ESy 42657, 42588",
+    "reason": "Continental steppe can include annual associates. Its drought regime gives no categorical fertility bound."
+  },
+  "R1C R1R": {
+    "criterion": "Annual component and fertility",
+    "source": "June 2021 factsheets 202, 166, ESy 42657, 42594",
+    "reason": "Xerophytic steppe can include ephemeral annuals and poor substrates. Composition is the remaining discriminator."
+  },
+  "R1D R1R": {
+    "criterion": "Annual component and fertility",
+    "source": "June 2021 factsheets 202, 170, ESy 42657, 42597",
+    "reason": "Close grazing can maintain open annual-rich patches. Grazing pressure does not establish the fertility of every plot."
+  },
+  "R1E R1R": {
+    "criterion": "Annual component and fertility",
+    "source": "June 2021 factsheets 202, 173, ESy 42657, 42600",
+    "reason": "Tall perennial dominance allows an annual understory. Annual presence is weaker than dominance by a diagnostic group."
+  },
+  "R1F R1R": {
+    "criterion": "Fertility and diagnostic cover",
+    "source": "June 2021 factsheets 202, 175, ESy 42657, 42606",
+    "reason": "R1R limits the cover of a Mediterranean diagnostic group. Annual richness alone does not imply exceeding that cover or rule out poor soils."
+  },
+  "R1G R1R": {
+    "criterion": "Annual component and fertility",
+    "source": "June 2021 factsheets 202, 178, ESy 42657, 42609",
+    "reason": "High Iberian siliceous substrates can be nutrient-poor. Mountain location alone does not exclude annuals."
+  },
+  "R1H R1R": {
+    "criterion": "Annual component and fertility",
+    "source": "June 2021 factsheets 202, 180, ESy 42657, 42615",
+    "reason": "A base-rich Iberian mountain site can have low nutrient availability. Base status is distinct from fertility and life history."
+  },
+  "R1J R1R": {
+    "criterion": "Annual component and fertility",
+    "source": "June 2021 factsheets 202, 183, ESy 42657, 42621",
+    "reason": "Corsican and Sardinian mountain grasslands can contain annuals on poor siliceous ground. Compare the diagnostic flora."
+  },
+  "R1K R1R": {
+    "criterion": "Annual component and fertility",
+    "source": "June 2021 factsheets 202, 186, ESy 42657, 42627",
+    "reason": "Balkan and Anatolian mountain setting does not by itself exclude an annual component or poor soils."
+  },
+  "R1N R1R": {
+    "criterion": "Annual component",
+    "source": "June 2021 factsheets 202, 194, ESy 42657, 42642",
+    "reason": "Openness of Iberian upland grassland permits annuals. The diagnostic species groups would better resolve the distinction."
+  },
+  "R1P R1R": {
+    "criterion": "Annual component",
+    "source": "June 2021 factsheets 202, 197, ESy 42657, 42648",
+    "reason": "Inland sandy grassland can support annual associates. No blanket absence follows from its subcontinental range."
+  },
+  "R1T R1R": {
+    "criterion": "Annual component",
+    "source": "June 2021 factsheets 202, 208, ESy 42657, 42663",
+    "reason": "The Azorean habitat shares the acid to neutral substrate and can contain annuals. Its island affinity does not exclude Atlantic vegetation."
+  },
+  "V34 R1R": {
+    "criterion": "Fertility",
+    "source": "June 2021 factsheets 202, 637, ESy 42657, 43212",
+    "reason": "Trampling favours xeric annual vegetation but cannot establish enrichment at every site. Avoid excluding nutrient-poor trampled patches."
+  },
+  "R17 R1S": {
+    "criterion": "Regional flora and height",
+    "source": "June 2021 factsheets 205, 149, ESy 42660, 42576",
+    "reason": "Metal-tolerant Balkan communities need not lack a low layer. Use comparative metallophyte flora rather than mutually exclusive regional labels."
+  },
+  "R31 R34": {
+    "criterion": "Regional climate and fertility",
+    "source": "June 2021 factsheets 229, 223, ESy 42693, 42684",
+    "reason": "Mediterranean tall wet grassland can border the submediterranean belt. Tall growth is compatible with fertile moist soil."
+  },
+  "R32 R34": {
+    "criterion": "Regional climate and fertility",
+    "source": "June 2021 factsheets 229, 225, ESy 42693, 42687",
+    "reason": "Short Mediterranean swards on moist clay can also have mesotrophic soils. Neither height nor clay excludes the transition belt."
+  },
+  "R33 R34": {
+    "criterion": "Regional climate and fertility",
+    "source": "June 2021 factsheets 229, 227, ESy 42693, 42690",
+    "reason": "The predominantly lower-elevation distribution of R34 does not exclude higher mountain sites. Distinguish the regional floras."
+  },
+  "R35 R34": {
+    "criterion": "Regional climate",
+    "source": "June 2021 factsheets 229, 232, ESy 42693, 42696",
+    "reason": "Mown mesotrophic to eutrophic meadow and the submediterranean transition can coincide. Management alone cannot distinguish the two."
+  },
+  "R36 R34": {
+    "criterion": "Regional climate",
+    "source": "June 2021 factsheets 229, 235, ESy 42693, 42699",
+    "reason": "Grazing is compatible with moist meadows in the submediterranean belt. The climate boundary needs separate evidence."
+  },
+  "R37 R34": {
+    "criterion": "Rooting soil fertility",
+    "source": "June 2021 factsheets 229, 237, ESy 42693, 42702",
+    "reason": "R34 specifies mesotrophic to eutrophic rooting soils. R37 explicitly requires oligotrophic conditions at that same scale. Do not combine a positive nutrient class with a denied sibling in one classifier axis. An explicit opposite needs a validated comparison of nutrient regimes at the same rooting depth."
+  },
+  "R1A R44": {
+    "criterion": "Elevation and climate",
+    "source": "June 2021 factsheets 249, 160, ESy 42723, 42585",
+    "reason": "Calcareous semi-dry meadow steppe does not specify a strict upper altitude limit. Its typical location cannot exclude mountain examples."
+  },
+  "R45 R44": {
+    "criterion": "Elevation and climate",
+    "source": "June 2021 factsheets 249, 252, ESy 42723, 42726",
+    "reason": "Southern alpine and subalpine calcareous grassland can itself be high mountain. Its geographical affinity cannot refute elevation."
+  },
+  "R31 R55": {
+    "criterion": "Predominant diagnostic flora",
+    "source": "June 2021 factsheets 265, 223, ESy 42753, 42684",
+    "reason": "The plot key compares the same diagnostic groups in opposite directions. The positive indicators are present in both rules. Adding a denied sibling to the same lexical axis would fail joint attribution. Use measured group scores before deciding a tie."
+  },
+  "R56 R55": {
+    "criterion": "Predominant diagnostic flora",
+    "source": "June 2021 factsheets 265, 267, ESy 42753, 42756",
+    "reason": "The plot key compares the same diagnostic groups in opposite directions. The positive indicators are present in both rules. Adding a denied sibling to the same lexical axis would fail joint attribution. Use measured group scores before deciding a tie."
+  },
+  "R71 R72": {
+    "criterion": "Regional mosaic",
+    "source": "June 2021 factsheets 284, 283",
+    "reason": "Temperate and hemiboreal zones grade into one another. The factsheets explicitly omit a plot key for these landscape mosaics."
+  },
+  "R73 R72": {
+    "criterion": "Regional mosaic",
+    "source": "June 2021 factsheets 284, 285",
+    "reason": "The characteristic Mediterranean and northern settings differ, but broad affinity is weaker than an exclusive zonal location. These mosaics lack a plot key."
+  },
+  "S23 S31": {
+    "criterion": "Juniper identity",
+    "source": "June 2021 factsheets 311, 299, ESy 42804, 42789",
+    "reason": "Nominotypical common juniper and dwarf alpine junipers need taxon-level dominance evidence. Both can occur in montane scrub."
+  },
+  "S76 S43": {
+    "criterion": "Soil depth",
+    "source": "June 2021 factsheets 339, 390, ESy 42834, 42894",
+    "reason": "Canarian summit volcanic debris need not support a deep soil. Summit location cannot exclude a thin rooting layer."
+  },
+  "S71 S52": {
+    "criterion": "S71 ShallowSoil",
+    "source": "June 2021 factsheets 343, 374, ESy 42840, 42879",
+    "reason": "The S71 account specifies thin soils. Use this positive finding without denying mixed foliage, box or a transitional climate. Cushion form is qualified."
+  },
+  "S68 S67": {
+    "criterion": "Substrate and specialist richness",
+    "source": "June 2021 factsheets 368, 371, ESy 42873, 42876",
+    "reason": "The key compares counts of two specialist groups in opposite directions. Dunes may stabilise and sandy and loamy textures can grade together."
+  },
+  "S81 S82": {
+    "criterion": "Regional flora",
+    "source": "June 2021 factsheets 395, 392, ESy 42900, 42897",
+    "reason": "Both key alternatives can accept a cover tie north of 30 degrees. Regional floristic affinity is not proof of exclusive island location."
+  },
+  "T1G T12": {
+    "criterion": "Italian alder dominance",
+    "source": "June 2021 factsheets 410, 452",
+    "reason": "Italian alder dominance in T1G is narrower than AlderFormation. Non-riparian occurrence is possible in T12 and ash can be present in mixed stands."
+  },
+  "T1A T19": {
+    "criterion": "Climate versus regional affinity",
+    "source": "June 2021 factsheets 430, 433",
+    "reason": "The warm-temperate and Mediterranean oak accounts share trees and transitional sites. Mediterranean affinity cannot rule out every temperate setting."
+  },
+  "T23 T22": {
+    "criterion": "Actual Macaronesian occurrence",
+    "source": "June 2021 factsheets 463, 466. ESy 42980-81",
+    "reason": "T22 includes continental Europe and Mediterranean islands. T23 requires actual Macaronesian occurrence. Restrict the denial to that island region."
+  },
+  "T37 T36": {
+    "criterion": "Montane pine assemblage",
+    "source": "June 2021 factsheets 499, 503",
+    "reason": "Scots and black pine overlap. A Mediterranean mountain location alone cannot rule out temperate conditions or the submediterranean transition."
+  },
+  "T39 T36": {
+    "criterion": "Bosnian or Macedonian pine dominance",
+    "source": "June 2021 factsheets 499, 509",
+    "reason": "A pine formation near the Balkan timberline is insufficient to identify the dominant trees. T36 typically has Scots or black pine."
+  },
+  "T33 T3D": {
+    "criterion": "Family of the defining woody species",
+    "source": "June 2021 factsheets 490, 521",
+    "reason": "The defining species of T33 belongs to the pine family. In T3D the principal species is a cypress, juniper or Tetraclinis. Associates and total family cover do not decide this test."
+  },
+  "T37 T3D": {
+    "criterion": "Family of the defining woody species",
+    "source": "June 2021 factsheets 503, 521",
+    "reason": "The defining species of T37 belongs to the pine family. In T3D the principal species is a cypress, juniper or Tetraclinis. Associates and total family cover do not decide this test."
+  },
+  "T38 T3D": {
+    "criterion": "Family of the defining woody species",
+    "source": "June 2021 factsheets 505, 521",
+    "reason": "The defining species of T38 belongs to the pine family. In T3D the principal species is a cypress, juniper or Tetraclinis. Associates and total family cover do not decide this test."
+  },
+  "T3A T3D": {
+    "criterion": "Family of the defining woody species",
+    "source": "June 2021 factsheets 513, 521",
+    "reason": "The defining species of T3A belongs to the pine family. In T3D the principal species is a cypress, juniper or Tetraclinis. Associates and total family cover do not decide this test."
+  },
+  "T3G T3F": {
+    "criterion": "Scots pine dominance",
+    "source": "June 2021 factsheets 526, 529. ESy 43049-53",
+    "reason": "Dark taiga may be dominated by Siberian pine with some Scots pine. Light taiga requires Scots pine dominance. A denial of PineFormation would remove genuine dark taiga."
+  },
+  "U22 U23": {
+    "criterion": "Regional high mountain belt",
+    "source": "June 2021 factsheets 553, 555",
+    "reason": "The lower siliceous belt lies below the regional high mountain zone of U22. Use the existing belt distinction without a fixed elevation."
+  },
+  "U26 U27": {
+    "criterion": "Regional high mountain belt",
+    "source": "June 2021 factsheets 562, 564",
+    "reason": "The lower base-rich scree belt is distinct from the high mountain belt represented by U26."
+  },
+  "U25 U2A": {
+    "criterion": "Crimean affinity versus northern occurrence",
+    "source": "June 2021 factsheets 559, 571. Release row 104",
+    "reason": "U25 now requires boreal or Arctic conditions. Limestone occurs in U2A and CrimeanAffinity allows outliers. The inconsistent cliff text cannot justify exclusions."
+  },
+  "U26 U2A": {
+    "criterion": "Regional affinity versus high altitude",
+    "source": "June 2021 factsheets 562, 571. Release row 104",
+    "reason": "Crimean affinity permits outliers. The U2A scree description does not specify a ceiling or exclude temperate mountain sites."
+  },
+  "U27 U2A": {
+    "criterion": "Regional affinity versus lower belts",
+    "source": "June 2021 factsheets 564, 571. Release row 104",
+    "reason": "The U2A scree account gives no lower elevation limit and Crimean affinity does not exclude temperate settings."
+  },
+  "U28 U2A": {
+    "criterion": "Crimean and western Mediterranean affinities",
+    "source": "June 2021 factsheets 566, 571. Release row 104",
+    "reason": "Both affinities permit outliers. Shared geology offers no exclusion and the U2A cliff paragraph is inconsistent with its scree title."
+  },
+  "U29 U2A": {
+    "criterion": "Crimean and eastern Mediterranean affinities",
+    "source": "June 2021 factsheets 568, 571. Release row 104",
+    "reason": "Affinity is not an administrative boundary. The reliable U2A scree statement supplies no floristic exclusion against the eastern Mediterranean assemblage."
+  },
+  "U36 U37": {
+    "criterion": "Regional high mountain belt",
+    "source": "June 2021 factsheets 583, 586",
+    "reason": "The lower base-rich cliff belt lies below the regional high mountain zone required by U36."
+  },
+  "V32 V37": {
+    "criterion": "Pioneer versus ruderal flora",
+    "source": "June 2021 factsheets 632, 642",
+    "reason": "Annual nitrate-enriched pioneer stands may develop on disturbed ground. No incompatible floristic criterion follows from nitrogen enrichment."
+  },
+  "V34 V37": {
+    "criterion": "Trampling versus ruderal flora",
+    "source": "June 2021 factsheets 637, 642",
+    "reason": "Trampling and dry conditions can coexist with ruderal annuals along transport networks or on reclaimed sites."
+  },
+  "V35 V37": {
+    "criterion": "Trampling versus ruderal flora",
+    "source": "June 2021 factsheets 639, 642",
+    "reason": "Mesic trampled sites can carry annual ruderal vegetation. Distinguishing assemblages requires positive evidence."
+  },
+  "V51 V52": {
+    "criterion": "Primary harvested product",
+    "source": "June 2021 factsheets 652-53",
+    "reason": "Tea leaves and osier shoots contrast with entire nursery plants. A prohibition on every whole-plant harvest would overstate the evidence for mixed management."
+  },
+  "V51 V53": {
+    "criterion": "Product versus harvest method",
+    "source": "June 2021 factsheets 652, 654",
+    "reason": "A nursery can produce fruit or ornamental shrubs for sale as entire plants. Whole-plant harvesting alone does not exclude those purposes."
+  },
+  "V52 V53": {
+    "criterion": "Product versus harvest method",
+    "source": "June 2021 factsheets 653-54",
+    "reason": "Leaf or shoot harvesting alone does not preclude ornamental use or fruit production. No primary-purpose test is supplied."
+  },
+  "V62 V61": {
+    "criterion": "Leaf persistence of the dominant crop",
+    "source": "June 2021 factsheets 656-57. Release rows 76, 82",
+    "reason": "The accounts contrast deciduous and evergreen crops. Evergreen here permits substantial mixed foliage. A canopy-level denial of deciduous cover would require a dominant crop test."
+  },
+  "V42 V63": {
+    "criterion": "Hedge or row of trees",
+    "source": "June 2021 factsheets 649, 658",
+    "reason": "V63 expressly distinguishes the line of trees from V4 hedges. Exclude hedge identity of the classified feature. Regular clipping in V42 alone gives no height threshold."
+  }
+}

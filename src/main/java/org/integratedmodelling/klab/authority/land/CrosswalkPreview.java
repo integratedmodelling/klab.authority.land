@@ -33,7 +33,11 @@ final class CrosswalkPreview {
     Verdict(Authority.SemanticDistance result) { this(result.status(), result.distance()); }
   }
   record Cell(Verdict forward, Verdict reverse) {}
-  record Evidence(String identity, PatternRule rule, String issue, HarmonizedComparison.Projection projection) {
+  record Evidence(String identity, PatternRule rule, String issue, HarmonizedComparison.Projection projection,
+                  LandAuthority.BoundEntry origin) {
+    Evidence(String identity, PatternRule rule, String issue, HarmonizedComparison.Projection projection) {
+      this(identity, rule, issue, projection, null);
+    }
     Evidence(String identity, PatternRule rule, String issue) { this(identity, rule, issue, null); }
   }
   record Window(Axis axis, List<PatternCatalog.Entry> entries) {}
@@ -221,7 +225,7 @@ final class CrosswalkPreview {
         "pairCount", (long) rows.size() * columns.size(), "nonUnknownCount", nonUnknown);
   }
 
-  private PatternCatalog.Entry definition(PatternCatalog catalog, PatternCatalog.Entry admitted) {
+  PatternCatalog.Entry definition(PatternCatalog catalog, PatternCatalog.Entry admitted) {
     if (published == null) return admitted;
     String key = catalog.identityCode(admitted);
     return definitions.computeIfAbsent(key, ignored -> {
@@ -260,8 +264,7 @@ final class CrosswalkPreview {
           if (proof == null) proof = authority.validateRule(entry.rule(), local.semantics());
           if (!proof.ready()) return new Evidence(null, null, String.join("; ", proof.obligations()));
           if (changed || CatalogEntryId.isEntryCode(id)) id = PatternRuleYaml.canonical(proof.rule());
-          local.proofs().put(id, proof);
-          return new Evidence(id, proof.rule(), null);
+          return validated(catalog, key, id, proof);
         }
         if (entry.expression() == null) return new Evidence(null, null, "No catalog interpretation is available.");
         return new Evidence(authority.validate(PatternParser.parse(entry.expression()), local.semantics()).canonical(), null, null);
@@ -272,10 +275,51 @@ final class CrosswalkPreview {
     });
   }
 
+  private Evidence validated(PatternCatalog catalog, String key, String id, RuleValidation proof) {
+    local.proofs().put(id, proof);
+    if (!interpretations && catalog.domain() == PatternCatalog.Domain.ECOSYSTEM
+        && "RULES".equals(binding.request().parameters().get("mode")))
+      return new Evidence(id, PatternRuleYaml.decode(id), null, null, binding.entries().get(key));
+    return new Evidence(id, proof.rule(), null);
+  }
+
+  LandAuthority.Bridge local() { return local; }
+
+  Evidence draft(PatternCatalog catalog, PatternCatalog.Entry entry, String json) {
+    var proof = authority.validateRule(CatalogRuleEditor.parse(json), local.semantics());
+    if (!proof.ready()) throw new IllegalArgumentException("Unresolved rule obligations: " + proof.obligations());
+    return validated(catalog, catalog.identityCode(entry), PatternRuleYaml.canonical(proof.rule()), proof);
+  }
+
+  void validateEdit(PatternCatalog catalog, PatternCatalog.Entry entry, Evidence draft) {
+    var edits = new HashMap<String, String>();
+    boolean otherEdits = false;
+    for (var peer : catalog.entries()) {
+      var current = entry == peer ? draft : evidence(catalog, peer);
+      if (current.issue() != null) throw new IllegalArgumentException(peer.sourceCode() + ": " + current.issue());
+      var id = catalog.identityCode(peer);
+      edits.put(id, current.identity());
+      if (entry != peer && !current.identity().equals(binding.entries().get(id).aliasValue())) otherEdits = true;
+    }
+    authority.validateEdit(local, catalog, edits, draft.identity());
+    // The host's UPDATE_DEFINITION gate validates against the active snapshot. A newer
+    // published sibling may already pass the first check while the active one still fails.
+    if (published != null && otherEdits) {
+      try {
+        authority.validateRuleHierarchy(local, catalog, Map.of(catalog.identityCode(entry), draft.identity()));
+      } catch (IllegalArgumentException ex) {
+        throw new IllegalArgumentException("The active catalog must also permit this change. " + ex.getMessage(), ex);
+      }
+    }
+  }
+
   LandAuthority.CrosswalkPair pair(Evidence left, Evidence right) {
     if (harmonized)
       return HarmonizedComparison.compare(profile, sharedRuleIssue, left.projection(), right.projection(), assumeCommonEvidence);
-    if (left.issue() == null && right.issue() == null) return authority.crosswalkPair(local, left.identity(), right.identity());
+    if (left.issue() == null && right.issue() == null)
+      return left.origin() != null && right.origin() != null
+          ? authority.ecosystemPair(local, left, right)
+          : authority.crosswalkPair(local, left.identity(), right.identity());
     var issues = new ArrayList<String>();
     if (left.issue() != null) issues.add("Source: " + left.issue());
     if (right.issue() != null) issues.add("Target: " + right.issue());
@@ -284,7 +328,7 @@ final class CrosswalkPreview {
         new PatternComparison(PatternComparison.Status.UNKNOWN, issues), null);
   }
 
-  Object detail(PatternCatalog a, PatternCatalog.Entry source, PatternCatalog b, PatternCatalog.Entry target) {
+  Map<String,Object> detail(PatternCatalog a, PatternCatalog.Entry source, PatternCatalog b, PatternCatalog.Entry target) {
     var left = evidence(a, source);
     var right = evidence(b, target);
     var pair = pair(left, right);
@@ -312,7 +356,8 @@ final class CrosswalkPreview {
     if (!harmonized && left.rule() != null && right.rule() != null) {
       var x = PatternRuleYaml.decode(left.identity());
       var y = PatternRuleYaml.decode(right.identity());
-      if (local.quantitative().active()) {
+      if (local.quantitative().active() && !(left.origin() != null && right.origin() != null
+          && EcosystemCatalogs.projection(a) && EcosystemCatalogs.projection(b))) {
         var projected = local.quantitative().project(x, y);
         var p = projected.left();
         var q = projected.right();
@@ -352,6 +397,8 @@ final class CrosswalkPreview {
         "source", Objects.toString(admitted.source() == null ? catalog.source() : admitted.source(), "")));
     if (entry == null) return result;
     var rationale = authority.ruleRationale(catalog, entry);
+    if (catalog.domain() == PatternCatalog.Domain.ECOSYSTEM && entry.rule() != null)
+      rationale = entry.rule().provenance().note();
     if (rationale != null) result.put("rationale", rationale);
     return result;
   }

@@ -2,7 +2,9 @@
 
 **First independent transfer · 26 December 2026**
 
-The [flat NLCD catalog](../../src/main/resources/catalogs/nlcd_us_rules_v1.yaml) has 20 executable interpretations. The frozen hierarchy subsumes 17 at one or more levels. **The draft fails strict classification self-consistency.** A known result in the [regression table](../../src/test/resources/nlcd-transfer.tsv) is an observation, never a crosswalk or permission to serve a peer.
+This document records the first, blind experiment. The [revised pilot](PILOT_REVIEW.md) covers all 20 classes and resolves the 23 peer gaps. Use the [active catalog](../../src/main/resources/catalogs/nlcd_us_rules_v1.yaml) for current work.
+
+The [original NLCD catalog](../../src/test/resources/nlcd-blind-v1.yaml) has 20 executable interpretations. The frozen hierarchy subsumes 17 at one or more levels. **The draft fails strict classification self-consistency.** A known result in the [regression table](../../src/test/resources/nlcd-transfer.tsv) is an observation, never a crosswalk or permission to serve a peer.
 
 ## Current binding
 
@@ -88,17 +90,12 @@ These 23 directions remain open for review. Models that require mutually exclusi
 
 Two evidence controls illustrate the risk. Given the required composition, a 50/50 mixed canopy meets the executable tests of 41, 42 and 43 simultaneously. A cryptogam patch where both diagnostic findings are true satisfies both 73 and 74. These examples expose missing criteria even where neither code entails the other.
 
-## Reproduce
+## Reproduce and compare
 
-Set `$imod` to the worldview project root. The [replay](../../src/test/java/org/integratedmodelling/klab/authority/land/NlcdTransferAudit.java) checks the digest of the archived Stage 6 `candidate.kwv`. The current five-catalog ontology has a different binding, and the bundled prototype vocabulary lacks the live agricultural-use hierarchy. A normal test run includes [source and measurement controls](../../src/test/java/org/integratedmodelling/klab/authority/land/NlcdTest.java). The replay also checks all admissions, known peer gaps, distances, source IDs versus typed rules and ancestor closure.
+The original measurement used the pinned Stage 6 worldview, original provider and blind catalog. The [first transfer table](../../src/test/resources/nlcd-transfer.tsv) and the frozen explorer view preserve those decisions. To check the historical view against its archived measurements, run the following command from the authority checkout with the worldview root in $imod.
 
-```powershell
-$binding = Join-Path $imod 'review/proposals/ontology--land/20261226T143103Z--codex--land-dependency-binding-r1/candidate.kwv'
-$legend = 'src/main/resources/catalogs/nlcd_us_rules_v1.yaml'
-mvn "-Dtest=NlcdTest,NlcdTransferAudit" "-Dland.ontology=$binding" test
-mvn "-Dtest=LandTransferAudit" "-Dland.ontology=$binding" "-Dland.holdout=$legend" test
-```
+~~~powershell
+python tools/build-audit-reference.py "$imod" --check
+~~~
 
-The local verification used an isolated offline Maven cache because timestamped snapshot metadata in the shared cache selected a missing k.LAB POM. On this workstation, while the cache is retained, add `-o "-Dmaven.repo.local=$PWD/target/nlcd/m2"` to both Maven commands. The private cache is build output and is not required on machines with the matching k.LAB dependencies installed.
-
-The first command checks reproducibility and writes `target/nlcd-transfer/`. The second runs the [strict gate](../../src/test/java/org/integratedmodelling/klab/authority/land/LandTransferAudit.java). It **fails** on the 23 peer gaps and three uncovered codes after writing `target/land-transfer/nlcd_us_rules_v1/`. Review both status and distance. The original transfer experiment left published codelists, provider registration, the active ontology and production models unchanged.
+NlcdTest pins the blind input and the shared requests. The current matcher can discharge a single slot of a flat areal composition, even on the blind input. NlcdTransferAudit now checks the [current transfer table](../../src/test/resources/nlcd-current.tsv), including the exact distances. Use the [current checks](PILOT_REVIEW.md#run-the-checks) for the active worldview.

@@ -13,7 +13,7 @@ notes:
   - "Codes and labels were checked against the MRLC class descriptions and https://www.mrlc.gov/sites/default/files/NLCDclasses.pdf. The rules are independent draft interpretations."
   - "One patch represents a mapped pixel in its reference year. An area fraction uses that footprint. Crown shares use only tree-covered area. No patch fraction stands in for a percentage of vegetation."
   - "The developed classes retain the published whole-percent endpoints. The legend leaves fractional values strictly between 49 and 50 or between 79 and 80 unspecified. This draft does not choose a rounding convention."
-  - "The four impervious bands are mutually exclusive. Other drafts can overlap, especially forests with unresolved species counts, dwarf and taller scrub, and herb or cryptogam groups. MRLC supplies no general tie-breaker in these descriptions."
+  - "This joint legend gives priority to the specific dwarf-shrub and sedge/forb formations and decisive species majorities. These are local allocation choices. Alaska-only distinctions must be scoped regionally. Missing field observations remain unknown."
 entries:
   # Conterminous United States (16 classes)
   - code: "11"
@@ -122,10 +122,11 @@ entries:
     entryVerification: VERIFIED
     definitionReview: DRAFT
     notes:
+      - "The positive impervious lower bound guarantees a sealed component. It does not imply a building."
       - "A vegetated and constructed mixture may serve several uses. The common housing example is optional."
     rule:
       schemaVersion: 2
-      composition: "land:ArealCoverage(land:ArtificialSurface,land:Vegetation)"
+      composition: "land:ArealCoverage(land:ImperviousSurface,land:Vegetation)"
       participants:
         - {id: patch, path: [], bearer: "land:CoverPatch"}
       profiles: []
@@ -150,10 +151,11 @@ entries:
     entryVerification: VERIFIED
     definitionReview: DRAFT
     notes:
+      - "The positive impervious lower bound guarantees a sealed component. It does not imply a building."
       - "No allocation between housing and other uses is inferred. Vegetation can overlap impervious ground in projection."
     rule:
       schemaVersion: 2
-      composition: "land:ArealCoverage(land:ArtificialSurface,land:Vegetation)"
+      composition: "land:ArealCoverage(land:ImperviousSurface,land:Vegetation)"
       participants:
         - {id: patch, path: [], bearer: "land:CoverPatch"}
       profiles: []
@@ -237,6 +239,7 @@ entries:
     entryVerification: VERIFIED
     definitionReview: DRAFT
     notes:
+      - "Count distinct tree species in one census, assigning each to at most one retention group. A majority above 75% leaves strictly less than 25% for the opposing group. Crown area cannot stand in for the census."
       - "Trees exceed 20% of vegetation in the description. This ratio cannot be tested with a patch-area fraction."
     rule:
       schemaVersion: 2
@@ -270,10 +273,28 @@ entries:
               maximum: null
               maximumInclusive: false
               support: {space: reference-patch, time: reference-year, aggregation: tree-stratum-height}
+          - kind: constraint
+            participant: patch
+            observable: land:DeciduousSpeciesShare
+            unit: "1"
+            minimum: 0.75
+            minimumInclusive: false
+            maximum: null
+            maximumInclusive: false
+            support: {space: reference-patch, time: reference-year, aggregation: share-of-tree-species}
+          - kind: constraint
+            participant: patch
+            observable: land:EvergreenSpeciesShare
+            unit: "1"
+            minimum: null
+            minimumInclusive: false
+            maximum: 0.25
+            maximumInclusive: false
+            support: {space: reference-patch, time: reference-year, aggregation: share-of-tree-species}
       provenance:
         source: https://www.mrlc.gov/data/legends/national-land-cover-database-class-legend-and-description
         sourceCode: "41"
-        note: "The >75% test counts seasonally shedding tree species. Only deciduous presence is encoded. Species proportion and synchrony of leaf loss remain unresolved."
+        note: "Deciduous crowns must occur. The strict majority concerns tree species, independent of crown area. Height remains advisory."
 
   - code: "42"
     alias: EvergreenForest
@@ -281,6 +302,7 @@ entries:
     entryVerification: VERIFIED
     definitionReview: DRAFT
     notes:
+      - "Count distinct tree species in one census, assigning each to at most one retention group. A majority above 75% leaves strictly less than 25% for the opposing group. Crown area cannot stand in for the census."
       - "Trees exceed 20% of vegetation in the description. This ratio cannot be tested with a patch-area fraction."
     rule:
       schemaVersion: 2
@@ -314,10 +336,28 @@ entries:
               maximum: null
               maximumInclusive: false
               support: {space: reference-patch, time: reference-year, aggregation: tree-stratum-height}
+          - kind: constraint
+            participant: patch
+            observable: land:EvergreenSpeciesShare
+            unit: "1"
+            minimum: 0.75
+            minimumInclusive: false
+            maximum: null
+            maximumInclusive: false
+            support: {space: reference-patch, time: reference-year, aggregation: share-of-tree-species}
+          - kind: constraint
+            participant: patch
+            observable: land:DeciduousSpeciesShare
+            unit: "1"
+            minimum: null
+            minimumInclusive: false
+            maximum: 0.25
+            maximumInclusive: false
+            support: {space: reference-patch, time: reference-year, aggregation: share-of-tree-species}
       provenance:
         source: https://www.mrlc.gov/data/legends/national-land-cover-database-class-legend-and-description
         sourceCode: "42"
-        note: "The >75% test counts evergreen tree species. Their presence is necessary but cannot establish species proportion or continuous green foliage."
+        note: "Evergreen crowns must occur. The strict majority concerns tree species, independent of crown area. Height remains advisory."
 
   - code: "43"
     alias: MixedForest
@@ -325,6 +365,7 @@ entries:
     entryVerification: VERIFIED
     definitionReview: DRAFT
     notes:
+      - "MRLC caps each crown share at 75%. This joint legend additionally reserves any decisive species majority for the corresponding forest class, even where crown area is mixed. The two denominators need independent evidence."
       - "Trees exceed 20% of vegetation in the description. This ratio cannot be tested with a patch-area fraction."
     rule:
       schemaVersion: 2
@@ -367,10 +408,28 @@ entries:
               maximum: null
               maximumInclusive: false
               support: {space: reference-patch, time: reference-year, aggregation: tree-stratum-height}
+          - kind: constraint
+            participant: patch
+            observable: land:DeciduousSpeciesShare
+            unit: "1"
+            minimum: null
+            minimumInclusive: false
+            maximum: 0.75
+            maximumInclusive: true
+            support: {space: reference-patch, time: reference-year, aggregation: share-of-tree-species}
+          - kind: constraint
+            participant: patch
+            observable: land:EvergreenSpeciesShare
+            unit: "1"
+            minimum: null
+            minimumInclusive: false
+            maximum: 0.75
+            maximumInclusive: true
+            support: {space: reference-patch, time: reference-year, aggregation: share-of-tree-species}
       provenance:
         source: https://www.mrlc.gov/data/legends/national-land-cover-database-class-legend-and-description
         sourceCode: "43"
-        note: "Both limits use tree cover as the denominator. Equality at 75% is allowed. No assumption of exhaustive or disjoint crown groups supplies an extra lower bound."
+        note: "Both crown shares and both species shares must be at most 75%. Equality qualifies. The species caps are a local allocation convention."
 
   - code: "52"
     alias: ShrubScrub
@@ -378,40 +437,50 @@ entries:
     entryVerification: VERIFIED
     definitionReview: DRAFT
     notes:
-      - "Shrub canopy usually exceeds 20% of vegetation. The draft cannot test that ratio or distinguish young and environmentally stunted trees from other low trees."
+      - "Shrub canopy usually exceeds 20% of vegetation. That ratio is unavailable. The joint legend reserves dwarf-shrub dominance for the regional class. No 20 cm floor applies to individual shrubs or low trees."
     rule:
       schemaVersion: 2
-      composition: "land:DominantCover(land:WoodyVegetation)"
+      composition: "land:DominantCover(land:ScrubVegetation)"
       participants:
         - {id: patch, path: [], bearer: "land:CoverPatch"}
       profiles: []
       criteria:
         kind: group
-        operator: ANY
+        operator: ALL
         minimum: 0
         children:
-          - kind: constraint
+          - kind: group
+            operator: ANY
+            minimum: 0
+            children:
+              - kind: constraint
+                participant: patch
+                observable: land:ShrubHeight
+                unit: "m"
+                minimum: null
+                minimumInclusive: false
+                maximum: 5
+                maximumInclusive: false
+                support: {space: reference-patch, time: reference-year, aggregation: shrub-stratum-height}
+              - kind: constraint
+                participant: patch
+                observable: land:CanopyHeight
+                unit: "m"
+                minimum: null
+                minimumInclusive: false
+                maximum: 5
+                maximumInclusive: false
+                support: {space: reference-patch, time: reference-year, aggregation: tree-stratum-height}
+          - kind: qualification
             participant: patch
-            observable: land:ShrubHeight
-            unit: "m"
-            minimum: null
-            minimumInclusive: false
-            maximum: 5
-            maximumInclusive: false
-            support: {space: reference-patch, time: reference-year, aggregation: shrub-stratum-height}
-          - kind: constraint
-            participant: patch
-            observable: land:CanopyHeight
-            unit: "m"
-            minimum: null
-            minimumInclusive: false
-            maximum: 5
-            maximumInclusive: false
-            support: {space: reference-patch, time: reference-year, aggregation: tree-stratum-height}
+            type: ATTRIBUTE
+            predicate: land:DwarfShrubDominance
+            present: false
+            support: {space: reference-patch, time: reference-year, aggregation: patch-character}
       provenance:
         source: https://www.mrlc.gov/data/legends/national-land-cover-database-class-legend-and-description
         sourceCode: "52"
-        note: "The dominant woody layer can consist of shrubs or low trees. The alternative height tests approximate this distinction and cannot tie a measured layer to dominance in mixed stands."
+        note: "Require scrub growth form, including young or stunted trees. The alternative height measurements cannot identify the prevailing stratum on their own."
 
   - code: "71"
     alias: GrasslandHerbaceous
@@ -419,6 +488,7 @@ entries:
     entryVerification: VERIFIED
     definitionReview: DRAFT
     notes:
+      - "Grazing is optional. The joint legend reserves sedge and forb dominance for the regional class. This allocation allows individual sedges and forbs. It narrows the broad class where the regional distinction is unavailable."
       - "The usual >80% share of vegetation has no matching denominator. The exclusion of intensive management, including tillage, has no exact predicate."
     rule:
       schemaVersion: 2
@@ -427,15 +497,12 @@ entries:
         - {id: patch, path: [], bearer: "land:CoverPatch"}
       profiles: []
       criteria:
-        kind: typical
-        note: "Grazing is an allowed example, with no claim about how often it occurs."
-        criterion:
-          kind: qualification
-          participant: patch
-          type: ATTRIBUTE
-          predicate: land:GrazingUse
-          present: true
-          support: {space: reference-patch, time: reference-year, aggregation: patch-character}
+        kind: qualification
+        participant: patch
+        type: ATTRIBUTE
+        predicate: land:SedgeForbDominance
+        present: false
+        support: {space: reference-patch, time: reference-year, aggregation: patch-character}
       provenance:
         source: https://www.mrlc.gov/data/legends/national-land-cover-database-class-legend-and-description
         sourceCode: "71"
@@ -447,10 +514,10 @@ entries:
     entryVerification: VERIFIED
     definitionReview: DRAFT
     notes:
-      - "Planted grasses and legumes for grazing, seed or hay are approximated by agricultural herb cover. Neither crop purpose nor the >20% share of vegetation can be enforced."
+      - "Planted agricultural herb cover approximates grasses or legumes for grazing, seed or hay. The exact purpose and >20% share of vegetation are unresolved. Grazing on its own does not imply sowing."
     rule:
       schemaVersion: 2
-      composition: "land:ArealCoverage(land:Herb)"
+      composition: "land:ArealCoverage(land:PlantedHerb)"
       participants:
         - {id: patch, path: [], bearer: "land:CoverPatch"}
       profiles: []
@@ -568,6 +635,7 @@ entries:
     entryVerification: VERIFIED
     definitionReview: DRAFT
     notes:
+      - "The formation takes precedence over general scrub in the joint legend. Presence of an incidental dwarf shrub does not trigger this allocation."
       - "Alaska only. The usual shrub share above 20% of vegetation has no matching denominator. Associated grasses and cryptogams are optional."
     rule:
       schemaVersion: 2
@@ -576,15 +644,25 @@ entries:
         - {id: patch, path: [], bearer: "land:CoverPatch"}
       profiles: []
       criteria:
-        kind: constraint
-        participant: patch
-        observable: land:ShrubHeight
-        unit: "m"
-        minimum: null
-        minimumInclusive: false
-        maximum: 0.2
-        maximumInclusive: false
-        support: {space: reference-patch, time: reference-year, aggregation: shrub-stratum-height}
+        kind: group
+        operator: ALL
+        minimum: 0
+        children:
+          - kind: constraint
+            participant: patch
+            observable: land:ShrubHeight
+            unit: "m"
+            minimum: null
+            minimumInclusive: false
+            maximum: 0.2
+            maximumInclusive: false
+            support: {space: reference-patch, time: reference-year, aggregation: shrub-stratum-height}
+          - kind: qualification
+            participant: patch
+            type: ATTRIBUTE
+            predicate: land:DwarfShrubDominance
+            present: true
+            support: {space: reference-patch, time: reference-year, aggregation: patch-character}
       provenance:
         source: https://www.mrlc.gov/data/legends/national-land-cover-database-class-legend-and-description
         sourceCode: "51"
@@ -596,7 +674,7 @@ entries:
     entryVerification: VERIFIED
     definitionReview: DRAFT
     notes:
-      - "Alaska only. Sedges and forbs lack distinct identities. Their usual combined >80% share of vegetation cannot be expressed as a fraction of patch area."
+      - "Alaska only. Require combined sedge and forb dominance. The usual >80% share of vegetation cannot be expressed as a patch fraction. Neither wetness nor absence of grazing is implied."
     rule:
       schemaVersion: 2
       composition: "land:DominantCover(land:Herb)"
@@ -604,19 +682,29 @@ entries:
         - {id: patch, path: [], bearer: "land:CoverPatch"}
       profiles: []
       criteria:
-        kind: constraint
-        participant: patch
-        observable: land:HerbFraction
-        unit: "1"
+        kind: group
+        operator: ALL
         minimum: 0
-        minimumInclusive: false
-        maximum: null
-        maximumInclusive: false
-        support: {space: reference-patch, time: reference-year, aggregation: area-fraction}
+        children:
+          - kind: constraint
+            participant: patch
+            observable: land:HerbFraction
+            unit: "1"
+            minimum: 0
+            minimumInclusive: false
+            maximum: null
+            maximumInclusive: false
+            support: {space: reference-patch, time: reference-year, aggregation: area-fraction}
+          - kind: qualification
+            participant: patch
+            type: ATTRIBUTE
+            predicate: land:SedgeForbDominance
+            present: true
+            support: {space: reference-patch, time: reference-year, aggregation: patch-character}
       provenance:
         source: https://www.mrlc.gov/data/legends/national-land-cover-database-class-legend-and-description
         sourceCode: "72"
-        note: "Herb dominance and positive projected herb cover capture only the common growth form. Tundra settings are examples."
+        note: "Require the diagnostic group in the prevailing herb layer. The tundra examples are advisory."
 
   - code: "73"
     alias: Lichens

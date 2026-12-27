@@ -1,15 +1,18 @@
-// All semantic decisions come from LAND. Here we retain their direction and summarize them.
+// Only the provider decides membership and evidence entailment. Keep the two separate.
 export const dependencies = "land_dependencies_v1";
+export const ecosystemDependencies = "ecosystem_dependencies_v1";
+export const sharedCatalog = catalogs => catalogs.find(c=>c.kind==="shared")
+  ?? catalogs.find(c=>[dependencies,ecosystemDependencies].includes(c.id));
 export const match = token => typeof token === "string" && /^\d+$/.test(token);
 export const refusal = token => ["D", "X", "I"].includes(token);
 export const outcome = token => ({
   D: "Contradiction", X: "Missing coverage", I: "Incompatible", "?": "Unresolved",
-  "0": "Equivalent"
+  "0": "Exact fit"
 })[token] ?? (match(token) ? "Match" : "Unmeasured");
 export const score = token => match(token) ? outcome(token) + " · " + token : outcome(token);
 export const tone = token => match(token) ? "yes" : token === "?" ? "maybe" : "no";
 export const pairKey = (a,b) => JSON.stringify([a.id, b.id]);
-export const epoch = (binding, basis, info) => JSON.stringify([binding,basis,info.worldview,
+export const epoch = (binding, basis, info) => JSON.stringify([binding,basis,info.worldview,info.domain,
   info.revision,info.policyFingerprint,info.coverageComparison,info.catalogs]);
 
 export function checkRevision(info, data) {
@@ -50,28 +53,50 @@ export async function collect(info, source, target, post, progress = () => {}) {
   const m = source.entries.length, n = target.entries.length;
   const forward = Array.from({length:m},()=>[]);
   const reverse = Array.from({length:n},()=>[]);
+  const native = source.kind==="native" && target.kind==="native";
+  const proofF = native && Array.from({length:m},()=>[]);
+  const proofR = native && Array.from({length:n},()=>[]);
+  const same = source.id===target.id;
   let total = 0;
   for (let i=0; i<m; i+=pageRows) {
     for (let j=0; j<n; j+=pageColumns) {
+      // Reverse decisions fill the complete opposite triangle on square, aligned blocks.
+      // Retain both independent readings wherever windows overlap.
+      if(same && pageColumns%pageRows===0 && i>=j+pageColumns) continue;
       const result = await post({operation:"audit", revision:info.revision, sourceCatalog:source.id,
         targetCatalog:target.id, sourceOffset:i, targetOffset:j});
       checkRevision(info,result);
       if (result.sourceOffset !== i || result.targetOffset !== j) throw Error("Unexpected audit window.");
       const height=Math.min(m-i,pageRows), width=Math.min(n-j,pageColumns);
       const f=parse(result.forward,height,width), r=parse(result.reverse,height,width);
+      const ef=native && parse(result.evidenceForward,height,width);
+      const er=native && parse(result.evidenceReverse,height,width);
       for (let x=0;x<height;x++) {
         for (let y=0;y<width;y++) {
-          forward[i+x][j+y] = f[x][y];
-          reverse[j+y][i+x] = r[x][y];
+          const a=i+x,b=j+y;
+          forward[a][b]=f[x][y];
+          reverse[b][a]=r[x][y];
+          if(native) { proofF[a][b]=ef[x][y]; proofR[b][a]=er[x][y]; }
+          if(same && pageColumns%pageRows===0 && b>=Math.floor(a/pageColumns)*pageColumns+pageColumns) {
+            forward[b][a]=r[x][y];
+            reverse[a][b]=f[x][y];
+            if(native) { proofF[b][a]=er[x][y]; proofR[a][b]=ef[x][y]; }
+            total++;
+          }
         }
       }
       total += height * width;
       progress(total,m*n);
     }
   }
-  if (source.id === target.id && forward.some((row,i)=>row.some((v,j)=>v!==reverse[i][j])))
+  if (same && forward.some((row,i)=>row.some((v,j)=>v!==reverse[i][j] || (native && proofF[i][j]!==proofR[i][j]))))
     throw Error("Forward and reverse decisions disagree within the same edition.");
-  return [matrix(source,target,forward),matrix(target,source,reverse)];
+  const a=matrix(source,target,forward), b=matrix(target,source,reverse);
+  if(native) {
+    a.evidence=matrix(source,target,proofF);
+    b.evidence=matrix(target,source,proofR);
+  }
+  return [a,b];
 }
 
 export function ancestors(catalog) {
@@ -100,6 +125,7 @@ export function analyze(data) {
   const paths=ancestors(target);
   const hierarchy = [...paths.values()].some(p => p.size);
   const served=new Set(), failures=[], closure=[];
+  const unresolvedPeers=[], overlaps=[], conflicts=[];
   let diagonal=0, contradictions=0, admitted=0, unresolved=0, strict=0;
   const rows=source.entries.map(entry=>{
     const a=entry.code;
@@ -122,10 +148,17 @@ export function analyze(data) {
       if (token==="D" && !self) contradictions++;
       if (same) {
         const ancestor=paths.get(a).has(b);
+        const native=source.kind==="native";
         if (self && token==="0") diagonal++;
         if (ancestor && match(token) && token!=="0") strict++;
+        if(native && !self && !ancestor) {
+          const evidence=data.evidence?.get(a,b);
+          if(token==="?") unresolvedPeers.push({a,b,token,issue:"Unresolved membership"});
+          if(token==="D") conflicts.push({a,b,token,issue:"Contradiction"});
+          if(match(evidence)) overlaps.push({a,b,token,issue:"Evidence containment"});
+        }
         const issue=self ? token!=="0" && "Self-distance must be zero"
-          : !hierarchy ? !refusal(token) && (match(token)?"Admitted peer":"Unresolved peer")
+          : !hierarchy && !native ? !refusal(token) && (match(token)?"Admitted peer":"Unresolved peer")
           : ancestor ? (!match(token)||token==="0") && "Missing strict inclusion"
           : match(token) && "Undeclared inclusion";
         if (issue) failures.push({a,b,token,issue});
@@ -137,6 +170,7 @@ export function analyze(data) {
   });
   failures.sort((a,b)=>Number(a.token==="?")-Number(b.token==="?"));
   return {rows,served,admitted,unresolved,contradictions,diagonal,strict,failures,closure,hierarchy,
+    unresolvedPeers,overlaps,conflicts,
     covered:rows.filter(r=>r.matches.length).length};
 }
 
@@ -183,6 +217,11 @@ export async function overview(catalogs, measure, historical, progress=()=>{}) {
           compared++;
         }
         cells.set(pairKey(a,b),{
+          ...(value.evidence && a.id!==b.id ? {
+            evidenceMatches:value.evidence.cells.reduce((sum,row)=>sum+row.filter(match).length,0)
+          } : {}),
+          ...(a.kind==="native" && a.id===b.id ? {overlaps:result.overlaps.length,
+            unresolved:result.unresolvedPeers.length,contradictions:result.contradictions} : {}),
           covered:result.covered, served:result.served.size,
           matches:result.rows.reduce((n,r)=>n+r.matches.length,0),
           failures:result.failures.length, missing:result.closure.length, changes
@@ -192,6 +231,51 @@ export async function overview(catalogs, measure, historical, progress=()=>{}) {
     }
   }
   return {evaluated,changed,compared,diagonal,issues,cells};
+}
+
+// Keep support per request, so one class satisfying a parent and a child is
+// counted once for coverage and twice for admissions. Never treat missing data as zero.
+export function support(shared, matrices) {
+  const rows=shared.entries.map(entry=>({entry,counts:[],sources:0}));
+  const columns=matrices.map(data=>{
+    if(data.target.id!==shared.id || data.source.id===shared.id) throw Error("Expected source → shared decisions.");
+    const report=analyze(data);
+    const counts=new Map();
+    for(const row of report.rows) for(const entry of row.matches)
+      counts.set(entry.code,(counts.get(entry.code)??0)+1);
+    for(const row of rows) {
+      const n=counts.get(row.entry.code)??0;
+      row.counts.push(n);
+      if(n) row.sources++;
+    }
+    return {catalog:data.source,covered:report.covered,served:counts.size,
+      admissions:[...counts.values()].reduce((a,b)=>a+b,0),missing:report.closure.length};
+  });
+  return {rows,columns,covered:columns.reduce((n,c)=>n+c.covered,0),
+    total:columns.reduce((n,c)=>n+c.catalog.entries.length,0),
+    admissions:columns.reduce((n,c)=>n+c.admissions,0),served:rows.filter(r=>r.sources).length,
+    multiple:rows.filter(r=>r.sources>1).length};
+}
+
+// Compare the requests two selected classes actually serve. Remove broader
+// requests within each group only, preserving common parents of different children.
+export function commonSupport(left,a,right,b) {
+  const shared=left.target;
+  if(right.target.id!==shared.id) throw Error("Different shared catalogs.");
+  const paths=ancestors(shared);
+  const both=[],leftOnly=[],rightOnly=[];
+  for(const entry of shared.entries) {
+    const x=left.get(a,entry.code),y=right.get(b,entry.code);
+    if(x==null || y==null) throw Error("Incomplete shared decisions.");
+    if(match(x) && match(y)) both.push(entry);
+    else if(match(x)) leftOnly.push(entry);
+    else if(match(y)) rightOnly.push(entry);
+  }
+  function specific(items) {
+    const broader=new Set(items.flatMap(e=>[...paths.get(e.code)]));
+    return items.filter(e=>!broader.has(e.code));
+  }
+  return {count:both.length,groups:[both,leftOnly,rightOnly].map(specific)};
 }
 
 export function csv(rows) {

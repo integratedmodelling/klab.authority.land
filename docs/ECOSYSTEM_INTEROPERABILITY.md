@@ -1,5 +1,9 @@
 # WEED ecosystem interoperability: initial assessment
 
+For the executable GET and EUNIS interpretation, see the [ECOSYSTEM dependency guide](ecosystems/README.md).
+The following assessment records the earlier design and the review hypotheses.
+
+
 This assessment compares ecosystem typologies as multi-dimensional definitions, while retaining
 national and regional meanings. It follows the experimental CORINE/IGBP work but does not assume
 that a land-cover composition is a complete ecosystem definition. Separate source reviews are in

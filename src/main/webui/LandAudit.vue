@@ -1,32 +1,56 @@
 <script setup>
 import { computed, onMounted, onActivated, onDeactivated, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import reference from "./land-audit-reference.json";
+import RuleEditor from "./RuleEditor.vue";
+import terrestrialReview from "./eunis-review.json";
+import terrestrialEvidence from "./eunis-evidence.json";
 import { terrain } from "./land-audit-terrain.mjs";
 import { analyze, checkRevision, collect, compare, csv, dependencies, epoch, frozen,
-  match, outcome, overview, pairKey, score, tone } from "./land-audit.mjs";
+  commonSupport, ecosystemDependencies, match, outcome, overview, pairKey, score, sharedCatalog, support, tone } from "./land-audit.mjs";
 
 const props = defineProps(["context","provider","binding"]);
 defineEmits(["search"]);
 const binding = computed(() => props.binding?.localId);
+const editing = shallowRef(null);
+const revisionChanged = ref(false);
+function editRule(catalog,code) {
+  if(archived.value || !binding.value || editing.value) return;
+  close();
+  revisionChanged.value=false;
+  editing.value={authority:binding.value, basis:basis.value, info:info.value,
+    catalog, code, title:title(catalog), mode:modes[basis.value],
+    titles:new Map(catalogs.value.map(c=>[c.id,title(c)]))};
+}
+function finishEditing() {
+  editing.value=null;
+  if(revisionChanged.value || !data.value) refresh();
+}
 const modes = {
   accepted:"Accepted binding", bundled:"Bundled review", published:"Repository preview",
   reference:"Frozen Stage 6 + NLCD"
 };
-const tabs = {all:"All catalogs", atlas:"Coverage", peers:"Self-consistency", matrix:"Matrix", changes:"Changes"};
+const tabs = {all:"All catalogs", support:"Dependencies", atlas:"Coverage", peers:"Self-consistency", matrix:"Matrix", changes:"Changes"};
 const basis = ref(binding.value ? "accepted" : "reference"), tab=ref("atlas");
 const archived = computed(()=>basis.value==="reference");
 const info=shallowRef(null), data=shallowRef(null), pinned=shallowRef(null);
 const catalogs=computed(()=>info.value?.catalogs ?? []);
+const eco=computed(()=>info.value ? info.value.domain==="ECOSYSTEM"
+  : binding.value==="ECOSYSTEM" || props.binding?.rootIdentity==="ecology:Ecosystem");
+const domain=computed(()=>eco.value?"ECOSYSTEM":"LAND");
+const shared=computed(()=>sharedCatalog(catalogs.value));
+const aggregate=computed(()=>tab.value==="all" || tab.value==="support");
 const available=ref(false), busy=ref(""), problem=ref("");
 const sourceId=ref(""), targetId=ref(""), otherTarget=ref("");
 const find=(list,id)=>list.find(c=>c.id===id);
 const source=computed(()=>find(catalogs.value,sourceId.value));
 const target=computed(()=>find(catalogs.value,targetId.value));
 const same=computed(()=>sourceId.value===targetId.value);
+const key=()=>pairKey(source.value,target.value);
+const native=computed(()=>source.value?.kind==="native" && target.value?.kind==="native");
 const label=c=>title(c)+" · "+c.entries.length;
 const notice=computed(()=>({
-  accepted: "Reasoner’s accepted definitions. "+(!find(catalogs.value,dependencies)
-    ? "For the shared hierarchy and NLCD, choose Bundled review." : ""),
+  accepted: "Reasoner’s accepted definitions. "+(info.value && !shared.value
+    ? "Choose Bundled review for the shared hierarchy." : ""),
   bundled: "Packaged rules evaluated against this worldview, including review candidates. The binding is unchanged.",
   published: "Repository definitions for the selected catalogs. A named profile can pin this revision.",
   reference: "Recorded decisions from "+reference.title+". No rules are being evaluated."
@@ -34,24 +58,34 @@ const notice=computed(()=>({
 
 const results=computed(()=>data.value && analyze(data.value));
 const reverse=shallowRef(null);
-const query=ref(""), filter=ref("all"), byTarget=ref(false), active=ref("");
+const query=ref(""), columnQuery=ref(""), filter=ref("all"), byTarget=ref(false), active=ref("");
+const columnPage=ref(0), evidenceView=ref(false);
 const cell=shallowRef(null), modal=ref(null), detail=shallowRef(null), detailError=ref("");
+const claims=shallowRef(null), checkingClaims=ref(""), claimsError=ref("");
 let request, inspection, channel, timer, stamp;
 const cache=new Map();
-const all=shallowRef(null);
-let report=null;
+const all=shallowRef(null), coverage=shallowRef(null);
+let report=null, supportReport=null;
 const shortNames = {
   corine_2018_rules_v1:"CORINE", igbp_modis61_rules_v1:"IGBP",
-  worldcover_2021_rules_v1:"WorldCover", nlcd_us_rules_v1:"NLCD", [dependencies]:"LAND dependencies"
+  worldcover_2021_rules_v1:"WorldCover", nlcd_us_rules_v1:"NLCD", [dependencies]:"LAND dependencies",
+  get21_ecosystem_pilot:"GET 2.1", eunis2021_terrestrial_pilot:"EUNIS terrestrial",
+  eunis2012_inland_pilot:"EUNIS inland", eunis2022_marine_pilot:"EUNIS marine",
+  [ecosystemDependencies]:"ECOSYSTEM dependencies"
 };
 const title=c=>Object.hasOwn(shortNames,c.id)?shortNames[c.id]:c.title;
 const summary=(a,b)=>all.value.cells.get(pairKey(a,b));
 const grid=computed(()=>catalogs.value.map(a=>({a,items:catalogs.value.map(b=>({b,s:summary(a,b)}))})));
-function openPair(a,b) {
+function openPair(a,b,code) {
   sourceId.value=a.id;
   targetId.value=b.id;
-  otherTarget.value=a===b ? (find(catalogs.value,dependencies)?.id ?? b.id) : b.id;
+  otherTarget.value=a===b ? (shared.value?.id ?? b.id) : b.id;
   changeTab(a===b ? "peers" : "atlas");
+  if(code!=null) {
+    byTarget.value=true;
+    active.value=code;
+    query.value=code;
+  }
 }
 async function measure(a,b,controller,showProgress) {
   if(controller.signal.aborted) throw Error("Cancelled");
@@ -66,6 +100,7 @@ async function measure(a,b,controller,showProgress) {
 function clearCache() {
   cache.clear();
   report=null;
+  supportReport=null;
 }
 
 function post(payload, controller, refresh=false) {
@@ -80,38 +115,73 @@ function close() {
   inspection?.abort();
   if (modal.value?.open) modal.value.close();
   cell.value=detail.value=null;
+  claims.value=null;
+  checkingClaims.value=claimsError.value="";
   detailError.value="";
 }
 function invalidate() {
   request?.abort();
   close();
   data.value=reverse.value=null;
-  all.value=null;
+  all.value=coverage.value=null;
   problem.value="";
   busy.value="";
 }
 function resetFilter() {
   filter.value="all";
   query.value="";
+  columnQuery.value="";
+  evidenceView.value=false;
   active.value="";
 }
 function defaults(descriptor, reset) {
   const list=descriptor.catalogs;
-  if (!list.length) throw Error("No executable LAND catalogs in this selection.");
-  const a=(!reset && find(list,sourceId.value)) || find(list,"nlcd_us_rules_v1") || list[0];
-  const b=(!reset && find(list,targetId.value)) || find(list,dependencies)
+  if (!list.length) throw Error("No executable catalogs in this selection.");
+  const dep=sharedCatalog(list);
+  const a=(!reset && find(list,sourceId.value)) || find(list,"nlcd_us_rules_v1") ||
+    find(list,"get21_ecosystem_pilot") || list.find(c=>c!==dep) || list[0];
+  const b=(!reset && find(list,targetId.value)) || dep
     || find(list,"worldcover_2021_rules_v1") || list.find(c=>c!==a) || a;
   sourceId.value=a.id;
   targetId.value=tab.value==="peers" ? a.id : b.id;
   if (reset) otherTarget.value=b.id;
+  if(tab.value==="support" && (!dep || list.length<2)) tab.value="atlas";
 }
 function historical(a,b) {
+  if(eco.value) return null;
   const x=find(reference.catalogs,a.id), y=find(reference.catalogs,b.id);
   return x && y ? frozen(reference,x,y) : null;
 }
 function remember(value) {
   cache.set(pairKey(value.source,value.target),value);
-  if(cache.size>8) cache.delete(cache.keys().next().value);
+  // Keep the five-catalog sweep available for drill-down, bounded for custom bindings.
+  let cost=0;
+  for(const item of cache.values())
+    cost+=item.source.entries.length*item.target.entries.length*(item.evidence?2:1);
+  while(cache.size>32 || cost>1600000) {
+    const first=cache.values().next().value;
+    cost-=first.source.entries.length*first.target.entries.length*(first.evidence?2:1);
+    cache.delete(pairKey(first.source,first.target));
+  }
+}
+function reportProgress(controller,caption) {
+  return (done,total)=>{
+    if(!controller.signal.aborted) busy.value=caption+" · "+done.toLocaleString()+" / "+total.toLocaleString();
+  };
+}
+async function measureSupport(controller) {
+  if(supportReport) return supportReport;
+  const dep=shared.value;
+  if(!dep) return null;
+  const matrices=[];
+  for(const c of catalogs.value) {
+    if(c===dep) continue;
+    const [value]=await measure(c,dep,controller,reportProgress(controller,title(c)+" → "+title(dep)));
+    if(!value) return null;
+    matrices.push(value);
+  }
+  if(controller.signal.aborted) throw Error("Cancelled");
+  return supportReport=support(dep,matrices);
 }
 async function load({describe=false, reset=false, retry=true, refresh=false}={}) {
   clearTimeout(timer);
@@ -135,12 +205,21 @@ async function load({describe=false, reset=false, retry=true, refresh=false}={})
       defaults(next,reset && !sourceId.value);
       info.value=next;
     }
+    if(tab.value==="support") {
+      busy.value="Checking shared dependencies…";
+      const result=await measureSupport(controller);
+      if(!stopped()) coverage.value=result;
+      return;
+    }
     if(tab.value==="all") {
       busy.value="Checking all catalogs…";
-      const full=report ?? await overview(catalogs.value,(a,b)=>measure(a,b,controller),historical,(done,total)=>{
-        if(!stopped()) busy.value="Checked "+done+" of "+total+" catalog pairs…";
-      });
-      if(!stopped()) report=all.value=full;
+      const links=await measureSupport(controller);
+      const full=report ?? await overview(catalogs.value,(a,b)=>measure(a,b,controller,
+        reportProgress(controller,title(a)+" ↔ "+title(b))),historical);
+      if(!stopped()) {
+        report=all.value=full;
+        coverage.value=links;
+      }
       return;
     }
     const a=source.value, b=target.value;
@@ -157,14 +236,15 @@ async function load({describe=false, reset=false, retry=true, refresh=false}={})
       clearCache();
       return load({describe:true,refresh:true,retry:false});
     }
-    problem.value=e.message || "Could not read the LAND audit.";
+    problem.value=e.message || "Could not read the audit.";
   } finally { if(!stopped()) busy.value=""; }
 }
-function refresh() { return load({describe:true,refresh:true}); }
+function refresh() { return load({describe:true,refresh:basis.value==="published"}); }
 function changeCatalog(side,id) {
   if(side==="source") sourceId.value=id;
   else targetId.value=id;
   if(tab.value==="peers") targetId.value=sourceId.value;
+  else otherTarget.value=targetId.value;
   byTarget.value=false;
   resetFilter();
   load();
@@ -178,31 +258,33 @@ function swap() {
 function changeTab(next) {
   if(tab.value===next) return;
   const previous=targetId.value;
-  if(tab.value!=="all" && next==="peers") {
-    otherTarget.value=targetId.value;
+  if(next==="peers") {
+    if(!same.value) otherTarget.value=targetId.value;
     targetId.value=sourceId.value;
-  } else if(tab.value==="peers" && next==="atlas" && find(catalogs.value,otherTarget.value)) {
+  } else if((tab.value==="peers" || aggregate.value) && next==="atlas" && same.value && find(catalogs.value,otherTarget.value)) {
     targetId.value=otherTarget.value;
   }
   tab.value=next;
   byTarget.value=false;
   resetFilter();
-  if(previous!==targetId.value || next==="all" || !data.value) load();
+  if(previous!==targetId.value || aggregate.value || !data.value) load();
 }
 function queueRefresh() {
-  if(!visible || archived.value || document.hidden) return;
+  if(!visible || archived.value || document.hidden || busy.value || cell.value || editing.value) return;
   clearTimeout(timer);
   timer=setTimeout(refresh,100);
 }
 function changed(event) {
   if(event?.authority===binding.value && event.service===document.baseURI && !archived.value) {
     clearCache();
+    if(editing.value) {revisionChanged.value=true;return;}
     invalidate();
     queueRefresh();
   }
 }
 const notification=e=>changed(e.detail);
 watch([binding,basis],([id],[old])=>{
+  if(editing.value) revisionChanged.value=true;
   if(id!==old) {
     pinned.value=null;
     sourceId.value=targetId.value=otherTarget.value="";
@@ -210,13 +292,13 @@ watch([binding,basis],([id],[old])=>{
     const initial=id?"accepted":"reference";
     if(initial!==basis.value) {basis.value=initial; return;}
   }
-  load({describe:true,reset:true,refresh:true});
+  load({describe:true,reset:true,refresh:basis.value==="published"});
 });
 let visible=true;
 onActivated(()=>{
   if(visible) return;
   visible=true;
-  refresh();
+  if(!editing.value) refresh();
 });
 onDeactivated(()=>{
   visible=false;
@@ -224,7 +306,7 @@ onDeactivated(()=>{
   invalidate();
 });
 onMounted(()=>{
-  load({describe:true,reset:true,refresh:true});
+  load({describe:true,reset:true});
   window.addEventListener("focus",queueRefresh);
   window.addEventListener("pageshow",queueRefresh);
   document.addEventListener("visibilitychange",queueRefresh);
@@ -249,12 +331,29 @@ const entry=(catalog,code)=>catalog?.entries.find(e=>e.code===code);
 const name=(catalog,code)=>entry(catalog,code)?.label ?? code;
 const contains=(item,q)=>[item?.code,item?.label,item?.alias].some(s=>s?.toLowerCase().includes(q));
 const term=computed(()=>query.value.trim().toLowerCase());
+const supportRows=computed(()=>coverage.value.rows.filter(r=>contains(r.entry,term.value)
+  && (filter.value==="all" || (filter.value==="multiple" && r.sources>1) ||
+    (filter.value==="single" && r.sources===1) || (filter.value==="none" && !r.sources))));
+function common(a,b) {
+  const c=coverage.value;
+  if(!c) return null;
+  const i=c.columns.findIndex(x=>x.catalog.id===a.id), j=c.columns.findIndex(x=>x.catalog.id===b.id);
+  if(i<0 || j<0 || i===j) return null;
+  return c.rows.filter(r=>r.counts[i] && r.counts[j]).length;
+}
+const matrixRows=computed(()=>source.value.entries.filter(e=>contains(e,term.value)));
+const matrixColumns=computed(()=>target.value.entries.filter(e=>contains(e,columnQuery.value.trim().toLowerCase())));
+const matrixData=computed(()=>evidenceView.value && data.value?.evidence || data.value);
+const displayed=computed(()=>matrixData.value===data.value ? results.value : analyze(matrixData.value));
+const rowLimit=32, columnLimit=24;
+const slice=(items,index,limit)=>items.slice(index*limit,(index+1)*limit);
+const lookup=(a,b)=>matrixData.value.get(a,b);
 const shown=computed(()=>byTarget.value?target.value:source.value);
 const counterparts=computed(()=>byTarget.value?source.value:target.value);
 const atlasRows=computed(()=>{
-  if(!byTarget.value) return results.value.rows;
+  if(!byTarget.value) return displayed.value.rows;
   return target.value.entries.map(e=>{
-    const matches=source.value.entries.filter(a=>match(data.value.get(a.code,e.code)));
+    const matches=source.value.entries.filter(a=>match(lookup(a.code,e.code)));
     return {entry:e,matches,strongest:matches,missingParents:[]};
   });
 });
@@ -267,7 +366,7 @@ const decisions=computed(()=>{
   if(!row) return [];
   return counterparts.value.entries.map(e=>{
     const [a,b]=orient(row.entry.code,e.code);
-    const token=data.value.get(a,b);
+    const token=lookup(a,b);
     const parent=match(token) && !row.strongest.includes(e);
     const rank=match(token)?(parent?1:0):token==="?"?2:token==="X"?3:4;
     return {e,a,b,token,parent,rank};
@@ -281,12 +380,41 @@ function focusEntry(code) {
   resetFilter();
   active.value=code;
 }
-const peers=computed(()=>results.value.failures.filter(f=>(filter.value==="all" || filter.value===f.issue)
-  && (!term.value || contains(entry(source.value,f.a),term.value) || contains(entry(target.value,f.b),term.value))));
+function viewEvidence(enabled) {
+  evidenceView.value=enabled;
+  filter.value="all";
+}
+// Pinned Stage 11 directions only. Re-evaluate the selected revision, never import its verdicts.
+const reviewNote=computed(()=>cell.value && same.value && source.value?.id==="eunis2021_terrestrial_pilot"
+  ? terrestrialEvidence[cell.value.a+" "+cell.value.b] : null);
+const reviewed=computed(()=>source.value.id!=="eunis2021_terrestrial_pilot" ? [] :
+  Object.entries(terrestrialReview).flatMap(([b,offers])=>offers.flatMap(a=>{
+    const token=data.value.get(a,b);
+    return token==null ? [] : [{a,b,token,issue:terrestrialEvidence[a+" "+b]?.criterion ?? "Stage 11 review"}];
+  })));
+const nativeGroups=computed(()=>({
+  pendingReview:reviewed.value.filter(item=>item.token==="?"),
+  all:results.value.failures, overlaps:results.value.overlaps,
+  unresolved:results.value.unresolvedPeers, conflicts:results.value.conflicts, review:reviewed.value
+}));
+const peers=computed(()=>{
+  const group=native.value ? nativeGroups.value[filter.value] ?? [] : results.value.failures;
+  if(!term.value && (native.value || filter.value==="all")) return group;
+  const found=new Set(source.value.entries.filter(e=>contains(e,term.value)).map(e=>e.code));
+  return group.filter(f=>(native.value || filter.value==="all" || filter.value===f.issue)
+    && (found.has(f.a) || found.has(f.b)));
+});
 const peerKinds=computed(()=>new Set(results.value.failures.map(f=>f.issue)));
 const pinActive=computed(()=>pinned.value?.key===key());
 const before=computed(()=>pinActive.value ? pinned.value.matrix : historical(source.value,target.value));
-const changes=computed(()=>before.value ? compare(before.value,data.value) : []);
+const changes=computed(()=>{
+  if(!before.value) return [];
+  const membership=compare(before.value,data.value);
+  if(!before.value.evidence || !data.value.evidence) return membership;
+  const evidence=compare(before.value.evidence,data.value.evidence)
+    .map(row=>({...row,change:"Evidence · "+row.change}));
+  return membership.concat(evidence);
+});
 const changesShown=computed(()=>changes.value.filter(c=>(filter.value==="all" || filter.value===c.change)
   && (!term.value || [entry(source.value,c.a),entry(target.value,c.b),entry(before.value.source,c.a),
     entry(before.value.target,c.b)].some(e=>contains(e,term.value)))));
@@ -294,13 +422,35 @@ const list=computed(()=>tab.value==="peers"?peers.value:changesShown.value);
 const page=ref(0), limit=40;
 const pageItems=computed(()=>list.value.slice(page.value*limit,(page.value+1)*limit));
 watch([query,filter,tab,data,pinned],()=>page.value=0);
+watch([columnQuery,tab,data],()=>columnPage.value=0);
 function pin() {
   pinned.value={key:key(),matrix:data.value,mode:modes[basis.value],revision:info.value.revision,
     policy:info.value.policyFingerprint};
 }
+async function compareRequests() {
+  const ctrl=inspection, {a,b}=cell.value;
+  checkingClaims.value="Checking shared requests…";
+  claimsError.value="";
+  try {
+    const loadSource=c=>measure(c,shared.value,ctrl,(n,total)=>{
+      if(!ctrl.signal.aborted) checkingClaims.value=title(c)+" · "+n.toLocaleString()+" / "+total.toLocaleString();
+    });
+    const [left]=await loadSource(source.value);
+    const [right]=await loadSource(target.value);
+    if(!ctrl.signal.aborted) claims.value=commonSupport(left,a,right,b);
+  } catch(e) {
+    if(ctrl.signal.aborted) return;
+    if(String(e.message).startsWith("409")) {
+      clearCache();
+      return refresh();
+    }
+    claimsError.value=e.message;
+  } finally { if(!ctrl.signal.aborted) checkingClaims.value=""; }
+}
 async function inspect(a,b) {
   close();
-  cell.value={a,b,forward:data.value.get(a,b),reverse:reverse.value?.get(b,a)};
+  cell.value={a,b,forward:data.value.get(a,b),reverse:reverse.value?.get(b,a),
+    evidenceForward:data.value.evidence?.get(a,b),evidenceReverse:reverse.value?.evidence?.get(b,a)};
   modal.value.showModal();
   if(archived.value) return;
   const ctrl=inspection=new AbortController();
@@ -322,24 +472,40 @@ async function inspect(a,b) {
 }
 function download() {
   const {revision,policyFingerprint,worldview,coverageComparison}=info.value;
+  if(tab.value==="support" && coverage.value) {
+    const {rows,columns}=coverage.value;
+    return save([["basis","worldview","revision","policy","catalog","request","label","supporting_catalogs",
+      ...columns.map(c=>c.catalog.id)], ...rows.map(r=>[basis.value,worldview,revision,policyFingerprint,
+      shared.value.id,r.entry.code,r.entry.label,r.sources,...r.counts])],domain.value+"-dependencies.csv");
+  }
   if(all.value) {
     const rows=[["basis","worldview","revision","policy","coverage","offered_catalog","requested_catalog",
-      "offered","requested","covered","served","matches","failed_checks","missing_ancestors","changed_cells"]];
+      "offered","requested","covered","served","matches","failed_checks","missing_ancestors","changed_cells",
+      "common_dependencies","evidence_containments","unresolved_memberships","contradictions","cross_catalog_evidence_matches"]];
     for(const {a,items} of grid.value) for(const {b,s} of items) {
       rows.push([basis.value,worldview,revision,policyFingerprint,coverageComparison,a.id,b.id,
-        a.entries.length,b.entries.length,s?.covered,s?.served,s?.matches,s?.failures,s?.missing,s?.changes]);
+        a.entries.length,b.entries.length,s?.covered,s?.served,s?.matches,s?.failures,s?.missing,s?.changes,
+        common(a,b),s?.overlaps,s?.unresolved,s?.contradictions,s?.evidenceMatches]);
     }
-    return save(rows,"LAND-overview.csv");
+    return save(rows,domain.value+"-overview.csv");
   }
   const rows=[["basis","worldview","revision","policy","coverage","offered_catalog","offered_code","offered_label",
-    "requested_catalog","requested_code","requested_label","decision","distance","reverse","reverse_distance","finding"]];
+    "requested_catalog","requested_code","requested_label","decision","distance","reverse","reverse_distance","finding",
+    "evidence_forward","evidence_reverse","stage_11_review"]];
   const issues=new Map([...results.value.failures,...results.value.closure].map(f=>[JSON.stringify([f.a,f.b]),f.issue]));
+  for(const finding of results.value.overlaps) {
+    const k=JSON.stringify([finding.a,finding.b]);
+    issues.set(k,[issues.get(k),finding.issue].filter(Boolean).join(" / "));
+  }
+  const review=new Set(same.value?reviewed.value.map(f=>JSON.stringify([f.a,f.b])):[]);
   for(const a of source.value.entries) for(const b of target.value.entries) {
     const f=data.value.get(a.code,b.code), r=reverse.value?.get(b.code,a.code);
     rows.push([basis.value,worldview,revision,policyFingerprint,coverageComparison,sourceId.value,a.code,a.label,
-      targetId.value,b.code,b.label,outcome(f),match(f)?f:"",outcome(r),match(r)?r:"",issues.get(JSON.stringify([a.code,b.code]))]);
+      targetId.value,b.code,b.label,outcome(f),match(f)?f:"",outcome(r),match(r)?r:"",issues.get(JSON.stringify([a.code,b.code])),
+      data.value.evidence?.get(a.code,b.code),reverse.value?.evidence?.get(b.code,a.code),
+      review.has(JSON.stringify([a.code,b.code]))?"yes":""]);
   }
-  save(rows,"LAND-"+sourceId.value+"-to-"+targetId.value+".csv");
+  save(rows,domain.value+"-"+sourceId.value+"-to-"+targetId.value+".csv");
 }
 function save(rows,filename) {
   const link=document.createElement("a");
@@ -350,15 +516,15 @@ function save(rows,filename) {
 }
 </script>
 <template>
-  <section class="audit" aria-label="LAND audit">
+  <section class="audit" :aria-label="domain+' audit'">
     <header class="line heading">
-      <h2>LAND audit</h2>
+      <h2>{{ domain }} audit</h2>
       <select aria-label="Rule source" v-model="basis">
-        <option v-for="(text,id) in modes" :value="id" :key="id"
-          :disabled="id!=='reference' && (!binding || (id==='published' && !available))">{{ text }}</option>
+        <option v-for="(text,id) in modes" :value="id" :key="id" :hidden="id==='reference' && eco"
+          :disabled="id==='reference'?eco:(!binding || (id==='published' && !available))">{{ text }}</option>
       </select>
       <button type="button" v-if="!archived" @click="refresh">Refresh</button>
-      <button type="button" :disabled="!data && !all" @click="download" title="Export the overview or every decision for the selected pair">Export CSV</button>
+      <button type="button" :disabled="!data && !all && !coverage" @click="download" title="Export the full report, including filtered rows">Export CSV</button>
     </header>
     <div class="line caption">
       <p>{{ notice }}</p>
@@ -374,9 +540,10 @@ function save(rows,filename) {
 
     <template v-if="info">
       <div class="line tabs" role="group" aria-label="Audit view">
-        <button type="button" v-for="(text,id) in tabs" :key="id" :aria-pressed="tab===id" @click="changeTab(id)">{{ text }}</button>
+        <button type="button" v-for="(text,id) in tabs" :key="id" :aria-pressed="tab===id"
+          :disabled="id==='support' && (!shared || catalogs.length<2)" @click="changeTab(id)">{{ text }}</button>
       </div>
-      <div v-if="tab!=='all'" class="selectors">
+      <div v-if="!aggregate" class="selectors">
         <label>{{ tab==='peers'?'Classification':'Offered catalog' }}
           <select :value="sourceId" @change="changeCatalog('source',$event.target.value)">
             <option v-for="c in catalogs" :key="c.id" :value="c.id">{{ label(c) }}</option>
@@ -394,14 +561,52 @@ function save(rows,filename) {
     </template>
     <p v-if="busy" role="status" class="empty">{{ busy }}</p>
     <p v-else-if="problem" role="alert" class="empty no">{{ problem }} <button type="button" @click="refresh">Retry</button></p>
+    <template v-else-if="tab==='support' && coverage">
+      <div class="metrics">
+        <div><b>{{coverage.covered}} / {{coverage.total}}</b>Source classes covered</div>
+        <div><b>{{coverage.served}} / {{coverage.rows.length}}</b>Dependencies served</div>
+        <div><b>{{coverage.multiple}}</b>Served by multiple catalogs</div>
+        <div><b>{{coverage.admissions.toLocaleString()}}</b>Directed matches</div>
+      </div>
+      <p class="explain">Each count shows how many source classes satisfy a shared request. Select a count to inspect those classes, or a catalog heading to check its coverage.</p>
+      <div class="line tools">
+        <input type="search" v-model="query" placeholder="Find a dependency" aria-label="Find a dependency">
+        <select v-model="filter" aria-label="Filter support">
+          <option value="all">All dependencies</option>
+          <option value="multiple">Multiple catalogs</option>
+          <option value="single">One catalog only</option>
+          <option value="none">Unserved only</option>
+        </select>
+        <span class="muted">{{supportRows.length}} of {{coverage.rows.length}} dependencies</span>
+      </div>
+      <div v-if="supportRows.length" class="scroll" tabindex="0">
+        <table class="matrix summary support">
+          <thead><tr><th scope="col">Shared request</th><th scope="col">Catalogs</th>
+            <th scope="col" v-for="c in coverage.columns" :key="c.catalog.id">
+              <button type="button" @click="openPair(c.catalog,shared)">{{title(c.catalog)}}<small>{{c.covered}} / {{c.catalog.entries.length}} covered</small></button>
+            </th>
+          </tr></thead>
+          <tbody><tr v-for="row in supportRows" :key="row.entry.code">
+            <th scope="row" :title="row.entry.meaning">{{row.entry.label}}<small v-if="row.entry.alias!==row.entry.label">{{row.entry.alias}}</small></th>
+            <td :class="!row.sources?'no':''">{{row.sources}} / {{coverage.columns.length}}</td>
+            <td v-for="(c,i) in coverage.columns" :key="c.catalog.id">
+              <button type="button" :class="row.counts[i]?'yes':''" @click="openPair(c.catalog,shared,row.entry.code)"
+                :aria-label="title(c.catalog)+' → '+row.entry.label+' · '+row.counts[i]+' matches'">{{row.counts[i]}}</button>
+            </td>
+          </tr></tbody>
+        </table>
+      </div>
+      <p class="empty" v-else>No dependencies fit these filters. <button type="button" class="link" @click="resetFilter">Show all</button></p>
+    </template>
     <template v-else-if="all">
       <div class="metrics">
         <div><b>{{all.cells.size}} / {{catalogs.length ** 2}}</b>Directions measured</div>
         <div><b>{{all.evaluated.toLocaleString()}}</b>Decisions</div>
         <div><b>{{all.diagonal}} / {{catalogs.reduce((n,c)=>n+c.entries.length,0)}}</b>Zero self-distances</div>
-        <div :class="all.issues?'no':'yes'"><b>{{all.issues}}</b>Failed checks</div>
+        <div :class="all.issues?'no':'yes'"><b>{{all.issues}}</b>{{eco?'Membership failures':'Failed checks'}}</div>
       </div>
       <p class="explain">Read each row from offered to requested. Each cell counts offered classes with at least one match. The diagonal checks each catalog against itself.</p>
+      <p v-if="eco" class="explain">Shared requests show interoperability even when neither inventory can assign the other’s native codes. Select a diagonal cell to review unresolved directions and evidence overlaps.</p>
       <div class="scroll">
         <table class="matrix summary">
           <thead><tr><th scope="col">Offered ↓ &nbsp; Requested →</th>
@@ -412,43 +617,59 @@ function save(rows,filename) {
             <td v-for="{b,s} in items" :key="b.id">
               <button type="button" v-if="s" :class="s.failures||s.missing?'no':s.covered===a.entries.length?'yes':s.covered?'maybe':''"
                 :title="a.title+' → '+b.title" @click="openPair(a,b)">
-                <strong v-if="a===b">{{s.failures?s.failures+' failed':'Passed'}}</strong>
+                <strong v-if="a===b">{{s.failures?s.failures+' failed':s.overlaps?'Review evidence':'Passed'}}</strong>
                 <template v-else><strong>{{s.covered}} / {{a.entries.length}}</strong>
-                  <span>{{s.matches}} {{s.matches===1?'match':'matches'}}</span>
+                  <span v-if="s.evidenceMatches!=null">{{s.evidenceMatches}} evidence matches</span>
+                  <span v-else>{{s.matches}} {{s.matches===1?'match':'matches'}}</span>
                 </template>
+                <span v-if="s.unresolved!=null">{{s.unresolved.toLocaleString()}} unresolved</span>
+                <span v-if="s.overlaps!=null" :class="s.overlaps?'no':''">{{s.overlaps}} containments</span>
+                <span v-if="common(a,b)!=null">{{common(a,b)}} shared requests</span>
                 <span v-if="s.missing">{{s.missing}} missing ancestors</span>
                 <span v-if="s.changes">{{s.changes}} changed</span>
-                <span v-if="s.changes===null">No baseline</span>
+                <span v-if="!eco && s.changes===null">No baseline</span>
               </button>
               <span v-else class="muted">Unmeasured</span>
             </td>
           </tr></tbody>
         </table>
       </div>
-      <p v-if="!archived" class="explain">{{all.changed}} changed cells across {{all.compared}} directions with a frozen baseline. Select a cell to explore its classes or failed checks.</p>
+      <p v-if="!archived && !eco" class="explain">{{all.changed}} changed cells across {{all.compared}} directions with a frozen baseline. Select a cell to explore its classes or failed checks.</p>
     </template>
-    <p v-else-if="info && !data" class="empty">This pair was never measured in the frozen reference.
+    <p v-else-if="info && !data" class="empty">{{archived?'This pair was never measured in the frozen reference.':'No shared comparison is available for this selection.'}}
       <button type="button" v-if="binding" @click="basis='bundled'">Evaluate bundled rules</button>
     </p>
     <template v-if="data">
       <div v-if="tab==='peers'" class="metrics">
         <div><b>{{ results.diagonal }} / {{ source.entries.length }}</b>Zero self-distances</div>
         <div><b>{{ results.hierarchy?results.strict:results.admitted }}</b>{{results.hierarchy?'Strict inclusions':'Admitted peers'}}</div>
-        <div><b>{{ results.unresolved }}</b>Unresolved directions</div>
-        <div :class="results.failures.length?'no':'yes'"><b>{{ results.failures.length }}</b>Failed checks</div>
+        <div><b>{{ results.unresolved.toLocaleString() }}</b>Unresolved directions</div>
+        <div :class="results.failures.length?'no':'yes'"><b>{{ results.failures.length }}</b>{{ native?'Membership failures':'Failed checks' }}</div>
       </div>
-      <div v-else-if="tab!=='changes'" class="metrics">
-        <div><b>{{ results.covered }} / {{ source.entries.length }}</b>Offered classes covered</div>
-        <div :class="results.covered===source.entries.length?'yes':'no'"><b>{{ source.entries.length-results.covered }}</b>Uncovered classes</div>
-        <div><b>{{ results.served.size }} / {{ target.entries.length }}</b>Requested classes served</div>
-        <div><b>{{ results.rows.reduce((sum,r)=>sum+r.matches.length,0) }}</b>Directed matches</div>
+      <div v-if="data.evidence && (tab==='atlas' || tab==='matrix')" class="line segment interpretation" role="group" aria-label="Comparison basis">
+        <button type="button" :aria-pressed="!evidenceView" @click="viewEvidence(false)">Class membership</button>
+        <button type="button" :aria-pressed="evidenceView" @click="viewEvidence(true)">Rule evidence</button>
       </div>
+      <div v-if="tab==='atlas' || tab==='matrix'" class="metrics">
+        <div><b>{{ displayed.covered }} / {{ source.entries.length }}</b>Offered classes covered</div>
+        <div :class="displayed.covered===source.entries.length?'yes':target.kind==='native'?'maybe':'no'"><b>{{ source.entries.length-displayed.covered }}</b>Uncovered classes</div>
+        <div><b>{{ displayed.served.size }} / {{ target.entries.length }}</b>Requested classes served</div>
+        <div><b>{{ displayed.rows.reduce((sum,r)=>sum+r.matches.length,0).toLocaleString() }}</b>{{evidenceView?'Evidence matches':'Directed matches'}}</div>
+      </div>
+      <p v-if="evidenceView" class="explain">These counts measure whether the offered findings satisfy the modeled diagnosis. A match here cannot establish native membership. Select a decision to compare both.</p>
       <p v-if="same && tab==='atlas'">Each class can satisfy itself. <button type="button" class="link" @click="changeTab('peers')">Check self-distances and peers</button></p>
+      <p v-if="!same && !evidenceView && target.kind==='native' && tab!=='changes'" class="explain">A native code requires its own identity or declared lineage. Shared findings alone leave membership unresolved.
+        <button v-if="shared" type="button" class="link" @click="changeTab('support')">Compare shared requests</button>
+      </p>
       <p v-if="results.closure.length" class="no">
         {{ results.closure.length }} missing ancestor matches
         <button type="button" class="link" v-for="item in results.closure" :key="item.a+' '+item.b" @click="inspect(item.a,item.b)">{{ item.a }} → {{ item.b }}</button>
       </p>
-      <p v-if="tab==='peers'" class="explain">
+      <p v-if="tab==='peers' && native" class="explain">
+        {{results.contradictions}} directions have an explicit contradiction. {{results.overlaps.length}} unrelated directions meet the other class’s entire modeled diagnosis.
+        Unresolved membership prevents substitution and leaves disjointness open. Use the filter to inspect these directions.
+      </p>
+      <p v-else-if="tab==='peers'" class="explain">
         {{results.hierarchy
           ? "Each class must match itself at zero and admit every declared ancestor at positive distance. Other admissions fail. Unresolved unrelated pairs are allowed."
           : "Each class must match itself at zero. Every other direction must be refused. Both admissions and unresolved peers count as failures."}}
@@ -456,7 +677,7 @@ function save(rows,filename) {
       </p>
       <div v-if="tab==='changes'" class="baseline">
         <div class="line">
-          <strong>{{pinActive?'Pinned comparison':'Frozen Stage 6 + NLCD'}}</strong>
+          <strong>{{pinActive?'Pinned comparison':eco?'Compare revisions':'Frozen Stage 6 + NLCD'}}</strong>
           <button type="button" v-if="!archived" @click="pin">{{pinned?'Replace pin':'Pin current pair'}}</button>
           <button type="button" v-if="pinned" @click="pinned=null">Clear pin</button>
         </div>
@@ -464,7 +685,7 @@ function save(rows,filename) {
           · {{pinned.mode}} · {{pinned.revision.slice(0,12)}} · {{pinned.policy===info.policyFingerprint?'Same policy':'Different policy fingerprint'}}</p>
         <p v-if="archived && !pinActive">Select a current rule source to compare it with this reference.</p>
         <p v-else-if="!before">No historical comparison for this pair. Pin a measurement to compare across refreshes while this page stays open.</p>
-        <p v-else>{{changes.length}} changed cells. Comparisons align by catalog ID and code. Rule, worldview or policy changes can all affect decisions.</p>
+        <p v-else>{{changes.length}} changed {{native?'decisions':'cells'}}. Comparisons align by catalog ID and code. Rule, worldview or policy changes can all affect decisions.</p>
       </div>
 
       <div class="line tools" v-if="tab!=='changes' || (before && (!archived || pinActive))">
@@ -473,9 +694,18 @@ function save(rows,filename) {
           <button type="button" :aria-pressed="byTarget" @click="viewTargets(true)">Requested</button>
         </div>
         <input type="search" v-model="query" :placeholder="tab==='matrix'?'Find an offered class':'Find a class or code'" aria-label="Filter classes">
+        <input v-if="tab==='matrix'" type="search" v-model="columnQuery" placeholder="Find a requested class" aria-label="Filter requested classes">
         <select v-if="tab==='atlas'" v-model="filter" aria-label="Filter coverage">
           <option value="all">All classes</option><option value="gaps">{{byTarget?'Unserved only':'Uncovered only'}}</option>
           <option value="matches">With matches</option>
+        </select>
+        <select v-else-if="tab==='peers' && native" v-model="filter" aria-label="Filter native findings">
+          <option value="all">Membership failures ({{results.failures.length}})</option>
+          <option value="overlaps">Evidence containments ({{results.overlaps.length}})</option>
+          <option value="unresolved">Unresolved memberships ({{results.unresolvedPeers.length.toLocaleString()}})</option>
+          <option value="conflicts">Contradictions ({{results.conflicts.length}})</option>
+          <option v-if="reviewed.length" value="review">Stage 11 review ({{reviewed.length}})</option>
+          <option v-if="reviewed.length" value="pendingReview">Still unresolved in review ({{nativeGroups.pendingReview.length}})</option>
         </select>
         <select v-else-if="tab==='peers'" v-model="filter" aria-label="Filter failed checks">
           <option value="all">All failed checks</option>
@@ -489,8 +719,17 @@ function save(rows,filename) {
       </div>
 
       <template v-if="tab==='atlas'">
-        <div v-if="selected" class="workspace">
-          <div class="tiles">
+        <div v-if="selected" class="workspace" :class="{habitats:eco}">
+          <div v-if="eco" class="habitat-list">
+            <button type="button" v-for="r in visibleRows" :key="r.entry.code" :aria-pressed="selected===r" @click="active=r.entry.code">
+              <code v-if="shown.kind!=='shared'">{{r.entry.code}}</code>
+              <span>{{r.entry.label}}</span>
+              <span class="badge" :class="r.matches.length?'yes':target.kind==='native'?'maybe':'no'">
+                {{r.matches.length}} <span class="sr">matches</span>
+              </span>
+            </button>
+          </div>
+          <div v-else class="tiles">
             <button type="button" v-for="r in visibleRows" :key="r.entry.code" class="tile"
               :aria-pressed="selected===r" :class="{gap:!r.matches.length}"
               @click="active=r.entry.code">
@@ -508,6 +747,8 @@ function save(rows,filename) {
               <span class="badge" :class="selected.matches.length?'yes':'no'">{{ selected.matches.length ? selected.matches.length+(selected.matches.length===1?' match':' matches') : byTarget?'Unserved':'Uncovered' }}</span>
             </div>
             <h3>{{ selected.entry.label }}</h3>
+            <button type="button" class="edit-rule" v-if="!archived" @click="editRule(shown,selected.entry.code)">Edit &amp; test rule</button>
+            <code v-if="eco && selected.entry.alias!==selected.entry.code">{{selected.entry.alias}}</code>
             <p v-if="selected.entry.meaning">{{selected.entry.meaning}}</p>
             <p v-if="selected.entry.parents.length">Parents
               <button type="button" v-for="p in selected.entry.parents" :key="p" class="link" @click="focusEntry(p)">{{name(shown,p)}}</button>
@@ -516,7 +757,7 @@ function save(rows,filename) {
             <h4>{{ byTarget ? 'Offered classes' : 'Requested classes' }}</h4>
             <div class="decisions">
               <button type="button" v-for="d in decisions" :key="d.e.code" @click="inspect(d.a,d.b)">
-                <span>{{d.e.label}} <small v-if="d.parent">Ancestor</small></span>
+                <span><code v-if="eco && counterparts.kind==='native'">{{d.e.code}} · </code>{{d.e.label}} <small v-if="d.parent">Ancestor</small></span>
                 <span class="badge" :class="tone(d.token)">{{score(d.token)}}</span>
               </button>
             </div>
@@ -527,33 +768,44 @@ function save(rows,filename) {
       <template v-else-if="tab==='matrix'">
         <div class="line legend"><span class="yes">Number · distance</span><span class="maybe">? · unresolved</span>
           <span>D · contradiction</span><span>X · missing coverage</span><span>I · incompatible</span></div>
-        <div class="scroll" tabindex="0">
+        <div class="line pagination" v-if="matrixRows.length>rowLimit || matrixColumns.length>columnLimit">
+          <span>Rows {{matrixRows.length?page*rowLimit+1:0}}–{{Math.min((page+1)*rowLimit,matrixRows.length)}} of {{matrixRows.length}}</span>
+          <button type="button" :disabled="!page" @click="page--">Previous rows</button>
+          <button type="button" :disabled="(page+1)*rowLimit>=matrixRows.length" @click="page++">Next rows</button>
+          <span>Columns {{matrixColumns.length?columnPage*columnLimit+1:0}}–{{Math.min((columnPage+1)*columnLimit,matrixColumns.length)}} of {{matrixColumns.length}}</span>
+          <button type="button" :disabled="!columnPage" @click="columnPage--">Previous columns</button>
+          <button type="button" :disabled="(columnPage+1)*columnLimit>=matrixColumns.length" @click="columnPage++">Next columns</button>
+        </div>
+        <p class="empty" v-if="!matrixRows.length || !matrixColumns.length">No classes fit these filters. <button type="button" class="link" @click="resetFilter">Show all</button></p>
+        <div v-else class="scroll" tabindex="0" :key="page+'-'+columnPage">
           <table class="matrix">
             <thead><tr><th scope="col">Offered ↓ &nbsp; Requested →</th>
-              <th scope="col" v-for="b in target.entries" :key="b.code" :title="b.label">{{b.code}}</th>
+              <th scope="col" v-for="b in slice(matrixColumns,columnPage,columnLimit)" :key="b.code" :title="b.label">{{b.code}}</th>
             </tr></thead>
-            <tbody><tr v-for="r in results.rows.filter(r=>contains(r.entry,term))" :key="r.entry.code">
-              <th scope="row">{{r.entry.code}} · {{r.entry.label}}</th>
-              <td v-for="b in target.entries" :key="b.code">
-                <button type="button" :title="r.entry.label+' → '+b.label+' · '+score(data.get(r.entry.code,b.code))"
-                  :aria-label="r.entry.label+' → '+b.label+' · '+score(data.get(r.entry.code,b.code))"
-                  :class="match(data.get(r.entry.code,b.code))?'yes':data.get(r.entry.code,b.code)==='?'?'maybe':''"
-                  @click="inspect(r.entry.code,b.code)">{{data.get(r.entry.code,b.code)}}</button>
+            <tbody><tr v-for="a in slice(matrixRows,page,rowLimit)" :key="a.code">
+              <th scope="row">{{a.code}} · {{a.label}}</th>
+              <td v-for="b in slice(matrixColumns,columnPage,columnLimit)" :key="b.code">
+                <button type="button" :title="a.label+' → '+b.label+' · '+score(lookup(a.code,b.code))"
+                  :aria-label="a.label+' → '+b.label+' · '+score(lookup(a.code,b.code))"
+                  :class="match(lookup(a.code,b.code))?'yes':lookup(a.code,b.code)==='?'?'maybe':''"
+                  @click="inspect(a.code,b.code)">{{lookup(a.code,b.code)}}</button>
               </td>
             </tr></tbody>
           </table>
         </div>
       </template>
       <template v-else-if="tab==='peers' || (before && (!archived || pinActive))">
-        <p class="empty" v-if="!list.length">{{filter!=='all'||term?'No results fit these filters.':tab==='peers'?'All self-consistency checks passed.':'All recorded cells agree.'}}</p>
+        <p class="empty" v-if="!list.length">{{filter!=='all'||term?'No results fit these filters.':tab!=='peers'?'All recorded cells agree.':native?'All self-distances and source inclusions are correct. No unrelated class was admitted.':'All self-consistency checks passed.'}}</p>
         <template v-else>
-          <div class="scroll">
+          <div class="scroll" :key="page">
             <table class="issues">
               <thead><tr><th>Offered</th><th>Requested</th><th>{{tab==='peers'?'Finding':'Change'}}</th><th>Decision</th></tr></thead>
-              <tbody><tr v-for="item in pageItems" :key="JSON.stringify([item.a,item.b])">
+              <tbody><tr v-for="item in pageItems" :key="JSON.stringify([item.a,item.b,item.change])">
                 <td>{{item.a}} · {{entry(source,item.a)?.label ?? name(before.source,item.a)}}</td>
                 <td>{{item.b}} · {{entry(target,item.b)?.label ?? name(before.target,item.b)}}</td>
-                <td>{{item.issue ?? item.change}}</td>
+                <td>{{item.issue ?? item.change}}
+                  <small v-if="tab==='peers' && data.evidence">Evidence · {{score(data.evidence.get(item.a,item.b))}}</small>
+                </td>
                 <td><span v-if="item.change">{{score(item.from)}} → </span>
                   <button type="button" class="link" v-if="item.token ?? item.to" @click="inspect(item.a,item.b)">{{score(item.token ?? item.to)}}</button>
                   <span v-else>Removed</span>
@@ -572,11 +824,17 @@ function save(rows,filename) {
     <dialog ref="modal" aria-labelledby="audit-title" @cancel.prevent="close" @click.self="close">
       <article v-if="cell">
         <div class="line"><h3 id="audit-title">Pair evidence</h3><button type="button" autofocus @click="close">Close</button></div>
+        <div v-if="reviewNote" class="claims">
+          <strong>Stage 14 review · {{reviewNote.criterion}}</strong>
+          <p>{{reviewNote.reason}}</p>
+          <small>{{reviewNote.source}}</small>
+        </div>
         <div class="pair">
           <section v-for="(value,i) in [cell.forward,cell.reverse]" :key="i">
             <h4>{{i?'Reverse':'Offered → requested'}}</h4>
             <p>{{i?name(target,cell.b):name(source,cell.a)}} → {{i?name(source,cell.a):name(target,cell.b)}}</p>
             <span class="badge" :class="tone(value)">{{score(value)}}</span>
+            <p v-if="cell.evidenceForward">Rule evidence · {{score(i?cell.evidenceReverse:cell.evidenceForward)}}</p>
             <ul v-if="detail">
               <li v-for="(text,j) in detail[i?'reverse':'forward'].explanations" :key="j">{{text}}</li>
             </ul>
@@ -590,13 +848,27 @@ function save(rows,filename) {
         <p v-else-if="detailError" role="alert">{{detailError}}</p>
         <p v-else-if="!detail" role="status">Reading rule evidence…</p>
         <template v-else>
-          <details><summary>Exact comparison · {{detail.exact.status}}</summary>
+          <div class="claims" v-if="native && shared">
+            <button type="button" v-if="!claims" :disabled="!!checkingClaims" @click="compareRequests">Compare shared requests</button>
+            <span v-if="checkingClaims" role="status">{{checkingClaims}}</span>
+            <p v-if="claimsError" role="alert">{{claimsError}}</p>
+            <template v-if="claims">
+              <h4>{{ claims.count }} shared {{claims.count===1?'request':'requests'}} in common</h4>
+              <p class="muted">Most specific requests in each group</p>
+              <p v-for="(group,i) in claims.groups" :key="i">
+                <strong>{{i===0?'Both classes':i===1?cell.a+' only':cell.b+' only'}}</strong>
+                {{group.map(e=>e.label).join(' · ') || 'None'}}
+              </p>
+            </template>
+          </div>
+          <details><summary>{{native?'Evidence comparison':'Exact comparison'}} · {{detail.exact.status}}</summary>
             <ul><li v-for="(text,j) in detail.exact.explanations" :key="j">{{text}}</li></ul>
           </details>
           <div class="pair">
             <section v-for="(item,i) in [detail.source,detail.target]" :key="i">
               <h4>{{i?target.title:source.title}}</h4>
               <code>{{item.code}} · {{item.alias}}</code>
+              <button type="button" class="edit-rule" @click="editRule(i?target:source,i?cell.b:cell.a)">Edit {{i?'requested':'offered'}} rule</button>
               <p>{{item.criteria}}</p>
               <p v-if="item.rationale">{{item.rationale}}</p>
               <pre>{{item.formattedComposition || item.composition}}</pre>
@@ -605,12 +877,14 @@ function save(rows,filename) {
         </template>
       </article>
     </dialog>
+    <RuleEditor v-if="editing" :session="editing" :context="context" :stale="revisionChanged" @close="finishEditing"/>
   </section>
 </template>
 <style scoped>
-.audit{container-type:inline-size;font:14px/1.45 var(--klab-font);color:var(--klab-ink);min-width:0;max-width:100%;padding-block:6px 24px;overflow-wrap:anywhere}
+.audit{container-type:inline-size;font:14px/1.45 var(--klab-font);color:var(--klab-ink);min-width:0;max-width:100%;padding-block:6px 24px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .audit *{box-sizing:border-box}
 .line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.edit-rule{color:var(--klab-action);justify-self:start}
 h2,h3,h4,p,pre{margin:0}
 h2,h3{letter-spacing:-.025em;line-height:1.2}
 h2{font-size:23px;margin-right:auto}
@@ -651,7 +925,19 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
 .segment button:first-child{border-radius:var(--klab-radius) 0 0 var(--klab-radius)}
 .segment button:last-child{border-radius:0 var(--klab-radius) var(--klab-radius) 0;margin-left:-1px}
 .segment [aria-pressed=true]{color:var(--klab-action-ink);background:var(--klab-action);border-color:var(--klab-action)}
+.interpretation,.claims{margin-bottom:14px}
+.claims{padding:12px;background:var(--klab-surface-alt);font-size:13px}
+.claims p,.claims span{margin-top:5px}
+.claims strong,.claims span{margin-inline-end:8px}
+.tabs+.metrics{margin-top:16px}
 .workspace{display:grid;grid-template-columns:minmax(0,1fr) clamp(284px,32%,380px);gap:18px;align-items:start}
+.habitats{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.habitat-list{max-height:68vh;overflow:auto;background:var(--klab-surface)}
+.habitat-list button{display:flex;width:100%;align-items:center;text-align:left;border:0;border-bottom:1px solid var(--klab-border);border-radius:0;padding:11px 12px;gap:12px;font-weight:400}
+.habitat-list code{flex:0 0 52px;font-weight:600}
+.habitat-list .badge{margin-left:auto;min-width:30px;text-align:center}
+.habitat-list button[aria-pressed=true]{background:var(--klab-selection);color:var(--klab-action);font-weight:600}
+.habitat-list button:focus-visible{outline-offset:-2px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,148px),1fr));gap:10px}
 .tile{border:1px solid var(--klab-border);padding:10px;display:grid;grid-template-rows:auto auto 1fr;gap:3px;align-items:start;text-align:left;border-radius:7px}
 .tile.gap{border-color:var(--klab-danger);background:var(--klab-danger-bg)}
@@ -689,9 +975,16 @@ thead th{position:sticky;top:0;z-index:2}
 .summary button{font:13px var(--klab-font);min-height:74px;padding:8px}
 .summary strong,.summary span{display:block}
 .summary strong{font-size:16px}
+.support th:first-child{min-width:180px;max-width:275px}
+.support th button{background:transparent;color:var(--klab-action);font-weight:600}
+.support button{min-height:44px}
+.support td button{font-size:15px}
+.support small,.issues small{display:block;font-weight:400;font-size:12px}
+.support th:first-child small{font-family:var(--klab-mono)}
+.support tbody tr:hover th{background:var(--klab-selection)}
 .legend{margin:12px 0}
 .issues{min-width:550px}
-.pagination{margin-top:10px}
+.pagination{margin-block:10px}
 dialog{border:none;border-radius:8px;padding:0;width:min(820px,94vw);max-width:94vw;max-height:90vh;background:var(--klab-surface);color:var(--klab-ink);box-shadow:var(--klab-shadow)}
 dialog::backdrop{background:var(--klab-overlay)}
 article{padding:22px}
@@ -706,6 +999,7 @@ ul{padding-left:18px;margin:4px 0}
 .sr{position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(50%)}
 @container(max-width:720px){
   .workspace{grid-template-columns:1fr}
+  .habitat-list{max-height:38vh}
   aside{position:static;max-height:none}
   .tiles{max-height:46vh;overflow:auto;padding:2px;grid-template-columns:repeat(auto-fill,minmax(min(100%,134px),1fr))}
   .heading h2{flex-basis:100%}
@@ -720,6 +1014,16 @@ ul{padding-left:18px;margin:4px 0}
   .tools input{max-width:none}
   .tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
   .matrix th:first-child{min-width:110px}
+  .issues{min-width:0}
+  .issues thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .issues tr{display:grid;grid-template-columns:1fr 1fr}
+  .issues td:first-child,.issues td:nth-child(2){grid-column:1/-1;border-bottom:0}
+  .issues td:first-child:before,.issues td:nth-child(2):before{display:block;color:var(--klab-muted);font-weight:600}
+  .issues td:first-child:before{content:"Offered"}
+  .issues td:nth-child(2):before{content:"Requested"}
+  .issues td:last-child{text-align:right}
+  .support th:first-child{max-width:145px}
+  .support th:nth-child(2){min-width:70px}
 }
 @media(max-width:620px){.pair{grid-template-columns:1fr}article{padding:14px}}
 </style>

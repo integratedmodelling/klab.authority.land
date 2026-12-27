@@ -121,6 +121,9 @@ class LandCoverPrototypeTest {
     private String metadata(String ref, String key) {
       return declarations.get(ref).metadata.get(key);
     }
+    @Override public boolean isDiagnosticFinding(String predicate) {
+      return "true".equals(metadata(predicate, DIAGNOSTIC_FINDING)) || isDiagnosticUse(predicate);
+    }
     @Override public boolean isDiagnosticUse(String predicate) {
       return "true".equals(metadata(predicate, DIAGNOSTIC_USE)) && negatedAttribute(predicate) != null;
     }

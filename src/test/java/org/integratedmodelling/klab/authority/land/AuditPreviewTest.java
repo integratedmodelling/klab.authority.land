@@ -125,7 +125,7 @@ class AuditPreviewTest {
       }
     }
     assertEquals(expected, matches);
-    assertEquals(187, matches.values().stream().mapToInt(Set::size).sum());
+    assertEquals(188, matches.values().stream().mapToInt(Set::size).sum());
     assertEquals(Set.of("DenseTallTrees -> WC-10"), reverse);
     assertEquals(72, peers.stream().filter(c -> c.self() && c.forward.equals("0") && c.reverse.equals("0")).count());
     assertEquals(76, peers.stream().filter(c -> c.forward.equals("D")).count());
@@ -139,6 +139,63 @@ class AuditPreviewTest {
     assertEquals(48, hierarchy.stream().filter(c -> c.self() && c.forward.equals("0")).count());
     assertEquals(53, hierarchy.stream().filter(c -> !c.self() && c.matches()).count());
     assertEquals(53, hierarchy.stream().filter(c -> !c.self() && c.reverseMatches()).count());
+  }
+
+  @Test void draftOffersTypedTemplatesAndReportsNewPeerMatches() throws Exception {
+    var query = accepted.query(accepted.describe(), CLC, null).put("operation", "edit").put("sourceCode", "111");
+    var editor = accepted.send(query);
+    var catalog = authority.getCatalogs().get(CLC);
+    assertEquals(catalog.identityCode(CrosswalkPreview.entry(catalog, "111")), editor.required("entryId").asText());
+    var minimum = editor.at("/rule/criteria/children/1/minimum");
+    assertTrue(minimum.isTextual());
+    assertEquals("0.8", minimum.asText());
+    var kinds = new HashSet<String>();
+    for (var option : editor.required("vocabulary")) {
+      String kind = option.required("kind").asText();
+      kinds.add(kind);
+      if ("composition".equals(kind))
+        assertEquals(option.required("reference"), option.at("/template/composition"));
+      else assertEquals(kind, option.at("/template/kind").asText());
+    }
+    assertTrue(kinds.containsAll(List.of("qualification", "composition", "constraint")));
+    var replacement = CatalogRuleEditor.json(CrosswalkPreview.entry(catalog, "112").rule());
+    var result = accepted.send(query.deepCopy().put("operation", "test").put("draft", replacement));
+    assertEquals(239, result.required("checked").asInt());
+    assertTrue(result.required("valid").asBoolean(), () -> result.get("errors").toString());
+    assertTrue(result.required("issues").toString().contains("Admitted peer"));
+    assertEquals(editor, accepted.send(query));
+  }
+
+  @Test void draftChecksLastWitnessLastRequestAndAncestryAcrossAllSelectedCatalogs() throws Exception {
+    var coverage = accepted.query(accepted.describe(), CLC, null).put("operation", "test").put("sourceCode", "122")
+        .put("draft", CatalogRuleEditor.json(CrosswalkPreview.entry(authority.getCatalogs().get(CLC), "511").rule()));
+    var report = accepted.send(coverage);
+    assertEquals("TransportNetwork", report.at("/lostWitnesses/0/code").asText());
+    assertTrue(report.required("lostCoverage").isEmpty());
+    coverage.put("sourceCatalog", LAND).put("sourceCode", "TransportNetwork")
+        .put("draft", CatalogRuleEditor.json(CrosswalkPreview.entry(authority.getCatalogs().get(LAND), "Peat").rule()));
+    var broken = accepted.send(coverage);
+    assertFalse(broken.required("valid").asBoolean());
+    assertEquals(CLC, broken.at("/lostCoverage/0/catalog").asText());
+    assertEquals("122", broken.at("/lostCoverage/0/code").asText());
+    assertTrue(broken.required("lostWitnesses").isEmpty());
+    var closure = accepted.send(coverage.put("sourceCode", "Vegetation"));
+    assertTrue(closure.required("issues").toString().contains("Missing ancestor"));
+  }
+
+  @Test void testingPublishedRulesAlsoChecksTheActiveSaveGate() throws Exception {
+    var shared = authority.getCatalogs().get(LAND);
+    var peat = CrosswalkPreview.entry(shared, "Peat");
+    var road = CrosswalkPreview.entry(shared, "TransportNetwork");
+    // Swapping the two independent roots is well-formed only after both edits land.
+    var latest = new Authority.PreviewData("pending",
+        Map.of(LAND, Map.of(shared.identityCode(peat), CatalogRuleEditor.json(road.rule()))));
+    var view = new View(authority, accepted.id, latest);
+    var published = view.send(JSON.createObjectNode().put("operation", "describe").put("published", true));
+    var report = view.send(view.query(published, LAND, null).put("operation", "test")
+        .put("sourceCode", road.sourceCode()).put("draft", CatalogRuleEditor.json(peat.rule())));
+    assertFalse(report.required("valid").asBoolean());
+    assertTrue(report.at("/errors/0").asText().contains("active catalog"));
   }
 
   private static Authority.PreviewData edit(LandAuthority provider) {
@@ -307,15 +364,15 @@ class AuditPreviewTest {
       assertEquals(peers, active.grid(selected, NLCD, NLCD));
       assertEquals(coverage, active.grid(selected, NLCD, LAND));
       assertEquals(20, peers.stream().filter(c -> c.self() && c.forward.equals("0")).count());
-      assertEquals(12, peers.stream().filter(c -> c.forward.equals("D")).count());
-      assertEquals(345, peers.stream().filter(c -> c.forward.equals("X")).count());
-      assertEquals(21, peers.stream().filter(c -> c.forward.equals("?")).count());
-      assertEquals(41, coverage.stream().filter(Cell::matches).count());
-      assertEquals(60, coverage.stream().filter(c -> c.forward.equals("?")).count());
-      assertEquals(33, coverage.stream().filter(c -> c.reverse.equals("?")).count());
+      assertEquals(22, peers.stream().filter(c -> c.forward.equals("D")).count());
+      assertEquals(358, peers.stream().filter(c -> c.forward.equals("X")).count());
+      assertEquals(0, peers.stream().filter(c -> c.forward.equals("?")).count());
+      assertEquals(51, coverage.stream().filter(Cell::matches).count());
+      assertEquals(54, coverage.stream().filter(c -> c.forward.equals("?")).count());
+      assertEquals(23, coverage.stream().filter(c -> c.reverse.equals("?")).count());
       assertEquals(List.of(new Cell("12", "PerennialSnowOrIce", "0", "0")),
           coverage.stream().filter(Cell::reverseMatches).toList());
-      for (var line : resource("/nlcd-transfer.tsv").lines().skip(1).toList()) {
+      for (var line : resource("/nlcd-current.tsv").lines().skip(1).toList()) {
         var fields = line.split("\t");
         assertEquals(fields[1], recorded(peers, fields[0], true), line);
         assertEquals(fields[2], recorded(coverage, fields[0], false), line);

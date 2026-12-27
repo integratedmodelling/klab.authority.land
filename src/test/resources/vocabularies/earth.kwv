@@ -1,0 +1,65 @@
+// Declaration extract for offline checks. Run with -Dland.worldview to test a complete checkout.
+ontology earth version 1.0 using imod, physical in domain imod:Knowledge;
+
+thing Location;
+thing Region is imod:Areal earth:Location;
+
+abstract realm PhysicalEnvironment
+    "Physical environments are uniform with respect to their earth cover pattern. Although some 
+	 are commonly classified as ecology:Biome, these are purely physical in their definition; 
+     biotic factors can be added to obtain ecology:Habitat, and ecological communities make the
+     latter into ecology:Biome."
+    classifies imod:Type of earth:EarthCover
+    applies to earth:Location
+    has disjoint children
+        (Terrestrial
+            "Refers here to anything found on land ecoregions, as distinct from freshwater 
+             ecoregions and marine ecoregions."
+        ),
+        (Aquatic
+            "Refers here to anything found on freshwater ecoregions and marine ecoregions,
+			 as distinct from land ecoregions."
+            has children
+            (Marine
+                "Marine applies to both seas and oceans, as the distinction does not have
+					 scientific interest."
+            ),
+            (Brackish
+                "Refers to aquatic ecoregions where water has more salinity than fresh water, 
+                     but not as much as seawater"
+                has children
+                Estuarine,
+                SaltMarsh
+            ),
+            (Freshwater
+                has children
+                (
+                    @todo("flesh out; ensure that the ubiquitous Wetland knows where to put itself")
+                    @todo("CHECK https://www.fws.gov/wetlands/Documents/classwet/lacustri.htm")
+                    Lacustrine
+                    "A freshwater physical environment associated with lakes."
+                    has disjoint children
+                    (Limnetic),
+                    (Littoral
+                        "The near-shore zone of a lake environment."
+                    )
+                ),
+                (Riverine
+
+                )
+            )
+        );
+
+abstract realm MarineStratum
+    has children
+        SeaSurface,
+        DeepSea;
+
+// Geographic projections shared by cover and habitat rules.
+identity FootprintComponent
+    "A physical or living constituent present in the projection of a geographic site during its reference regime. Presence alone says nothing about surface exposure.";
+
+configuration ArealCoverage
+    "Each argument occurs on the geographic footprint in projection. Arguments can overlap, carry no ranking and imply no minimum fraction. The vertical setting can be atmospheric, submerged or below ground."
+    is physical:HorizontalArrangement
+    metadata { "land:unaryArgumentContract": "urn:land:arguments:areal-material:1" };

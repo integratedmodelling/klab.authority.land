@@ -37,7 +37,7 @@ public final class RuleComparison {
     if (refusal != null) return refusal;
     if (!a.participants().equals(b.participants()) || !a.profiles().equals(b.profiles()))
       return unknown();
-    var composition = compareComposition(a, b, semantics, true);
+    var composition = compareComposition(a, b, semantics, true, true);
     var exact = compareConsistent(a, b, semantics, (x, y) -> false, closeExclusions, composition);
     var leftSupport = rootSupport(a);
     var rightSupport = rootSupport(b);
@@ -134,7 +134,7 @@ public final class RuleComparison {
       PatternRule target,
       PatternSemantics semantics,
       boolean refines,
-      Presence implied, boolean checkUse,
+      Presence implied, boolean checkDiagnostic,
       CoverPattern candidateComposition,
       CoverPattern targetComposition,
       Map<List<Integer>, String> coverageBearers) {
@@ -144,11 +144,11 @@ public final class RuleComparison {
     if (coverage.fit() == PatternComparison.Fit.MISSING)
       return new PatternComparison.Direction(
           true, 0, List.of("Complete coverage: " + coverage.reason()));
-    if (checkUse && coverage.fit() == PatternComparison.Fit.MATCH && semantics instanceof RuleSemantics typed) {
-      var missing = RuleExclusions.missingUse(candidate, target.criteria(), typed);
+    if (checkDiagnostic && coverage.fit() == PatternComparison.Fit.MATCH && semantics instanceof RuleSemantics typed) {
+      var missing = RuleExclusions.missingDiagnostic(candidate, target.criteria(), typed);
       if (missing != null)
         return new PatternComparison.Direction(true, 0,
-            List.of("Complete coverage: missing required diagnostic use on the same patch: " + missing));
+            List.of("Complete coverage: missing required diagnostic use or finding on the same patch: " + missing));
     }
     if (!refines) {
       // A calibrated threshold may later admit this direction. Retain the proven structural
@@ -318,7 +318,7 @@ public final class RuleComparison {
     if (!a.participants().equals(b.participants()) || !a.profiles().equals(b.profiles()))
       return unknown();
     return compareConsistent(a, b, semantics, aligned, closeExclusions,
-        compareComposition(a, b, semantics, allowPresence));
+        compareComposition(a, b, semantics, allowPresence, closeExclusions));
   }
 
   private static PatternComparison compareConsistent(
@@ -449,12 +449,7 @@ public final class RuleComparison {
             "No entailment proven for these bindings, profiles or criteria; this does not establish disjointness"));
   }
 
-  private record Presence(Qualification finding, String material) {
-    String explanation() {
-      return "Required " + finding.predicate() + " implies presence of " + material
-          + " on the same land:CoverPatch at " + finding.support();
-    }
-  }
+  private record Presence(Qualification finding, String explanation) {}
 
   // An implication supplies one direction of a rule comparison. It is not a
   // general relation between the two configurations or their identity slots.
@@ -470,7 +465,7 @@ public final class RuleComparison {
   }
 
   private static Composition compareComposition(
-      PatternRule a, PatternRule b, PatternSemantics semantics, boolean allowPresence) {
+      PatternRule a, PatternRule b, PatternSemantics semantics, boolean allowPresence, boolean complete) {
     var left = PatternParser.parse(a.composition());
     var right = PatternParser.parse(b.composition());
     var status = PatternComparison.compare(
@@ -478,12 +473,12 @@ public final class RuleComparison {
     if (!allowPresence || status == PatternComparison.Status.EQUIVALENT)
       return new Composition(status, null, null);
     return new Composition(status,
-        status == PatternComparison.Status.LEFT_REFINES_RIGHT ? null : presence(a, b, left, right, semantics),
-        status == PatternComparison.Status.RIGHT_REFINES_LEFT ? null : presence(b, a, right, left, semantics));
+        status == PatternComparison.Status.LEFT_REFINES_RIGHT ? null : presence(a, b, left, right, semantics, complete),
+        status == PatternComparison.Status.RIGHT_REFINES_LEFT ? null : presence(b, a, right, left, semantics, complete));
   }
 
   private static Presence presence(PatternRule candidate, PatternRule target,
-      CoverPattern source, CoverPattern requested, PatternSemantics semantics) {
+      CoverPattern source, CoverPattern requested, PatternSemantics semantics, boolean complete) {
     if (!(semantics instanceof RuleSemantics typed) || !candidate.profiles().isEmpty()
         || candidate.participants().size() != 1 || !source.isConfiguration()
         || source.marks() != 0 || !requested.isConfiguration() || requested.marks() != 0
@@ -496,18 +491,37 @@ public final class RuleComparison {
     // A material-only dependency can carry an advisory measurement to specify
     // its window. Never use an example or an alternative as the positive witness.
     var scope = target.criteria() instanceof Typical t ? t.criterion() : target.criteria();
-    if (!anchorsRequest(scope, root.id())) return null;
+    if (!anchorsRequest(scope, root.id()) || !typed.isConcreteBearer(root.bearer())
+        || !surfaceComponent(slot, semantics)) return null;
     for (var clause : requiredFacts(candidate.criteria(), root.id())) {
       if (!(clause instanceof Qualification q) || !q.present() || q.type() == PredicateType.ROLE
           || !"patch-character".equals(q.support().aggregation())
           || !sameWindow(candidate.criteria(), q.support()) || !sameWindow(scope, q.support())
-          || !typed.isConcreteBearer(root.bearer())
           || !typed.impliesAttributedPredicate(q.predicate(), slot.concept(), root.bearer())) continue;
-      var material = semantics.relate(slot.concept(), "land:SurfaceComponent");
-      if (material == PatternSemantics.Relation.NARROWER || material == PatternSemantics.Relation.EQUIVALENT)
-        return new Presence(q, slot.concept());
+      return new Presence(q, "Required " + q.predicate() + " implies presence of " + slot.concept()
+          + " on the same land:CoverPatch at " + q.support());
+    }
+    // A flat unranked list asserts every component. Project only onto a single
+    // presence request. Multiple slots, order, dominance and abundance stay intact.
+    if (complete && source.arguments().size() > 1 && source.concept().equals(requested.concept())
+        && source.arguments().stream().allMatch(x -> surfaceComponent(x, semantics))) {
+      var offeredScope = candidate.criteria() instanceof Typical t ? t.criterion() : candidate.criteria();
+      if (anchorsRequest(offeredScope, root.id()) && sameExtent(offeredScope, scope)) {
+        for (var component : source.arguments()) {
+          var relation = semantics.relate(component.concept(), slot.concept());
+          if (relation == PatternSemantics.Relation.EQUIVALENT || relation == PatternSemantics.Relation.NARROWER
+              || typed.impliesAttributedPredicate(component.concept(), slot.concept(), root.bearer()))
+            return new Presence(null, "Direct areal component " + component.concept()
+                + " supplies " + slot.concept() + " on the same land:CoverPatch");
+        }
+      }
     }
     return null;
+  }
+
+  private static boolean surfaceComponent(CoverPattern slot, PatternSemantics semantics) {
+    var material = semantics.relate(slot.concept(), "land:SurfaceComponent");
+    return material == PatternSemantics.Relation.NARROWER || material == PatternSemantics.Relation.EQUIVALENT;
   }
 
   // An alternative request can still identify one patch and window. Each branch
@@ -517,6 +531,22 @@ public final class RuleComparison {
     if (scope instanceof Group g && g.operator() == Logic.ANY)
       return g.children().stream().allMatch(c -> anchorsRequest(c, participant));
     return !requiredFacts(scope, participant).isEmpty();
+  }
+
+  private static boolean sameExtent(Clause offered, Clause requested) {
+    var windows = new java.util.HashSet<Extent>();
+    return collectExtents(offered, windows) && collectExtents(requested, windows) && windows.size() == 1;
+  }
+
+  private static boolean collectExtents(Clause clause, Set<Extent> windows) {
+    if (clause instanceof Group g) return g.children().stream().allMatch(c -> collectExtents(c, windows));
+    if (clause instanceof Typical) return true;
+    Support support;
+    if (clause instanceof Constraint c) support = c.support();
+    else if (clause instanceof Qualification q) support = q.support();
+    else return false;
+    windows.add(new Extent(support.space(), support.time()));
+    return true;
   }
 
   private static boolean sameWindow(Clause clause, Support support) {
@@ -542,7 +572,7 @@ public final class RuleComparison {
     if (refusal != null) return refusal.explanations();
     var missing = new java.util.ArrayList<String>();
     var bearers = candidate.explicitBearers();
-    if (!compareComposition(candidate, target, semantics, true).suppliesRight())
+    if (!compareComposition(candidate, target, semantics, true, closeExclusions).suppliesRight())
       missing.add("Required cover composition: " + target.composition());
     var clauses =
         target.criteria() instanceof Group group && group.operator() == Logic.ALL

@@ -275,7 +275,7 @@ The 72 native rules and nine cross-legend matches retain their definitions and c
 
 ### 7. Verify integration, then assess transfer to ECOSYSTEM
 
-**LAND instrumentation.** The [Reasoner audit tab](AUDIT.md) separates accepted rules, repository preview, isolated bundled review and the frozen comparisons. It covers the five executable catalogs and records the six additional direct comparisons involving NLCD. The original three NLCD coverage gaps and 23 peer failures remain available for rule review. Class-level evidence and observation-level integration have separate acceptance criteria.
+**LAND instrumentation.** The [Reasoner audit tab](AUDIT.md) separates accepted rules, repository preview, isolated bundled review and the frozen comparisons. It covers the five executable catalogs and records the six additional direct comparisons involving NLCD. The original three NLCD coverage gaps and 23 peer failures remain in the frozen view. The [five-catalog review](PILOT_REVIEW.md) resolves them in the executable rules. Class-level evidence and observation-level integration have separate acceptance criteria.
 
 **First integration question.** The Stage 6 actor confirmed all 187 shared-class admissions for native values. For each of those same pairs, `resolves(nativeRequest, sharedModel)` passed and `resolves(sharedRequest, nativeModel)` failed. This follows the [resolver order](#candidate-replay-and-resolver-boundary). Verify an actual classified observation in a dependent model. Distinguish discovering a model of the classification from admitting a particular observed code, and test that a mapped value alone cannot fabricate a more specific observation. Preserve directionality in LAND.
 

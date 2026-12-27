@@ -1,0 +1,147 @@
+code	level	parent	label	facts	note
+T	1		Terrestrial	Terrestrial	Dry-land setting. Nearby air and the rooting zone belong to the same system.
+F	1		Freshwater	InlandWater	The realm also contains inland salt waters. Its name alone cannot establish low salinity.
+M	1		Marine	Marine	Ocean-connected saline waters. Local salinity varies.
+S	1		Subterranean	Subterranean	Rock and subsurface cavities with absent or weak sunlight.
+A	1		Atmospheric	Atmospheric	Only the realm is listed. No biome, group or detailed profile is supplied in this release.
+TF	1		Terrestrial-Freshwater	Transitional LandWaterInterface	Interaction of land and inland water. Surface flooding can be intermittent.
+MT	1		Marine-Terrestrial	Transitional MarineLandInterface Coastal	Shore system subject to marine and terrestrial influences. Includes spray zones above high tide.
+MFT	1		Marine-Terrestrial-Freshwater	Transitional BrackishShoreInterface Coastal	Interaction of marine, terrestrial and freshwater processes. Salt concentrations vary across the shore.
+FM	1		Freshwater-Marine	Transitional InlandMarineInterface Coastal	Marine inlets with freshwater influence. Conditions can approach either end of the salinity gradient.
+SM	1		Subterranean-Marine	Transitional SubterraneanMarineInterface	Marine exchange with cavities or subsurface pathways. Some pools are open to light.
+SF	1		Subterranean-Freshwater	Transitional SubterraneanWaterInterface	Continental waters occurring below ground, including human constructions.
+F1	2	F	Rivers and streams biome	FlowingWater NaturalOrigin	Rivers and streams have a natural drainage origin. Flow can now be regulated or episodic.
+F2	2	F	Lakes biome	StandingWater NaturalOrigin	Natural lentic settings include springs and geothermal wetlands. Deliberately impounded water belongs elsewhere.
+F3	2	F	Artificial wetlands biome	Artificial Wetland	Human construction or enclosure defines the system. Cages can lie within natural water bodies.
+FM1	2	FM	Semi-confined transitional waters biome	SemiConfined	Coastal exchange may be intermittent. Uninterrupted tidal access and uniform brackish chemistry are unnecessary.
+M1	2	M	Marine shelf biome	Shelf	Includes shelf-edge upwelling. Bottom habitats form only part of the biome.
+M2	2	M	Pelagic ocean waters biome	Pelagic	Open-ocean environment including its ice interface. Only the water layers require a water column.
+M3	2	M	Deep sea floors biome	DeepSea Benthic	Deep seafloor below the photosynthetic zone. The upper depth boundary is approximate.
+M4	2	M	Anthropogenic marine biome	Artificial	Marine substrates or enclosures supplied by human activity. Food production applies only to aquafarms.
+MFT1	2	MFT	Brackish tidal biome	Tidal Depositional	Sediment accumulation under tidal influence. A delta can span multiple elevations and salinities.
+MT1	2	MT	Shorelines biome	Shore Littoral Intertidal	Natural intertidal habitats differentiated by physical substrates.
+MT2	2	MT	Supralittoral coastal biome	Supralittoral	Marine influence above ordinary tidal reach. Nutrient inputs and spray need separate evidence.
+MT3	2	MT	Anthropogenic shorelines biome	Shore Artificial	Built interfaces with the sea. The structure can extend below tidal reach.
+S1	2	S	Subterranean lithic biome	Rocky	Non-aquatic rock interiors and associated natural cavities. The moist matrix can support microbes.
+S2	2	S	Anthropogenic subterranean voids biome	Artificial Cavity	Human-made underground voids. Excavation history distinguishes these from geological cavities.
+SF1	2	SF	Subterranean freshwaters biome	NaturalOrigin	Natural subterranean waters in open cavities or within a saturated matrix.
+SF2	2	SF	Anthropogenic subterranean freshwaters biome	Artificial	Construction creates either a conduit or a void available for flooding.
+SM1	2	SM	Subterranean tidal biome	Tidal	Connection to the sea through partly or wholly submerged cavities. Attenuation of tidal motion can be strong.
+T1	2	T	Tropical-subtropical forests biome	TropicalOrSubtropical ForestOrThicket	Low-latitude woody systems. Canopy openness varies in heath forest and some units include thicket.
+T2	2	T	Temperate-boreal forests and woodlands biome	TemperateOrBoreal TreeDominated	Tree dominance includes open woodland. The warm-temperate margin can extend into the subtropics.
+T3	2	T	Shrublands and shrubby woodlands biome	NutrientLimited LowStature	Infertility or poor nutrient supply constrains production. Young rocky surfaces can lack a shrub canopy.
+T4	2	T	Savannas and grasslands biome	GrassLayer	An ecologically important grass stratum can coexist with substantial tree cover.
+T5	2	T	Deserts and semi-deserts biome	Dryland	Arid or semi-arid conditions limit production. Extreme aridity is a separate finding.
+T6	2	T	Polar/alpine (cryogenic) biome	Cryogenic	Extreme cold is the common filter at high latitude or elevation. Persistent ice is optional.
+T7	2	T	Intensive land-use biome	Anthropogenic	Human land transformation is decisive. Management may currently be extensive in derived pastures.
+TF1	2	TF	Palustrine wetlands biome	Wetland Palustrine	Wetland regime covers permanently saturated sites and rarely flooded dryland plains.
+F1.1	3	F1		Stream Upland Permanent	Perennial drainage with small upper catchments. Discharge may fluctuate.
+F1.2	3	F1		River Lowland Permanent ModerateDischarge	Small to medium lowland rivers with year-round flow. The very large discharge class is separate.
+F1.3	3	F1		FreezeThaw	Seasonal ice affects channels from streams to rivers. Flow can continue beneath ice.
+F1.4	3	F1		Stream Upland Seasonal	Strong seasonal flow contrast can include perennial channels. Complete drying is optional.
+F1.5	3	F1		River Lowland Seasonal	The flood cycle regulates river function. Repeating seasonal peaks can occur without a dry bed.
+F1.6	3	F1		River Episodic Dryland Intermittent	Irregular desert floods supply pulses of resources. A fixed annual return period is unjustified.
+F1.7	3	F1		River Lowland Permanent HighDischarge	Sustained exceptional throughflow distinguishes the largest rivers. Measurement support is unresolved.
+F2.1	3	F2		Lake Permanent Freshwater LargeBasin	Large volume and habitat diversity matter. The often cited area boundary is approximate here.
+F2.10	3	F2		Lake Subglacial	Overlying persistent ice distinguishes this habitat from surface freeze and thaw.
+F2.2	3	F2		Lake Permanent Freshwater SmallBasin	Includes ponds and transitional sizes. Basin size is qualitative in this rule.
+F2.3	3	F2		Lake Seasonal Intermittent Freshwater	Recurrent wet and dry phases affect basin communities. No fixed duration of exposure is assumed.
+F2.4	3	F2		Lake FreezeThaw Freshwater	Seasonal surface ice and thaw are diagnostic. Persistence of liquid water at depth varies.
+F2.5	3	F2		Lake Intermittent Ephemeral Freshwater	Brief freshwater pulses interrupt extended dry periods. Filling can be irregular.
+F2.6	3	F2		Lake Permanent SalineWater	Includes alkaline soda lakes. A universal solute or sodium concentration would be too restrictive.
+F2.7	3	F2		Lake Intermittent Ephemeral SalineWater	Long dry phases alternate with saline waters. Concentration varies during filling and evaporation.
+F2.8	3	F2		Spring GroundwaterFed Artesian	Artesian discharge supports an isolated wet habitat. No thermal condition is required.
+F2.9	3	F2		GroundwaterFed ThermalWater	Heat from deep circulation supports pools and associated wetlands. Includes geysers and mud pots.
+F3.1	3	F3		Reservoir StandingWater Freshwater LargeBasin	A dam impounds a river. Typical depth and thermal layering vary among reservoirs.
+F3.2	3	F3		StandingWater ShallowWater	Shallow open water includes farm dams, treatment ponds and excavated pools. Nutrient supply varies.
+F3.3	3	F3		Cultivated Cropland Rice Managed StandingWater	Flooded rice is the defining use. Rain-fed and permanently flooded paddies preclude mandatory irrigation or seasonal exposure.
+F3.4	3	F3		Aquaculture Managed Freshwater	Freshwater production can use tanks, ponds or enclosures. No single flow regime follows.
+F3.5	3	F3		Canal FlowingWater	Engineered water conveyance includes ditches and drains. Flow may stop.
+FM1.1	3	FM1		DeepWater Inlet	Deep coastal basins exchange with marine waters. A glacial origin is common but optional.
+FM1.2	3	FM1		Estuarine OpenConnection	River and marine inputs mix through a persistently open entrance. Includes bays.
+FM1.3	3	FM1		Lagoon IntermittentConnection ShallowWater	Access to the sea alternates. Closure need not mean a dry basin.
+M1.1	3	M1		Benthic SeagrassHabitat Seagrass	Flowering plants form the meadow. Most examples are subtidal, with no single sediment grade required.
+M1.10	3	M1		Benthic BiogenicSubstrate CorallineAlgae	Unattached calcareous algae build the bed. The underlying sediment can vary.
+M1.2	3	M1		Benthic Subtidal HardSubstrate Kelp	Large brown algae structure the canopy. Local upwelling can extend the usual climatic range.
+M1.3	3	M1		Benthic BiogenicSubstrate Photic Coral	Reef-building corals depend on enough light for their symbionts. Deep coral habitat differs.
+M1.4	3	M1		Benthic BiogenicSubstrate Shellfish	Molluscs create the structure in intertidal or subtidal settings. Species and elevation vary.
+M1.5	3	M1		Benthic Subtidal SuspensionFeeding LightLimited	Animal aggregations filter the water under limited light. No particular animal taxon is universal.
+M1.6	3	M1		Benthic Subtidal HardSubstrate Rocky SparseOrAbsentMacroalgalCanopy	Rock supports a reef community outside dense kelp canopy. Small algae can still be abundant.
+M1.7	3	M1		Benthic Subtidal Sandy	Unconsolidated sand supports the communities. Substrate mobility varies.
+M1.8	3	M1		Benthic Subtidal Muddy	Fine soft sediment accumulates under relatively weak water movement.
+M1.9	3	M1		WaterColumn Upwelling	Ascending water supplies nutrients at shelf margins. A benthic substrate is unnecessary.
+M2.1	3	M2		WaterColumn Photic	Surface waters receive light sufficient for primary production. The lower limit varies.
+M2.2	3	M2		WaterColumn Twilight	Limited sunlight remains below the productive surface layer. Depth is approximate.
+M2.3	3	M2		WaterColumn DeepSea Aphotic Bathypelagic	Dark ocean water above abyssal depths. No universal depth cutoff is encoded.
+M2.4	3	M2		WaterColumn DeepSea Aphotic Abyssal	Very deep dark water occupies the abyssal range. This describes water, independent of bottom type.
+M2.5	3	M2		MarineIce SeaIce Polar	Freezing seawater provides habitat. This includes persistent as well as seasonal ice.
+M3.1	3	M3		Slope	The seabed descends from the shelf margin. A slope can cross several depth bands.
+M3.2	3	M3		Canyon	Incised terrain channels material downslope. Its bottom composition varies.
+M3.3	3	M3		Abyssal Plain	Low relief and abyssal depth define the setting. Fine sediment is widespread.
+M3.4	3	M3		ElevatedRelief	Seabed highs alter currents. A volcanic origin is unnecessary.
+M3.5	3	M3		BiogenicSubstrate SuspensionFeeding	Animals filtering suspended resources build the three-dimensional habitat.
+M3.6	3	M3		Hadal	Trenches and troughs reach extreme depths. A specific sediment is unnecessary.
+M3.7	3	M3		Chemosynthesis	Chemically fuelled primary production sustains these communities across diverse substrates.
+M4.1	3	M4		Benthic HardSubstrate SubmergedStructure	Constructed material supports attached organisms, including on abandoned wrecks.
+M4.2	3	M4		Aquaculture Managed	Enclosed cultivation includes animals and plants. The installation can be suspended.
+MFT1.1	3	MFT1		Delta Mosaic	River sediment builds a coastal complex. Different parts can be fresh, saline or dry.
+MFT1.2	3	MFT1		Wetland Littoral Intertidal Mangrove	The profile identifies mangrove vegetation. This can have shrub or tree stature.
+MFT1.3	3	MFT1		Wetland Littoral Intertidal Marsh SaltTolerant	Salt-tolerant wetland vegetation includes reedbeds. A true salt marsh is one option.
+MT1.1	3	MT1		HardSubstrate Rocky Consolidated	Continuous or stable rock provides attachment surfaces. Mobile shore stones are separate.
+MT1.2	3	MT1		Muddy	Fine sediment settles in sheltered tidal settings. River input is common.
+MT1.3	3	MT1		Sandy	Sand dominates beaches, spits and bars. A beach landform is optional.
+MT1.4	3	MT1		HardSubstrate MobileStones	Waves rearrange boulders or cobbles. Individual clasts can bear attached organisms.
+MT2.1	3	MT2		SaltSpray Vegetated	Salt exposure and water stress affect low coastal vegetation. Forest can also occur.
+MT2.2	3	MT2		AnimalColony MarineNutrientInput	Concentrated birds or mammals transfer resources inland. Ground cover varies.
+MT3.1	3	MT3		CoastalInfrastructure	Built structures host coastal communities. Their vertical extent and material vary.
+S1.1	3	S1		Cave Cavity AirFilled NaturalOrigin	A natural underground chamber is open to air. Humidity varies.
+S1.2	3	S1		RockMatrix	Life occupies rock pores and fractures. A large cave opening is unnecessary.
+S2.1	3	S2		AirFilled	Excavation leaves an air space. Flooded workings have a different water regime.
+SF1.1	3	SF1		Cavity Inundated	Water occupies underground openings. Flow can range from still pools to streams.
+SF1.2	3	SF1		Groundwater	Water saturates rock or sediment pores. Large open chambers are unnecessary.
+SF2.1	3	SF2		FlowingWater Conduit	An enclosed or channelled water supply passes underground. Delivery can be intermittent.
+SF2.2	3	SF2		Cavity Inundated	Water occupies former excavations. Slow flow and seepage are possible.
+SM1.1	3	SM1		Cave Cavity Anchialine	Exchange through rock connects a cave to seawater. Salinity changes with depth.
+SM1.2	3	SM1		Anchialine Pool BrackishWater	A pool open to the atmosphere connects to the sea below ground.
+SM1.3	3	SM1		Cave Cavity WaveExposed Coastal	Wave erosion opens a cave directly to the sea. Light can reach part of the cavity.
+T1.1	3	T1		Forest TreeDominated Evergreen ClosedCanopy Humid Lowland Rainforest	Humid lowlands support layered evergreen stands. Elevational limits are regional.
+T1.2	3	T1		ClosedCanopy SeasonalDrought	Drought shapes deciduous or partly deciduous stands. Thickets need not reach forest stature.
+T1.3	3	T1		Forest TreeDominated Evergreen ClosedCanopy Humid Montane Rainforest	Moist mountain conditions support evergreen canopies and abundant epiphytes.
+T1.4	3	T1		Forest TreeDominated Evergreen Tropical Acidic Sandy NutrientLimited	Infertile acid sands support distinctive forest. The full profile allows open as well as closed canopies.
+T2.1	3	T2		Cold ShortGrowingSeason	Cold restricts the growth period at high latitudes or high elevations. Both deciduous and evergreen trees occur.
+T2.2	3	T2		Forest Temperate ClosedCanopy Broadleaved Deciduous	Winter leaf loss predominates. The profile also allows a minority evergreen component.
+T2.3	3	T2		Forest Temperate ClosedCanopy Rainforest Humid Oceanic	Cool maritime rainfall sustains the forest. Both evergreen and partly deciduous trees occur.
+T2.4	3	T2		Forest ClosedCanopy Laurophyll Humid Evergreen	Warm, humid stands have laurel-like leaves. The range extends towards subtropical climates.
+T2.5	3	T2		Forest Temperate Humid FireDependent	Fire maintains the structure of moist forests. Several canopy layers can coexist.
+T2.6	3	T2		Temperate FireDependent Sclerophyll SeasonalDrought	Warm-season water stress and fire shape hard-leaved trees. Stand openness varies.
+T3.1	3	T3		Tropical SeasonalDrought Sclerophyll	Shrubs are important even in low open forest or grassy forms. Winter drought is characteristic.
+T3.2	3	T3		Temperate SeasonalDrought Sclerophyll Shrubland	Tough-leaved shrubs tolerate seasonal water deficit. Heath is one possible expression.
+T3.3	3	T3		Temperate Humid Oceanic Heathland Shrubland	Cool maritime conditions support a low ericoid canopy and graminoids.
+T3.4	3	T3		Rocky CryptogamDominated	Lichens and bryophytes colonise skeletal material. A shrub layer is optional.
+T4.1	3	T4		Savanna HerbivoryDriven	Large herbivores maintain an open grass and tree system. Fire can also occur.
+T4.2	3	T4		Savanna FireDependent Tussock	Fire limits woody dominance within a tussock grass matrix.
+T4.3	3	T4		Savanna Woodland OpenCanopy Hummock NutrientLimited	Hummock grasses structure open woodland on infertile sites. Current distribution is Australian.
+T4.4	3	T4		Woodland Temperate OpenCanopy	Widely separated temperate trees overlie a grass layer. A grassy woodland can retain large trees.
+T4.5	3	T4		Grassland Herbaceous Temperate Subhumid Tussock	Temperate tussocks and forbs dominate. Scattered woody plants are possible.
+T5.1	3	T5		Steppe	Low perennial herbs or shrubs occupy semi-desert steppe. Neither life form alone is necessary.
+T5.2	3	T5		SucculentOrThorny	Succulence or defensive spines characterise the flora. Requiring both would overconstrain.
+T5.3	3	T5		Arid Hot Sandy Sclerophyll NutrientLimited	Heat and nutrient-poor sands favour hard-leaved vegetation with hummock grasses.
+T5.4	3	T5		Cool FreezeThaw	Cold winters bring freezing to dry open shrub and grass systems.
+T5.5	3	T5		Arid Hyperarid LowCover	Extreme water deficit sustains at most sparse plant cover.
+T6.1	3	T6		PerennialSnowOrIce	Persistent frozen cover includes perennial snowfields and flowing glaciers.
+T6.2	3	T6		Rocky SkeletalSubstrate	Exposed mineral surfaces occur in polar or high mountain settings. Permanent ice is absent.
+T6.3	3	T6		Polar	Polar low vegetation ranges from tundra to desert. Continuous plant cover is unnecessary.
+T6.4	3	T6		Montane HighMountain Alpine TemperateOrBoreal	Grass and shrub communities above treeline include sites on boreal mountains.
+T6.5	3	T6		Montane HighMountain Alpine Tropical Herbaceous	Cold tropical heights support grasses and other herbs. Rosette forms can rise above the sward.
+T7.1	3	T7		Managed Cultivated Cropland Annual	Annual crops dominate cultivated fields. Neither irrigation nor a particular crop follows.
+T7.2	3	T7		Managed Cultivated Grassland Herbaceous Sown	Sown forage is intensively managed. Harvest can substitute for animal grazing.
+T7.3	3	T7		Managed Planted Plantation WoodyPerennial	Planting or sowing establishes perennial wood crops. Includes forms outside timber forestry.
+T7.4	3	T7		BuiltEnvironment	Buildings and infrastructure organise settlement or industrial mosaics. Vegetated patches may remain.
+T7.5	3	T7		SecondaryVegetation LowInput	Grass or shrub communities follow conversion for agriculture. Present grazing is optional.
+TF1.1	3	TF1		Tropical Forest TreeDominated ClosedCanopy Evergreen	Tropical wet forests include river margins and peat swamps. Peat is optional.
+TF1.2	3	TF1		TemperateOrSubtropical ForestOrThicket	Wet forests grade into thickets. Floods or groundwater can supply the water.
+TF1.3	3	TF1		Marsh Freshwater Permanent Inundated Herbaceous HelophyteBed	Emergent plants dominate in shallow standing water with persistent flooding.
+TF1.4	3	TF1		Marsh Floodplain Seasonal Intermittent	Repeated seasonal flooding alternates with exposure. Woody plants can occur.
+TF1.5	3	TF1		Floodplain Dryland Episodic Intermittent	Irregular flooding interrupts potentially long dry periods. A marsh is optional.
+TF1.6	3	TF1		Mire Peatland Bog Acidic Waterlogged	Acidic peat builds under extensive saturation. Some water can come from sources other than direct precipitation.
+TF1.7	3	TF1		Mire Peatland Fen Minerotrophic	Mineral-bearing inflows support fen peat. Nutrient status and surface wetness vary.

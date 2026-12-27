@@ -1,0 +1,21 @@
+code	peerExceptions	acceptedRequests
+11	-	SurfaceWater=1
+12	-	SnowOrIce=1 PerennialSnowOrIce=0
+21	-	Vegetation=2 HerbaceousCover=2 ArtificialSurface=2 Graminoids=2
+22	-	Vegetation=2 ArtificialSurface=2 SealedSurface=2
+23	-	Vegetation=2 ArtificialSurface=2 SealedSurface=2
+24	-	ArtificialSurface=3 SealedSurface=2
+31	-	ExposedMineral=1
+41	-	Vegetation=6 WoodyCover=5 Trees=4 DominantTrees=3
+42	-	Vegetation=6 WoodyCover=5 Trees=4 DominantTrees=3
+43	-	Vegetation=7 WoodyCover=6 Trees=5 DominantTrees=4
+52	-	Vegetation=5 WoodyCover=4
+71	-	Vegetation=3 HerbaceousCover=2
+81	-	Vegetation=3 HerbaceousCover=2
+82	-	Cropland=1
+90	-	Vegetation=2 WoodyCover=1 WetGround=3
+95	-	Vegetation=3 HerbaceousCover=2 WetGround=4 WetHerbaceousCover=2
+51	-	Vegetation=6 WoodyCover=5 Shrubs=4
+72	-	Vegetation=4 HerbaceousCover=3
+73	-	Vegetation=3 Cryptogams=2
+74	-	Vegetation=3 Cryptogams=2

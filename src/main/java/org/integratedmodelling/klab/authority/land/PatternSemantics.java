@@ -60,7 +60,7 @@ public interface PatternSemantics {
   /** The configuration's direct identity arguments assert presence on the classified patch. */
   default boolean isArealCoverage(String configuration) {
     return switch (configuration) {
-      case "land:ArealCoverage", "land:ContinuousCoverage", "land:DiscontinuousCoverage" -> true;
+      case "earth:ArealCoverage", "land:ArealCoverage", "land:ContinuousCoverage", "land:DiscontinuousCoverage" -> true;
       default -> false;
     };
   }
@@ -70,6 +70,6 @@ public interface PatternSemantics {
    * without accepting it as proof of the required arrangement.
    */
   default boolean requiresOnlyArealPresence(String configuration) {
-    return "land:ArealCoverage".equals(configuration);
+    return "land:ArealCoverage".equals(configuration) || "earth:ArealCoverage".equals(configuration);
   }
 }

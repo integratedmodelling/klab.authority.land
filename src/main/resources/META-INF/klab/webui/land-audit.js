@@ -1,5 +1,5 @@
 // Generated from LandAudit.vue and its local modules with tools/build-audit.mjs
-import { Fragment, computed, createCommentVNode, createElementBlock, createElementVNode, createTextVNode, normalizeClass, onActivated, onBeforeUnmount, onDeactivated, onMounted, openBlock, ref, renderList, shallowRef, toDisplayString, unref, vModelSelect, vModelText, watch, withDirectives, withModifiers } from "vue";
+import { Fragment, computed, createBlock, createCommentVNode, createElementBlock, createElementVNode, createTextVNode, createVNode, nextTick, normalizeClass, onActivated, onBeforeUnmount, onDeactivated, onMounted, openBlock, ref, renderList, resolveComponent, shallowRef, toDisplayString, unref, vModelCheckbox, vModelSelect, vModelText, watch, withDirectives, withKeys, withModifiers } from "vue";
 
 //#region src/main/webui/land-audit-reference.json
 var land_audit_reference_default = {
@@ -1562,6 +1562,1822 @@ var land_audit_reference_default = {
 };
 
 //#endregion
+//#region src/main/webui/RuleCondition.vue
+const _hoisted_1$2 = ["data-kind", "aria-label"];
+const _hoisted_2$2 = { class: "row heading" };
+const _hoisted_3$2 = ["value"];
+const _hoisted_4$2 = ["disabled"];
+const _hoisted_5$2 = ["disabled"];
+const _hoisted_6$2 = { key: 0 };
+const _hoisted_7$2 = ["value"];
+const _hoisted_8$2 = ["value"];
+const _hoisted_9$2 = { key: 0 };
+const _hoisted_10$2 = { class: "row" };
+const _hoisted_11$2 = { class: "note" };
+const _hoisted_12$2 = ["value"];
+const _hoisted_13$2 = { class: "row" };
+const _hoisted_14$2 = ["title"];
+const _hoisted_15$2 = ["value"];
+const _hoisted_16$2 = {
+	key: 0,
+	value: "absent"
+};
+const _hoisted_17$2 = ["aria-label"];
+const _hoisted_18$2 = {
+	key: 0,
+	class: "row"
+};
+const _hoisted_19$2 = ["value", "onChange"];
+const _hoisted_20$2 = ["value"];
+const _hoisted_21$2 = { key: 1 };
+const _hoisted_22$2 = ["value"];
+const _hoisted_23$2 = ["value"];
+const _hoisted_24$2 = { class: "row limits" };
+const _hoisted_25$2 = [
+	"aria-label",
+	"value",
+	"disabled",
+	"onChange"
+];
+const _hoisted_26$2 = { value: "inclusive" };
+const _hoisted_27$2 = { value: "exclusive" };
+const _hoisted_28$2 = [
+	"aria-label",
+	"value",
+	"onInput"
+];
+const _hoisted_29$2 = {
+	key: 0,
+	class: "warning",
+	role: "alert"
+};
+const _hoisted_30$2 = { key: 1 };
+const _hoisted_31$2 = { key: 2 };
+const _hoisted_32$2 = {
+	key: 3,
+	class: "row"
+};
+const _hoisted_33$2 = { class: "bound" };
+const _hoisted_34$1 = ["value"];
+const _hoisted_35$1 = ["value"];
+const _hoisted_36$1 = ["value"];
+const _hoisted_37$1 = ["value"];
+const _hoisted_38$1 = ["value", "onChange"];
+const _hoisted_39$1 = ["value"];
+const _hoisted_40$1 = { key: 1 };
+const _hoisted_41$1 = { key: 0 };
+const _hoisted_42$1 = ["onKeydown"];
+const _hoisted_43$1 = { class: "row" };
+const _hoisted_44$1 = { role: "status" };
+const _hoisted_45$1 = { class: "results" };
+const _hoisted_46$1 = ["onClick"];
+const _hoisted_47$1 = {
+	key: 4,
+	class: "row actions"
+};
+const Audit$2 = {
+	__name: "RuleCondition",
+	props: {
+		clause: {
+			type: Object,
+			required: true
+		},
+		participants: {
+			type: Array,
+			required: true
+		},
+		vocabulary: {
+			type: Array,
+			required: true
+		},
+		depth: {
+			type: Number,
+			default: 0
+		},
+		removable: Boolean,
+		allowTypical: {
+			type: Boolean,
+			default: true
+		}
+	},
+	emits: ["replace"],
+	setup(__props, { emit: __emit }) {
+		const props = __props;
+		const emit = __emit;
+		const patch = (fields) => emit("replace", {
+			...props.clause,
+			...fields
+		});
+		const isGroup = computed(() => props.clause.kind === "group");
+		const duration = computed(() => props.clause.kind === "durationWhere");
+		const item = computed(() => duration.value ? props.clause.condition : props.clause);
+		const patchItem = (fields) => duration.value ? patch({ condition: {
+			...item.value,
+			...fields
+		} }) : patch(fields);
+		const name = (value) => String(value ?? "").split(":").pop().replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[-_]/g, " ");
+		const subject = (p) => name(p.id) + (p.bearer ? " (" + name(p.bearer) + ")" : "");
+		const reference = (c) => c.condition?.observable || c.predicate || c.observable || c.concept || c.relation;
+		const kinds = {
+			qualification: "Characteristic",
+			constraint: "Measurement",
+			durationWhere: "Duration",
+			occurrent: "Event or process",
+			relationship: "Relationship"
+		};
+		const units = {
+			"1": "unitless",
+			ha: "hectares",
+			m: "metres",
+			"ha^-1": "per hectare",
+			month: "months",
+			year: "years",
+			d: "days",
+			s: "seconds"
+		};
+		const title = (c) => c.kind === "group" ? "group" : c.kind === "typical" ? "description" : name(reference(c));
+		const hasTypical = (c) => c.kind === "typical" || c.children?.some(hasTypical);
+		const containsTypical = computed(() => hasTypical(props.clause));
+		const canAdd = computed(() => props.depth < 31 && (!isGroup.value || props.clause.children.length < 128));
+		const matching = computed(() => props.vocabulary.find((v) => v.kind === props.clause.kind && v.reference === reference(props.clause) && (v.type === item.value.type || !item.value.type)));
+		function decimal(value) {
+			const parts = /^(-?)(\d+)(?:\.(\d+))?E([+-]?\d{1,3})$/.exec(value);
+			if (!parts) return value ?? "";
+			const [, sign, whole, fraction = "", exponent] = parts;
+			const digits = whole + fraction, point = whole.length + Number(exponent);
+			return sign + (point <= 0 ? "0." + "0".repeat(-point) + digits : point >= digits.length ? digits.padEnd(point, "0") : digits.slice(0, point) + "." + digits.slice(point));
+		}
+		function bound(key, text) {
+			const value = text.trim();
+			patchItem({
+				[key]: value || null,
+				...!value ? { [key + "Inclusive"]: false } : {}
+			});
+		}
+		const contextLabel = (support) => [
+			support.space,
+			support.time,
+			support.aggregation
+		].map(name).join(" · ");
+		const contexts = computed(() => {
+			if (!item.value.support) return [];
+			return (duration.value ? [item.value, props.clause] : [item.value]).map((current) => {
+				const options = /* @__PURE__ */ new Map([[contextLabel(current.support), current.support]]);
+				for (const { template } of props.vocabulary) {
+					const sample = current.kind === "constraint" && template?.condition ? template.condition : template;
+					if (sample?.kind !== current.kind || sample.unit !== current.unit || !sample.support) continue;
+					if (reference(sample) !== reference(current) || sample.type !== current.type) continue;
+					if (duration.value && sample.support.space !== current.support.space) continue;
+					options.set(contextLabel(sample.support), sample.support);
+				}
+				return {
+					selected: contextLabel(current.support),
+					options
+				};
+			});
+		});
+		function changeContext(index, key) {
+			(index === 0 ? patchItem : patch)({ support: contexts.value[index].options.get(key) });
+		}
+		function setOperator(operator) {
+			patch({
+				operator,
+				minimum: operator === "AT_LEAST" ? 1 : 0
+			});
+		}
+		function setChild(index, replacement) {
+			const children = [...props.clause.children];
+			if (replacement) children[index] = replacement;
+			else children.splice(index, 1);
+			patch({
+				children,
+				minimum: Math.min(props.clause.minimum, children.length)
+			});
+		}
+		const picker = ref(""), search = ref(null), query = ref(""), opener = ref(null);
+		function openPicker(mode, event) {
+			opener.value = event.currentTarget;
+			picker.value = mode;
+			query.value = "";
+			nextTick(() => search.value?.focus());
+		}
+		function closePicker() {
+			picker.value = "";
+			nextTick(() => opener.value?.focus());
+		}
+		const choices = computed(() => {
+			const words = query.value.toLowerCase().trim().split(/\s+/);
+			return props.vocabulary.filter((v) => {
+				if (!v.template || !kinds[v.kind]) return false;
+				const text = [
+					v.label,
+					v.reference,
+					v.type,
+					kinds[v.kind],
+					v.unit
+				].join(" ").toLowerCase();
+				return words.every((word) => text.includes(word));
+			}).sort((a, b) => a.label.localeCompare(b.label));
+		});
+		function choose(choice) {
+			const addition = JSON.parse(JSON.stringify(choice.template));
+			const leaf = addition.condition || addition;
+			const ids = props.participants.map((p) => p.id);
+			const existing = picker.value === "change" ? item.value : {};
+			const bind = (id, fallback = ids[0]) => ids.includes(id) ? id : fallback;
+			if (leaf.kind === "relationship") {
+				leaf.source = bind(existing.source ?? leaf.source);
+				leaf.target = bind(existing.target ?? leaf.target, ids.find((id) => id !== leaf.source) ?? ids[0]);
+			} else leaf.participant = bind(existing.participant ?? leaf.participant);
+			if (existing.kind === leaf.kind && "present" in existing && (choice.deniable || leaf.kind === "occurrent")) leaf.present = existing.present;
+			const next = picker.value === "group" ? {
+				kind: "group",
+				operator: "ANY",
+				minimum: 0,
+				children: [addition]
+			} : addition;
+			if (picker.value === "change") emit("replace", next);
+			else if (isGroup.value) patch({ children: [...props.clause.children, next] });
+			else emit("replace", {
+				kind: "group",
+				operator: "ALL",
+				minimum: 0,
+				children: [props.clause, next]
+			});
+			closePicker();
+		}
+		return (_ctx, _cache) => {
+			const _component_RuleCondition = resolveComponent("RuleCondition", true);
+			return openBlock(), createElementBlock("div", {
+				class: "rule-condition",
+				"data-kind": __props.clause.kind,
+				role: "group",
+				"aria-label": isGroup.value ? "Condition group" : matching.value?.label || title(__props.clause)
+			}, [isGroup.value ? (openBlock(), createElementBlock(Fragment, { key: 0 }, [
+				createElementVNode("div", _hoisted_2$2, [
+					createElementVNode("label", null, [_cache[21] || (_cache[21] = createTextVNode("Match ", -1)), createElementVNode("select", {
+						"aria-label": "Match conditions",
+						value: __props.clause.operator,
+						onChange: _cache[0] || (_cache[0] = ($event) => setOperator($event.target.value))
+					}, [
+						_cache[20] || (_cache[20] = createElementVNode("option", { value: "ALL" }, "All conditions", -1)),
+						createElementVNode("option", {
+							value: "ANY",
+							disabled: containsTypical.value
+						}, "Any condition", 8, _hoisted_4$2),
+						createElementVNode("option", {
+							value: "AT_LEAST",
+							disabled: containsTypical.value
+						}, "At least", 8, _hoisted_5$2)
+					], 40, _hoisted_3$2)]),
+					__props.clause.operator === "AT_LEAST" ? (openBlock(), createElementBlock("label", _hoisted_6$2, [createElementVNode("select", {
+						"aria-label": "Minimum count",
+						value: __props.clause.minimum,
+						onChange: _cache[1] || (_cache[1] = ($event) => patch({ minimum: Number($event.target.value) }))
+					}, [(openBlock(true), createElementBlock(Fragment, null, renderList(__props.clause.children.length, (count) => {
+						return openBlock(), createElementBlock("option", {
+							key: count,
+							value: count
+						}, toDisplayString(count), 9, _hoisted_8$2);
+					}), 128))], 40, _hoisted_7$2), createTextVNode(" of " + toDisplayString(__props.clause.children.length), 1)])) : createCommentVNode("v-if", true),
+					__props.removable ? (openBlock(), createElementBlock("button", {
+						key: 1,
+						type: "button",
+						class: "link remove",
+						onClick: _cache[2] || (_cache[2] = ($event) => emit("replace", null))
+					}, "Remove group")) : createCommentVNode("v-if", true)
+				]),
+				containsTypical.value ? (openBlock(), createElementBlock("small", _hoisted_9$2, "Only required conditions count. Keep descriptions outside groups of alternatives.")) : createCommentVNode("v-if", true),
+				createElementVNode("div", { class: normalizeClass(["children", { nested: __props.depth > 0 && __props.depth < 5 }]) }, [(openBlock(true), createElementBlock(Fragment, null, renderList(__props.clause.children, (child, index) => {
+					return openBlock(), createBlock(_component_RuleCondition, {
+						key: index + ":" + title(child),
+						clause: child,
+						depth: __props.depth + 1,
+						participants: __props.participants,
+						vocabulary: __props.vocabulary,
+						removable: __props.clause.children.length > 1,
+						"allow-typical": __props.allowTypical && __props.clause.operator === "ALL",
+						onReplace: ($event) => setChild(index, $event)
+					}, null, 8, [
+						"clause",
+						"depth",
+						"participants",
+						"vocabulary",
+						"removable",
+						"allow-typical",
+						"onReplace"
+					]);
+				}), 128))], 2)
+			], 64)) : __props.clause.kind === "typical" ? (openBlock(), createElementBlock(Fragment, { key: 1 }, [
+				createElementVNode("div", _hoisted_10$2, [
+					_cache[22] || (_cache[22] = createElementVNode("strong", null, "Typical description", -1)),
+					createElementVNode("button", {
+						type: "button",
+						class: "link",
+						onClick: _cache[3] || (_cache[3] = ($event) => emit("replace", __props.clause.criterion))
+					}, "Make required"),
+					__props.removable ? (openBlock(), createElementBlock("button", {
+						key: 0,
+						type: "button",
+						class: "link remove",
+						onClick: _cache[4] || (_cache[4] = ($event) => emit("replace", null))
+					}, "Remove description")) : createCommentVNode("v-if", true)
+				]),
+				createElementVNode("label", _hoisted_11$2, [_cache[23] || (_cache[23] = createTextVNode("Why is this typical? ", -1)), createElementVNode("input", {
+					type: "text",
+					value: __props.clause.note,
+					maxlength: "8192",
+					required: "",
+					onInput: _cache[5] || (_cache[5] = ($event) => patch({ note: $event.target.value }))
+				}, null, 40, _hoisted_12$2)]),
+				createVNode(_component_RuleCondition, {
+					clause: __props.clause.criterion,
+					participants: __props.participants,
+					vocabulary: __props.vocabulary,
+					depth: __props.depth + 1,
+					"allow-typical": false,
+					onReplace: _cache[6] || (_cache[6] = ($event) => patch({ criterion: $event }))
+				}, null, 8, [
+					"clause",
+					"participants",
+					"vocabulary",
+					"depth"
+				])
+			], 64)) : (openBlock(), createElementBlock(Fragment, { key: 2 }, [
+				createElementVNode("div", _hoisted_13$2, [
+					createElementVNode("strong", { title: reference(__props.clause) }, toDisplayString(matching.value?.label || title(__props.clause)), 9, _hoisted_14$2),
+					item.value.kind === "qualification" || item.value.kind === "occurrent" ? (openBlock(), createElementBlock("select", {
+						key: 0,
+						"aria-label": "Presence",
+						value: item.value.present ? "present" : "absent",
+						onChange: _cache[7] || (_cache[7] = ($event) => patch({ present: $event.target.value === "present" }))
+					}, [_cache[24] || (_cache[24] = createElementVNode("option", { value: "present" }, "Must be present", -1)), item.value.kind === "occurrent" || matching.value?.deniable || !item.value.present ? (openBlock(), createElementBlock("option", _hoisted_16$2, "Must be absent")) : createCommentVNode("v-if", true)], 40, _hoisted_15$2)) : createCommentVNode("v-if", true),
+					createElementVNode("button", {
+						type: "button",
+						class: "link",
+						onClick: _cache[8] || (_cache[8] = ($event) => openPicker("change", $event))
+					}, "Change"),
+					__props.removable ? (openBlock(), createElementBlock("button", {
+						key: 1,
+						type: "button",
+						class: "link remove",
+						"aria-label": "Remove " + title(__props.clause),
+						onClick: _cache[9] || (_cache[9] = ($event) => emit("replace", null))
+					}, "Remove", 8, _hoisted_17$2)) : createCommentVNode("v-if", true)
+				]),
+				item.value.kind === "relationship" ? (openBlock(), createElementBlock("div", _hoisted_18$2, [(openBlock(), createElementBlock(Fragment, null, renderList(["source", "target"], (key) => {
+					return createElementVNode("label", { key }, [createTextVNode(toDisplayString(key === "source" ? "From" : "To") + " ", 1), createElementVNode("select", {
+						value: item.value[key],
+						onChange: ($event) => patch({ [key]: $event.target.value })
+					}, [(openBlock(true), createElementBlock(Fragment, null, renderList(__props.participants, (p) => {
+						return openBlock(), createElementBlock("option", {
+							key: p.id,
+							value: p.id
+						}, toDisplayString(subject(p)), 9, _hoisted_20$2);
+					}), 128))], 40, _hoisted_19$2)]);
+				}), 64))])) : __props.participants.length > 1 || item.value.participant !== __props.participants[0]?.id ? (openBlock(), createElementBlock("label", _hoisted_21$2, [_cache[25] || (_cache[25] = createTextVNode("Applies to ", -1)), createElementVNode("select", {
+					value: item.value.participant,
+					onChange: _cache[10] || (_cache[10] = ($event) => patchItem({ participant: $event.target.value }))
+				}, [(openBlock(true), createElementBlock(Fragment, null, renderList(__props.participants, (p) => {
+					return openBlock(), createElementBlock("option", {
+						key: p.id,
+						value: p.id
+					}, toDisplayString(subject(p)), 9, _hoisted_23$2);
+				}), 128))], 40, _hoisted_22$2)])) : createCommentVNode("v-if", true),
+				item.value.kind === "constraint" ? (openBlock(), createElementBlock(Fragment, { key: 2 }, [createElementVNode("div", _hoisted_24$2, [(openBlock(), createElementBlock(Fragment, null, renderList(["minimum", "maximum"], (key) => {
+					return createElementVNode("div", {
+						class: "bound",
+						key
+					}, [createElementVNode("select", {
+						"aria-label": key === "minimum" ? "Lower bound" : "Upper bound",
+						value: item.value[key + "Inclusive"] ? "inclusive" : "exclusive",
+						disabled: item.value[key] == null,
+						onChange: ($event) => patchItem({ [key + "Inclusive"]: $event.target.value === "inclusive" })
+					}, [createElementVNode("option", _hoisted_26$2, toDisplayString(key === "minimum" ? "At least" : "At most"), 1), createElementVNode("option", _hoisted_27$2, toDisplayString(key === "minimum" ? "More than" : "Less than"), 1)], 40, _hoisted_25$2), createElementVNode("input", {
+						type: "text",
+						inputmode: "decimal",
+						"aria-label": key === "minimum" ? "Minimum" : "Maximum",
+						value: decimal(item.value[key]),
+						placeholder: "No limit",
+						onInput: ($event) => bound(key, $event.target.value)
+					}, null, 40, _hoisted_28$2)]);
+				}), 64))]), item.value.minimum == null && item.value.maximum == null ? (openBlock(), createElementBlock("small", _hoisted_29$2, "Enter at least one limit.")) : item.value.unit === "1" && item.value.observable.includes("Fraction") ? (openBlock(), createElementBlock("small", _hoisted_30$2, "Use a fraction from 0 to 1. For example, 0.8 means 80%.")) : (openBlock(), createElementBlock("small", _hoisted_31$2, toDisplayString(item.value.unit === "1" ? "Unitless value" : "Measured in " + (units[item.value.unit] || item.value.unit)) + ". Leave a limit blank to remove it.", 1))], 64)) : createCommentVNode("v-if", true),
+				duration.value ? (openBlock(), createElementBlock("div", _hoisted_32$2, [
+					createElementVNode("div", _hoisted_33$2, [createElementVNode("select", {
+						"aria-label": "Duration bound",
+						value: __props.clause.minimumInclusive ? "inclusive" : "exclusive",
+						onChange: _cache[11] || (_cache[11] = ($event) => patch({ minimumInclusive: $event.target.value === "inclusive" }))
+					}, [..._cache[26] || (_cache[26] = [createElementVNode("option", { value: "inclusive" }, "For at least", -1), createElementVNode("option", { value: "exclusive" }, "For over", -1)])], 40, _hoisted_34$1), createElementVNode("input", {
+						type: "text",
+						inputmode: "decimal",
+						"aria-label": "Minimum duration",
+						value: decimal(__props.clause.minimum),
+						onInput: _cache[12] || (_cache[12] = ($event) => patch({ minimum: $event.target.value.trim() }))
+					}, null, 40, _hoisted_35$1)]),
+					createElementVNode("label", null, [_cache[27] || (_cache[27] = createTextVNode("within ", -1)), createElementVNode("input", {
+						type: "text",
+						inputmode: "decimal",
+						"aria-label": "Window length",
+						value: decimal(__props.clause.windowLength),
+						onInput: _cache[13] || (_cache[13] = ($event) => patch({ windowLength: $event.target.value.trim() }))
+					}, null, 40, _hoisted_36$1)]),
+					createElementVNode("select", {
+						"aria-label": "Time unit",
+						value: __props.clause.unit,
+						onChange: _cache[14] || (_cache[14] = ($event) => patch({ unit: $event.target.value }))
+					}, [..._cache[28] || (_cache[28] = [
+						createElementVNode("option", { value: "s" }, "seconds", -1),
+						createElementVNode("option", { value: "d" }, "days", -1),
+						createElementVNode("option", { value: "month" }, "months", -1)
+					])], 40, _hoisted_37$1)
+				])) : createCommentVNode("v-if", true),
+				createElementVNode("details", null, [
+					_cache[29] || (_cache[29] = createElementVNode("summary", null, "Context and use", -1)),
+					createElementVNode("small", null, toDisplayString(kinds[__props.clause.kind]) + " · " + toDisplayString(reference(__props.clause)), 1),
+					(openBlock(true), createElementBlock(Fragment, null, renderList(contexts.value, (context, index) => {
+						return openBlock(), createElementBlock("label", {
+							class: "context",
+							key: index
+						}, [createElementVNode("strong", null, toDisplayString(duration.value ? index ? "Duration" : "Measurement" : "Where and when"), 1), context.options.size > 1 ? (openBlock(), createElementBlock("select", {
+							key: 0,
+							value: context.selected,
+							onChange: ($event) => changeContext(index, $event.target.value)
+						}, [(openBlock(true), createElementBlock(Fragment, null, renderList(Array.from(context.options.keys()), (key) => {
+							return openBlock(), createElementBlock("option", {
+								key,
+								value: key
+							}, toDisplayString(key), 9, _hoisted_39$1);
+						}), 128))], 40, _hoisted_38$1)) : (openBlock(), createElementBlock("span", _hoisted_40$1, toDisplayString(context.selected), 1))]);
+					}), 128)),
+					item.value.kind === "qualification" && !item.value.present && !matching.value?.deniable ? (openBlock(), createElementBlock("small", _hoisted_41$1, " The vocabulary gives no explicit opposite. Check the effect of this exclusion when testing. ")) : createCommentVNode("v-if", true),
+					__props.allowTypical && __props.depth < 31 ? (openBlock(), createElementBlock("button", {
+						key: 1,
+						type: "button",
+						class: "link",
+						onClick: _cache[15] || (_cache[15] = ($event) => emit("replace", {
+							kind: "typical",
+							criterion: __props.clause,
+							note: ""
+						}))
+					}, "Make descriptive only")) : createCommentVNode("v-if", true)
+				])
+			], 64)), picker.value ? (openBlock(), createElementBlock("div", {
+				key: 3,
+				class: "picker",
+				onKeydown: withKeys(withModifiers(closePicker, ["stop", "prevent"]), ["esc"])
+			}, [
+				createElementVNode("div", _hoisted_43$1, [createElementVNode("strong", null, toDisplayString(picker.value === "group" ? "Choose the first condition in this group" : picker.value === "change" ? "Replace this condition" : "Choose a condition"), 1), createElementVNode("button", {
+					type: "button",
+					class: "link cancel",
+					onClick: closePicker
+				}, "Cancel")]),
+				withDirectives(createElementVNode("input", {
+					ref_key: "search",
+					ref: search,
+					type: "search",
+					"onUpdate:modelValue": _cache[16] || (_cache[16] = ($event) => query.value = $event),
+					"aria-label": "Search conditions",
+					placeholder: "Search by name or measurement",
+					onKeydown: _cache[17] || (_cache[17] = withKeys(withModifiers(($event) => choices.value.length === 1 && choose(choices.value[0]), ["prevent"]), ["enter"]))
+				}, null, 544), [[vModelText, query.value]]),
+				createElementVNode("small", _hoisted_44$1, toDisplayString(choices.value.length ? choices.value.length + " choices" : "No matches. Try a shorter name."), 1),
+				createElementVNode("div", _hoisted_45$1, [(openBlock(true), createElementBlock(Fragment, null, renderList(choices.value, (v) => {
+					return openBlock(), createElementBlock("button", {
+						type: "button",
+						class: "condition-choice",
+						key: [
+							v.kind,
+							v.type,
+							v.reference,
+							v.unit
+						].join("|"),
+						onClick: ($event) => choose(v)
+					}, [createTextVNode(toDisplayString(v.label) + " ", 1), createElementVNode("small", null, toDisplayString(kinds[v.kind]) + " · " + toDisplayString(v.reference) + toDisplayString(v.unit ? " · " + v.unit : ""), 1)], 8, _hoisted_46$1);
+				}), 128))])
+			], 40, _hoisted_42$1)) : (isGroup.value || __props.depth === 0) && canAdd.value ? (openBlock(), createElementBlock("div", _hoisted_47$1, [createElementVNode("button", {
+				type: "button",
+				onClick: _cache[18] || (_cache[18] = ($event) => openPicker("add", $event))
+			}, "Add condition"), __props.depth < 30 ? (openBlock(), createElementBlock("button", {
+				key: 0,
+				type: "button",
+				onClick: _cache[19] || (_cache[19] = ($event) => openPicker("group", $event))
+			}, "Add group")) : createCommentVNode("v-if", true)])) : createCommentVNode("v-if", true)], 8, _hoisted_1$2);
+		};
+	}
+};
+Audit$2.__scopeId = "data-v-rule-condition";
+const style$2 = document.createElement("style");
+style$2.textContent = "\n.rule-condition[data-v-rule-condition]{container-type:inline-size;display:grid;grid-template-columns:minmax(0,1fr);gap:7px;min-width:0;color:var(--klab-ink);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}\n.children>.rule-condition[data-v-rule-condition]{border-top:1px solid var(--klab-border);padding-block:11px}\n.row[data-v-rule-condition],label[data-v-rule-condition],.bound[data-v-rule-condition]{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;min-width:0}\n.heading[data-v-rule-condition]{font-weight:600}\n.nested[data-v-rule-condition]{margin-inline-start:16px;padding-inline-start:12px;border-inline-start:1px solid var(--klab-border)}\n.row strong[data-v-rule-condition]{min-width:0}\nbutton[data-v-rule-condition],select[data-v-rule-condition],input[data-v-rule-condition]{font:inherit;line-height:1.35;color:inherit;background:var(--klab-surface);border:1px solid var(--klab-field-border);border-radius:var(--klab-radius);padding:7px 9px;min-width:0;max-width:100%;box-sizing:border-box}\nbutton[data-v-rule-condition],summary[data-v-rule-condition],select[data-v-rule-condition]{cursor:pointer}\nbutton[data-v-rule-condition]:hover{background:var(--klab-selection);color:var(--klab-action)}\nselect[data-v-rule-condition]:disabled{cursor:default;color:var(--klab-muted);background:var(--klab-surface-alt)}\nbutton[data-v-rule-condition]:focus-visible,summary[data-v-rule-condition]:focus-visible,input[data-v-rule-condition]:focus-visible,select[data-v-rule-condition]:focus-visible{outline:2px solid var(--klab-action);outline-offset:2px}\n.link[data-v-rule-condition]{background:none;border:0;text-decoration:underline;text-underline-offset:3px;padding-inline:3px;color:var(--klab-action)}\n.remove[data-v-rule-condition],.cancel[data-v-rule-condition]{margin-inline-start:auto}\n.remove[data-v-rule-condition]:hover,.warning[data-v-rule-condition]{color:var(--klab-danger)}\n.bound[data-v-rule-condition]{flex-wrap:nowrap;gap:5px}\n.bound input[data-v-rule-condition],.row input[inputmode][data-v-rule-condition]{width:8em}\n.limits .bound[data-v-rule-condition]{flex:1 1 225px}\n.limits input[data-v-rule-condition]{flex:1}\n.context select[data-v-rule-condition],.note input[data-v-rule-condition],.picker input[data-v-rule-condition]{width:100%}\n.context[data-v-rule-condition]{margin-block:6px}\nsummary[data-v-rule-condition],small[data-v-rule-condition]{font-size:13px;color:var(--klab-muted)}\nsummary[data-v-rule-condition]{width:fit-content;padding-block:4px}\n.picker[data-v-rule-condition]{background:var(--klab-surface-alt);padding:12px;display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}\n.results[data-v-rule-condition]{max-height:min(34vh,275px);overflow:auto;overscroll-behavior:contain}\n.condition-choice[data-v-rule-condition]{display:flex;width:100%;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap;text-align:left;border:none;border-bottom:1px solid var(--klab-border);border-radius:0}\n.condition-choice[data-v-rule-condition]:focus-visible{outline-offset:-2px}\n@container (max-width:480px){\n.nested[data-v-rule-condition]{margin-inline-start:0;padding-inline-start:7px}\n.row strong[data-v-rule-condition]{flex-basis:100%}\n.bound select[data-v-rule-condition]{max-width:64%}\nbutton[data-v-rule-condition],input[data-v-rule-condition],select[data-v-rule-condition],summary[data-v-rule-condition]{min-height:44px}\nsummary[data-v-rule-condition]{box-sizing:border-box;padding-block:10px}\n.picker[data-v-rule-condition]{padding:7px}\n}\n";
+document.head.appendChild(style$2);
+
+//#endregion
+//#region src/main/webui/land-audit.mjs
+const dependencies = "land_dependencies_v1";
+const ecosystemDependencies = "ecosystem_dependencies_v1";
+const sharedCatalog = (catalogs) => catalogs.find((c) => c.kind === "shared") ?? catalogs.find((c) => ["land_dependencies_v1", "ecosystem_dependencies_v1"].includes(c.id));
+const match = (token) => typeof token === "string" && /^\d+$/.test(token);
+const refusal = (token) => [
+	"D",
+	"X",
+	"I"
+].includes(token);
+const outcome = (token) => ({
+	D: "Contradiction",
+	X: "Missing coverage",
+	I: "Incompatible",
+	"?": "Unresolved",
+	"0": "Exact fit"
+})[token] ?? (match(token) ? "Match" : "Unmeasured");
+const score = (token) => match(token) ? outcome(token) + " · " + token : outcome(token);
+const tone = (token) => match(token) ? "yes" : token === "?" ? "maybe" : "no";
+const pairKey = (a, b) => JSON.stringify([a.id, b.id]);
+const epoch = (binding, basis, info) => JSON.stringify([
+	binding,
+	basis,
+	info.worldview,
+	info.domain,
+	info.revision,
+	info.policyFingerprint,
+	info.coverageComparison,
+	info.catalogs
+]);
+function checkRevision(info, data) {
+	if (data.revision !== info.revision || data.policyFingerprint !== info.policyFingerprint) throw Error("409 The audit changed during evaluation.");
+}
+function parse(lines, rows, columns) {
+	if (!Array.isArray(lines) || lines.length !== rows) throw Error("Incomplete audit rows.");
+	return lines.map((line) => {
+		const cells = columns ? line.split(" ") : [];
+		if (cells.length !== columns || cells.some((x) => !match(x) && !refusal(x) && x !== "?")) throw Error("Invalid or incomplete audit cells.");
+		return cells;
+	});
+}
+function matrix(source, target, cells) {
+	const row = new Map(source.entries.map((e, i) => [e.code, i]));
+	const col = new Map(target.entries.map((e, i) => [e.code, i]));
+	if (row.size !== source.entries.length || col.size !== target.entries.length) throw Error("Duplicate source codes in one edition.");
+	return {
+		source,
+		target,
+		cells,
+		get: (a, b) => cells[row.get(a)]?.[col.get(b)]
+	};
+}
+function frozen(info, source, target) {
+	const lines = info.matrices[source.id]?.[target.id];
+	return lines ? matrix(source, target, parse(lines, source.entries.length, target.entries.length)) : null;
+}
+async function collect(info, source, target, post, progress = () => {}) {
+	const { pageRows, pageColumns } = info;
+	if (![pageRows, pageColumns].every((n) => Number.isSafeInteger(n) && n > 0)) throw Error("Missing provider page dimensions.");
+	const m = source.entries.length, n = target.entries.length;
+	const forward = Array.from({ length: m }, () => []);
+	const reverse = Array.from({ length: n }, () => []);
+	const native = source.kind === "native" && target.kind === "native";
+	const proofF = native && Array.from({ length: m }, () => []);
+	const proofR = native && Array.from({ length: n }, () => []);
+	const same = source.id === target.id;
+	let total = 0;
+	for (let i = 0; i < m; i += pageRows) for (let j = 0; j < n; j += pageColumns) {
+		if (same && pageColumns % pageRows === 0 && i >= j + pageColumns) continue;
+		const result = await post({
+			operation: "audit",
+			revision: info.revision,
+			sourceCatalog: source.id,
+			targetCatalog: target.id,
+			sourceOffset: i,
+			targetOffset: j
+		});
+		checkRevision(info, result);
+		if (result.sourceOffset !== i || result.targetOffset !== j) throw Error("Unexpected audit window.");
+		const height = Math.min(m - i, pageRows), width = Math.min(n - j, pageColumns);
+		const f = parse(result.forward, height, width), r = parse(result.reverse, height, width);
+		const ef = native && parse(result.evidenceForward, height, width);
+		const er = native && parse(result.evidenceReverse, height, width);
+		for (let x = 0; x < height; x++) for (let y = 0; y < width; y++) {
+			const a = i + x, b = j + y;
+			forward[a][b] = f[x][y];
+			reverse[b][a] = r[x][y];
+			if (native) {
+				proofF[a][b] = ef[x][y];
+				proofR[b][a] = er[x][y];
+			}
+			if (same && pageColumns % pageRows === 0 && b >= Math.floor(a / pageColumns) * pageColumns + pageColumns) {
+				forward[b][a] = r[x][y];
+				reverse[a][b] = f[x][y];
+				if (native) {
+					proofF[b][a] = er[x][y];
+					proofR[a][b] = ef[x][y];
+				}
+				total++;
+			}
+		}
+		total += height * width;
+		progress(total, m * n);
+	}
+	if (same && forward.some((row, i) => row.some((v, j) => v !== reverse[i][j] || native && proofF[i][j] !== proofR[i][j]))) throw Error("Forward and reverse decisions disagree within the same edition.");
+	const a = matrix(source, target, forward), b = matrix(target, source, reverse);
+	if (native) {
+		a.evidence = matrix(source, target, proofF);
+		b.evidence = matrix(target, source, proofR);
+	}
+	return [a, b];
+}
+function ancestors(catalog) {
+	const entries = new Map(catalog.entries.map((e) => [e.code, e]));
+	const all = /* @__PURE__ */ new Map();
+	function visit(code, path = /* @__PURE__ */ new Set()) {
+		if (all.has(code)) return all.get(code);
+		if (!entries.has(code) || path.has(code)) throw Error("Invalid class ancestry at " + code);
+		path.add(code);
+		const parents = /* @__PURE__ */ new Set();
+		for (const parent of entries.get(code).parents) {
+			parents.add(parent);
+			for (const ancestor of visit(parent, path)) parents.add(ancestor);
+		}
+		path.delete(code);
+		all.set(code, parents);
+		return parents;
+	}
+	for (const code of entries.keys()) visit(code);
+	return all;
+}
+function analyze(data) {
+	const { source, target, get } = data;
+	const same = source.id === target.id;
+	const paths = ancestors(target);
+	const hierarchy = [...paths.values()].some((p) => p.size);
+	const served = /* @__PURE__ */ new Set(), failures = [], closure = [];
+	const unresolvedPeers = [], overlaps = [], conflicts = [];
+	let diagonal = 0, contradictions = 0, admitted = 0, unresolved = 0, strict = 0;
+	const rows = source.entries.map((entry) => {
+		const a = entry.code;
+		const matches = [], unknown = [], missingParents = /* @__PURE__ */ new Set();
+		for (const requested of target.entries) {
+			const b = requested.code, token = get(a, b);
+			const self = same && a === b;
+			if (match(token)) {
+				matches.push(requested);
+				served.add(b);
+				if (!self) admitted++;
+				if (!same) {
+					for (const parent of paths.get(b)) if (!match(get(a, parent))) missingParents.add(parent);
+				}
+			}
+			if (token === "?") {
+				unknown.push(requested);
+				if (!self) unresolved++;
+			}
+			if (token === "D" && !self) contradictions++;
+			if (same) {
+				const ancestor = paths.get(a).has(b);
+				const native = source.kind === "native";
+				if (self && token === "0") diagonal++;
+				if (ancestor && match(token) && token !== "0") strict++;
+				if (native && !self && !ancestor) {
+					const evidence = data.evidence?.get(a, b);
+					if (token === "?") unresolvedPeers.push({
+						a,
+						b,
+						token,
+						issue: "Unresolved membership"
+					});
+					if (token === "D") conflicts.push({
+						a,
+						b,
+						token,
+						issue: "Contradiction"
+					});
+					if (match(evidence)) overlaps.push({
+						a,
+						b,
+						token,
+						issue: "Evidence containment"
+					});
+				}
+				const issue = self ? token !== "0" && "Self-distance must be zero" : !hierarchy && !native ? !refusal(token) && (match(token) ? "Admitted peer" : "Unresolved peer") : ancestor ? (!match(token) || token === "0") && "Missing strict inclusion" : match(token) && "Undeclared inclusion";
+				if (issue) failures.push({
+					a,
+					b,
+					token,
+					issue
+				});
+			}
+		}
+		for (const b of missingParents) closure.push({
+			a,
+			b,
+			token: get(a, b),
+			issue: "Missing ancestor"
+		});
+		const implied = new Set(matches.flatMap((e) => [...paths.get(e.code)]));
+		return {
+			entry,
+			matches,
+			unknown,
+			strongest: matches.filter((e) => !implied.has(e.code)),
+			missingParents: [...missingParents]
+		};
+	});
+	failures.sort((a, b) => Number(a.token === "?") - Number(b.token === "?"));
+	return {
+		rows,
+		served,
+		admitted,
+		unresolved,
+		contradictions,
+		diagonal,
+		strict,
+		failures,
+		closure,
+		hierarchy,
+		unresolvedPeers,
+		overlaps,
+		conflicts,
+		covered: rows.filter((r) => r.matches.length).length
+	};
+}
+function compare(before, after) {
+	if (pairKey(before.source, before.target) !== pairKey(after.source, after.target)) throw Error("Different catalogs cannot be treated as revisions.");
+	const changes = [];
+	const union = (a, b) => new Set([...a.entries, ...b.entries].map((e) => e.code));
+	const targets = union(before.target, after.target);
+	for (const a of union(before.source, after.source)) for (const b of targets) {
+		const from = before.get(a, b), to = after.get(a, b);
+		if (from === to) continue;
+		const change = from == null ? "Added cell" : to == null ? "Removed cell" : match(from) && match(to) ? "Distance" : match(to) ? "New match" : match(from) ? "Lost match" : "Decision";
+		changes.push({
+			a,
+			b,
+			from,
+			to,
+			change
+		});
+	}
+	return changes;
+}
+async function overview(catalogs, measure, historical, progress = () => {}) {
+	const cells = /* @__PURE__ */ new Map();
+	let evaluated = 0, changed = 0, compared = 0, done = 0;
+	let diagonal = 0, issues = 0;
+	const total = catalogs.length * (catalogs.length + 1) / 2;
+	for (let i = 0; i < catalogs.length; i++) for (let j = i; j < catalogs.length; j++) {
+		const both = await measure(catalogs[i], catalogs[j]);
+		for (const value of both.slice(0, i === j ? 1 : 2)) {
+			if (!value) continue;
+			const { source: a, target: b } = value;
+			const result = analyze(value);
+			const count = a.entries.length * b.entries.length;
+			evaluated += count;
+			diagonal += result.diagonal;
+			issues += result.failures.length;
+			const prior = historical(a, b);
+			const changes = prior ? compare(prior, value).length : null;
+			if (prior) {
+				changed += changes;
+				compared++;
+			}
+			cells.set(pairKey(a, b), {
+				...value.evidence && a.id !== b.id ? { evidenceMatches: value.evidence.cells.reduce((sum, row) => sum + row.filter(match).length, 0) } : {},
+				...a.kind === "native" && a.id === b.id ? {
+					overlaps: result.overlaps.length,
+					unresolved: result.unresolvedPeers.length,
+					contradictions: result.contradictions
+				} : {},
+				covered: result.covered,
+				served: result.served.size,
+				matches: result.rows.reduce((n, r) => n + r.matches.length, 0),
+				failures: result.failures.length,
+				missing: result.closure.length,
+				changes
+			});
+		}
+		progress(++done, total);
+	}
+	return {
+		evaluated,
+		changed,
+		compared,
+		diagonal,
+		issues,
+		cells
+	};
+}
+function support(shared, matrices) {
+	const rows = shared.entries.map((entry) => ({
+		entry,
+		counts: [],
+		sources: 0
+	}));
+	const columns = matrices.map((data) => {
+		if (data.target.id !== shared.id || data.source.id === shared.id) throw Error("Expected source → shared decisions.");
+		const report = analyze(data);
+		const counts = /* @__PURE__ */ new Map();
+		for (const row of report.rows) for (const entry of row.matches) counts.set(entry.code, (counts.get(entry.code) ?? 0) + 1);
+		for (const row of rows) {
+			const n = counts.get(row.entry.code) ?? 0;
+			row.counts.push(n);
+			if (n) row.sources++;
+		}
+		return {
+			catalog: data.source,
+			covered: report.covered,
+			served: counts.size,
+			admissions: [...counts.values()].reduce((a, b) => a + b, 0),
+			missing: report.closure.length
+		};
+	});
+	return {
+		rows,
+		columns,
+		covered: columns.reduce((n, c) => n + c.covered, 0),
+		total: columns.reduce((n, c) => n + c.catalog.entries.length, 0),
+		admissions: columns.reduce((n, c) => n + c.admissions, 0),
+		served: rows.filter((r) => r.sources).length,
+		multiple: rows.filter((r) => r.sources > 1).length
+	};
+}
+function commonSupport(left, a, right, b) {
+	const shared = left.target;
+	if (right.target.id !== shared.id) throw Error("Different shared catalogs.");
+	const paths = ancestors(shared);
+	const both = [], leftOnly = [], rightOnly = [];
+	for (const entry of shared.entries) {
+		const x = left.get(a, entry.code), y = right.get(b, entry.code);
+		if (x == null || y == null) throw Error("Incomplete shared decisions.");
+		if (match(x) && match(y)) both.push(entry);
+		else if (match(x)) leftOnly.push(entry);
+		else if (match(y)) rightOnly.push(entry);
+	}
+	function specific(items) {
+		const broader = new Set(items.flatMap((e) => [...paths.get(e.code)]));
+		return items.filter((e) => !broader.has(e.code));
+	}
+	return {
+		count: both.length,
+		groups: [
+			both,
+			leftOnly,
+			rightOnly
+		].map(specific)
+	};
+}
+function csv(rows) {
+	return "﻿" + rows.map((row) => row.map((value) => {
+		let text = String(value ?? "");
+		if (/^\s*[=+\-@＝＋－＠]|^[\t\r\n]/u.test(text)) text = "'" + text;
+		return "\"" + text.replaceAll("\"", "\"\"") + "\"";
+	}).join(",")).join("\r\n");
+}
+
+//#endregion
+//#region src/main/webui/rule-editor.mjs
+const decimal = (object, key) => (object.kind === "constraint" || object.kind === "durationWhere") && [
+	"minimum",
+	"maximum",
+	"windowLength"
+].includes(key);
+function normalized(value) {
+	const parts = /^(-?)(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/.exec(String(value));
+	const digits = (parts[2] + (parts[3] || "")).replace(/^0+/, "");
+	if (!digits) return "0";
+	const significant = digits.replace(/0+$/, "");
+	return parts[1] + significant + "e" + (BigInt(parts[4] || 0) + BigInt(digits.length - significant.length - (parts[3]?.length || 0)));
+}
+function definition(value, compare = false) {
+	if (Array.isArray(value)) return "[" + value.map((item) => definition(item, compare)).join(",") + "]";
+	if (value && typeof value === "object") return "{" + Object.keys(value).sort().map((key) => {
+		const v = value[key], prefix = JSON.stringify(key) + ":";
+		if (!decimal(value, key) || v === null) return prefix + definition(v, compare);
+		if (!/^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/.test(String(v))) throw Error("Enter a number for each measurement, using a decimal point. Clear an optional limit to leave it open.");
+		return prefix + (compare ? normalized(v) : v);
+	}).join(",") + "}";
+	return JSON.stringify(value);
+}
+function repositoryDefinition(text) {
+	return definition(JSON.parse(text, function(key, v, context) {
+		if (typeof v !== "number" || !decimal(this, key)) return v;
+		if (!context?.source) throw Error("Use a browser with exact JSON number support to publish a measurement.");
+		return context.source;
+	}), true);
+}
+async function publicationTarget(command, entry) {
+	const snapshot = await command("LIST");
+	if (!snapshot.repository?.writable) throw Error("This repository is read-only. You can still download the rule.");
+	const found = [];
+	for (const [namespace, list] of Object.entries(snapshot.codelists)) {
+		const policy = snapshot.policies?.[namespace];
+		const listId = snapshot.catalogNames?.[entry.sourceCatalog] ?? entry.sourceCatalog;
+		if (policy?.listId !== listId) continue;
+		for (const row of list.entries) if (row.value === entry.entryId) found.push({
+			namespace,
+			alias: row.code
+		});
+	}
+	if (found.length !== 1) throw Error("This rule needs one editable repository entry for its source class. Check the Codelists tab.");
+	const target = {
+		...found[0],
+		expectedRevision: snapshot.revision
+	};
+	const current = await command("GET_DEFINITION", target);
+	if (current.revision !== snapshot.revision || !Number.isSafeInteger(current.revision) || !current.editor || repositoryDefinition(current.editor.value) !== definition(entry.rule, true)) throw Error("The repository rule differs from the one you tested. Download your draft and reopen the class in Repository preview.");
+	return {
+		...target,
+		repositoryRevision: snapshot.repository.revision
+	};
+}
+function notifyChange(authority) {
+	const detail = {
+		authority,
+		service: document.baseURI
+	};
+	window.dispatchEvent(new CustomEvent("klab-authority-definitions", { detail }));
+	try {
+		const channel = new BroadcastChannel("klab-authority-definitions");
+		channel.postMessage(detail);
+		channel.close();
+	} catch {}
+}
+
+//#endregion
+//#region src/main/webui/RuleEditor.vue
+const _hoisted_1$1 = { id: "editor-heading" };
+const _hoisted_2$1 = ["disabled"];
+const _hoisted_3$1 = {
+	key: 0,
+	class: "confirm"
+};
+const _hoisted_4$1 = { class: "row" };
+const _hoisted_5$1 = { class: "totals" };
+const _hoisted_6$1 = {
+	key: 0,
+	class: "good"
+};
+const _hoisted_7$1 = { key: 0 };
+const _hoisted_8$1 = { class: "row result-filter" };
+const _hoisted_9$1 = { key: 0 };
+const _hoisted_10$1 = { key: 0 };
+const _hoisted_11$1 = { key: 1 };
+const _hoisted_12$1 = ["disabled"];
+const _hoisted_13$1 = { class: "cover" };
+const _hoisted_14$1 = ["value"];
+const _hoisted_15$1 = ["value"];
+const _hoisted_16$1 = {
+	key: 0,
+	class: "hint"
+};
+const _hoisted_17$1 = { class: "note" };
+const _hoisted_18$1 = ["value"];
+const _hoisted_19$1 = ["href"];
+const _hoisted_20$1 = { key: 1 };
+const _hoisted_21$1 = { key: 0 };
+const _hoisted_22$1 = {
+	key: 0,
+	role: "alert",
+	class: "danger"
+};
+const _hoisted_23$1 = {
+	key: 1,
+	role: "alert",
+	class: "danger"
+};
+const _hoisted_24$1 = {
+	key: 2,
+	role: "status"
+};
+const _hoisted_25$1 = {
+	key: 3,
+	role: "alert",
+	class: "danger"
+};
+const _hoisted_26$1 = {
+	key: 4,
+	class: "hint"
+};
+const _hoisted_27$1 = {
+	key: 5,
+	class: "row"
+};
+const _hoisted_28$1 = ["disabled"];
+const _hoisted_29$1 = ["disabled"];
+const _hoisted_30$1 = ["disabled"];
+const _hoisted_31$1 = ["disabled"];
+const _hoisted_32$1 = ["disabled"];
+const _hoisted_33$1 = ["disabled"];
+const Audit$1 = {
+	__name: "RuleEditor",
+	props: [
+		"context",
+		"session",
+		"stale"
+	],
+	emits: ["close"],
+	setup(__props, { emit: __emit }) {
+		const props = __props;
+		const emit = __emit;
+		const { authority, basis, catalog, code, info } = props.session;
+		const dialog = ref(null), pane = ref(null);
+		const entry = shallowRef(null), rule = shallowRef(null), result = shallowRef(null), approval = shallowRef(null);
+		const busy = ref(""), error = ref(""), published = ref(false), outdated = ref(false);
+		const discarding = ref(false), onlyMatches = ref(false), limit = ref(25);
+		const admin = computed(() => props.context.capabilities?.permissions?.includes("ADMINISTER") === true);
+		const stale = computed(() => props.stale || outdated.value);
+		const draft = computed(() => {
+			if (!rule.value) return "";
+			try {
+				return definition(rule.value);
+			} catch {
+				return null;
+			}
+		});
+		const original = computed(() => entry.value && definition(entry.value.rule));
+		const dirty = computed(() => !!rule.value && draft.value !== original.value && !published.value);
+		const configurations = computed(() => entry.value.vocabulary.filter((v) => v.kind === "composition").sort((a, b) => a.label.localeCompare(b.label)));
+		const safeSource = computed(() => /^https?:\/\//i.test(entry.value.source) ? entry.value.source : null);
+		const changes = computed(() => result.value.changes.filter((x) => !onlyMatches.value || match(x.before) !== match(x.after)));
+		const labels = new Map(info.catalogs.flatMap((c) => c.entries.map((e) => [c.id + "\0" + e.code, props.session.titles.get(c.id) + " · " + e.code + " · " + e.label])));
+		const name = (id, key) => labels.get(id + "\0" + key) ?? id + " · " + key;
+		const guidance = {
+			"Admitted peer": "Two distinct classes would match.",
+			"Evidence containment": "One class would satisfy the full description of another.",
+			"Unresolved peer": "The rule would no longer distinguish these classes.",
+			"Missing ancestor": "A class would match a specific request without matching its parent.",
+			"Lost explicit exclusion": "The rule would no longer rule out this class.",
+			"Undeclared inclusion": "A class would match outside its declared hierarchy."
+		};
+		const ready = computed(() => result.value?.valid && !result.value.warnings.length && !result.value.issues.length && !result.value.lostCoverage.length && !result.value.lostWitnesses.length && result.value.checked === 2 * info.catalogs.reduce((n, c) => n + c.entries.length, 0) - 1);
+		const controller = new AbortController();
+		const path = "api/v1/authority/" + encodeURIComponent(authority) + "/preview/audit";
+		const request = (url, payload) => props.context.api.request(url, {
+			method: "POST",
+			includeProblemDetail: true,
+			signal: controller.signal,
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(payload)
+		});
+		const command = (operation, values = {}) => request("api/v1/authority/codelists", {
+			operation,
+			authority,
+			expectedRevision: 0,
+			...values
+		});
+		async function preview(operation, fields = {}, view = info) {
+			const response = await request(path, {
+				operation,
+				revision: view.revision,
+				sourceCatalog: catalog.id,
+				sourceCode: code,
+				published: view.published,
+				bundled: view.bundled,
+				...fields
+			});
+			checkRevision(view, response);
+			if (response.sourceCatalog !== catalog.id || response.sourceCode !== code || entry.value && response.entryId !== entry.value.entryId) throw Error("The returned class changed. Reopen this rule.");
+			return response;
+		}
+		async function run(label, action) {
+			if (busy.value) return;
+			busy.value = label;
+			error.value = "";
+			try {
+				await action();
+			} catch (e) {
+				if (String(e.message).startsWith("409")) outdated.value = true;
+				else error.value = e.message || "The request failed. Your draft is still here.";
+			} finally {
+				busy.value = "";
+			}
+		}
+		function top() {
+			nextTick(() => {
+				pane.value?.scrollTo(0, 0);
+				pane.value?.focus();
+			});
+		}
+		function back() {
+			approval.value = null;
+			result.value = null;
+			error.value = "";
+			top();
+		}
+		function chooseComposition(reference) {
+			const choice = configurations.value.find((c) => c.reference === reference);
+			const { composition, participants, profiles } = reference === entry.value.rule.composition ? entry.value.rule : choice.template;
+			rule.value = {
+				...rule.value,
+				composition,
+				participants,
+				profiles
+			};
+		}
+		function test() {
+			if (stale.value || !draft.value) return;
+			run("Testing every affected comparison…", async () => {
+				result.value = await preview("test", { draft: draft.value });
+				onlyMatches.value = false;
+				limit.value = 25;
+				top();
+			});
+		}
+		function review() {
+			if (!ready.value || !dirty.value || !admin.value || stale.value) return;
+			run("Checking the published rule…", async () => {
+				const { repositoryRevision, ...target } = await publicationTarget(command, entry.value);
+				let checked = result.value;
+				if (basis === "accepted") {
+					const current = await request(path, {
+						operation: "describe",
+						published: true
+					});
+					if (!current.published || current.policyFingerprint !== info.policyFingerprint) throw Error("409 The repository comparison changed.");
+					checked = await preview("test", { draft: draft.value }, current);
+				}
+				if (!repositoryRevision || checked.repositoryRevision !== repositoryRevision) throw Error("409 The repository changed.");
+				if (!checked.valid || checked.warnings.length || checked.checked !== result.value.checked || definition(checked.changes) !== definition(result.value.changes)) throw Error("Published rules give a different result. Download the draft and test it in Repository preview before publishing.");
+				approval.value = target;
+				top();
+			});
+		}
+		function publish() {
+			if (!approval.value || stale.value || !ready.value || !admin.value) return;
+			const target = approval.value;
+			approval.value = null;
+			run("Publishing rule…", async () => {
+				await command("UPDATE_DEFINITION", {
+					...target,
+					definition: draft.value
+				});
+				published.value = true;
+				notifyChange(authority);
+				top();
+			});
+		}
+		function download() {
+			const link = document.createElement("a");
+			link.download = (authority + "-" + code).replace(/[^a-zA-Z0-9._-]/g, "_") + ".json";
+			link.href = URL.createObjectURL(new Blob([draft.value], { type: "application/json" }));
+			link.click();
+			setTimeout(() => URL.revokeObjectURL(link.href), 1e3);
+		}
+		function close() {
+			if (busy.value === "Publishing rule…") return;
+			if (discarding.value) discarding.value = false;
+			else if (dirty.value) discarding.value = true;
+			else emit("close");
+		}
+		function show() {
+			if (dialog.value && !dialog.value.open) dialog.value.showModal();
+		}
+		onMounted(() => {
+			show();
+			run("Opening the rule…", async () => {
+				const data = await preview("edit");
+				if (!data.rule) throw Error("This class only has an identity. There is no executable rule to edit.");
+				entry.value = data;
+				rule.value = data.rule;
+			});
+		});
+		onDeactivated(() => dialog.value?.close());
+		onActivated(show);
+		onBeforeUnmount(() => {
+			controller.abort();
+			dialog.value?.close();
+		});
+		return (_ctx, _cache) => {
+			return openBlock(), createElementBlock("dialog", {
+				ref_key: "dialog",
+				ref: dialog,
+				class: "rule-editor",
+				"aria-labelledby": "editor-heading",
+				onCancel: withModifiers(close, ["prevent"])
+			}, [createElementVNode("header", null, [createElementVNode("div", null, [createElementVNode("p", null, toDisplayString(__props.session.title) + " · " + toDisplayString(unref(code)) + " · " + toDisplayString(__props.session.mode), 1), createElementVNode("h2", _hoisted_1$1, toDisplayString(entry.value?.label || "Edit rule"), 1)]), createElementVNode("button", {
+				type: "button",
+				onClick: close,
+				disabled: busy.value === "Publishing rule…"
+			}, "Close", 8, _hoisted_2$1)]), discarding.value ? (openBlock(), createElementBlock("section", _hoisted_3$1, [
+				_cache[9] || (_cache[9] = createElementVNode("h3", null, "Discard your changes?", -1)),
+				_cache[10] || (_cache[10] = createElementVNode("p", null, "The draft has not been published.", -1)),
+				createElementVNode("div", _hoisted_4$1, [createElementVNode("button", {
+					type: "button",
+					onClick: _cache[0] || (_cache[0] = ($event) => discarding.value = false)
+				}, "Keep editing"), createElementVNode("button", {
+					type: "button",
+					class: "danger",
+					onClick: _cache[1] || (_cache[1] = ($event) => emit("close"))
+				}, "Discard draft")])
+			])) : (openBlock(), createElementBlock(Fragment, { key: 1 }, [createElementVNode("div", {
+				tabindex: "-1",
+				class: "pane",
+				ref_key: "pane",
+				ref: pane
+			}, [published.value ? (openBlock(), createElementBlock(Fragment, { key: 0 }, [_cache[11] || (_cache[11] = createElementVNode("h3", null, "Rule published", -1)), _cache[12] || (_cache[12] = createElementVNode("p", null, "Repository preview shows the new rule. Models use it once Reasoner accepts the updated definitions.", -1))], 64)) : approval.value ? (openBlock(), createElementBlock(Fragment, { key: 1 }, [
+				createElementVNode("h3", null, "Publish " + toDisplayString(approval.value.alias) + " to " + toDisplayString(unref(authority)) + "?", 1),
+				createElementVNode("p", null, [
+					_cache[13] || (_cache[13] = createTextVNode("This updates the shared repository for ", -1)),
+					createElementVNode("strong", null, toDisplayString(approval.value.namespace), 1),
+					_cache[14] || (_cache[14] = createTextVNode(". Existing models keep using the accepted rules until the authority is refreshed.", -1))
+				]),
+				createElementVNode("p", null, toDisplayString(result.value.changes.length) + " comparisons changed in " + toDisplayString(__props.session.mode) + ". The source class and alias stay the same.", 1),
+				createElementVNode("p", null, toDisplayString(rule.value.provenance.note), 1)
+			], 64)) : result.value ? (openBlock(), createElementBlock(Fragment, { key: 2 }, [
+				createElementVNode("h3", null, toDisplayString(result.value.valid ? ready.value ? "Checks passed" : "Review the changes" : "This rule needs correction"), 1),
+				createElementVNode("p", _hoisted_5$1, [
+					_cache[16] || (_cache[16] = createElementVNode("span", null, "Comparisons tested", -1)),
+					_cache[17] || (_cache[17] = createTextVNode()),
+					createElementVNode("strong", null, toDisplayString(result.value.checked.toLocaleString()), 1),
+					createElementVNode("span", null, [_cache[15] || (_cache[15] = createTextVNode("Changed ", -1)), createElementVNode("strong", null, toDisplayString(result.value.changes.length.toLocaleString()), 1)])
+				]),
+				(openBlock(true), createElementBlock(Fragment, null, renderList(result.value.errors, (message, i) => {
+					return openBlock(), createElementBlock("p", {
+						key: "e" + i,
+						class: "danger"
+					}, toDisplayString(message), 1);
+				}), 128)),
+				ready.value ? (openBlock(), createElementBlock("p", _hoisted_6$1, "No new classification issues. Every previously covered class still has a match and every previously served request still has support.")) : (openBlock(), createElementBlock(Fragment, { key: 1 }, [
+					(openBlock(true), createElementBlock(Fragment, null, renderList(result.value.warnings, (warning, i) => {
+						return openBlock(), createElementBlock("p", {
+							class: "danger",
+							key: "w" + i
+						}, toDisplayString(warning), 1);
+					}), 128)),
+					result.value.issues.length || result.value.lostCoverage.length || result.value.lostWitnesses.length ? (openBlock(), createElementBlock("ul", _hoisted_7$1, [
+						(openBlock(true), createElementBlock(Fragment, null, renderList(result.value.issues, (item, i) => {
+							return openBlock(), createElementBlock("li", { key: "i" + i }, [createElementVNode("strong", null, toDisplayString(item.issue), 1), createTextVNode(" · " + toDisplayString(guidance[item.issue]) + " " + toDisplayString(name(item.sourceCatalog, item.sourceCode)) + " → " + toDisplayString(name(item.targetCatalog, item.targetCode)) + " (" + toDisplayString(unref(score)(item.before)) + " → " + toDisplayString(unref(score)(item.after)) + ")", 1)]);
+						}), 128)),
+						(openBlock(true), createElementBlock(Fragment, null, renderList(result.value.lostCoverage, (c) => {
+							return openBlock(), createElementBlock("li", { key: "c" + c.catalog + c.code }, "No shared match for " + toDisplayString(name(c.catalog, c.code)), 1);
+						}), 128)),
+						(openBlock(true), createElementBlock(Fragment, null, renderList(result.value.lostWitnesses, (c) => {
+							return openBlock(), createElementBlock("li", { key: "w" + c.catalog + c.code }, "No class left for " + toDisplayString(name(c.catalog, c.code)), 1);
+						}), 128))
+					])) : createCommentVNode("v-if", true),
+					_cache[18] || (_cache[18] = createElementVNode("p", null, "Return to the rule to address these findings before publishing here.", -1))
+				], 64)),
+				result.value.changes.length ? (openBlock(), createElementBlock(Fragment, { key: 2 }, [
+					createElementVNode("div", _hoisted_8$1, [_cache[20] || (_cache[20] = createElementVNode("h4", null, "Before and after", -1)), createElementVNode("label", null, [withDirectives(createElementVNode("input", {
+						type: "checkbox",
+						"onUpdate:modelValue": _cache[2] || (_cache[2] = ($event) => onlyMatches.value = $event),
+						onChange: _cache[3] || (_cache[3] = ($event) => limit.value = 25)
+					}, null, 544), [[vModelCheckbox, onlyMatches.value]]), _cache[19] || (_cache[19] = createTextVNode(" Only gains and losses of matches", -1))])]),
+					!changes.value.length ? (openBlock(), createElementBlock("p", _hoisted_9$1, "No matches gained or lost.")) : createCommentVNode("v-if", true),
+					(openBlock(true), createElementBlock(Fragment, null, renderList(changes.value.slice(0, limit.value), (change, i) => {
+						return openBlock(), createElementBlock("article", { key: i }, [
+							createElementVNode("div", null, toDisplayString(name(change.sourceCatalog, change.sourceCode)) + " → " + toDisplayString(name(change.targetCatalog, change.targetCode)), 1),
+							change.before !== change.after ? (openBlock(), createElementBlock("strong", _hoisted_10$1, toDisplayString(unref(score)(change.before)) + " → " + toDisplayString(unref(score)(change.after)), 1)) : createCommentVNode("v-if", true),
+							change.beforeEvidence !== change.afterEvidence ? (openBlock(), createElementBlock("span", _hoisted_11$1, "Rule evidence · " + toDisplayString(unref(score)(change.beforeEvidence)) + " → " + toDisplayString(unref(score)(change.afterEvidence)), 1)) : createCommentVNode("v-if", true)
+						]);
+					}), 128)),
+					changes.value.length > limit.value ? (openBlock(), createElementBlock("button", {
+						key: 1,
+						type: "button",
+						onClick: _cache[4] || (_cache[4] = ($event) => limit.value += 25)
+					}, "Show more (" + toDisplayString(changes.value.length - limit.value) + " left)", 1)) : createCommentVNode("v-if", true)
+				], 64)) : createCommentVNode("v-if", true)
+			], 64)) : rule.value ? (openBlock(), createElementBlock("fieldset", {
+				key: 3,
+				disabled: !!busy.value
+			}, [
+				_cache[24] || (_cache[24] = createElementVNode("legend", null, "Rule for this class", -1)),
+				createElementVNode("label", _hoisted_13$1, [_cache[21] || (_cache[21] = createTextVNode("What covers the site? ", -1)), createElementVNode("select", {
+					value: rule.value.composition,
+					onChange: _cache[5] || (_cache[5] = ($event) => chooseComposition($event.target.value))
+				}, [(openBlock(true), createElementBlock(Fragment, null, renderList(configurations.value, (v) => {
+					return openBlock(), createElementBlock("option", {
+						key: v.reference,
+						value: v.reference
+					}, toDisplayString(v.label), 9, _hoisted_15$1);
+				}), 128))], 40, _hoisted_14$1)]),
+				entry.value.rule.composition !== rule.value.composition ? (openBlock(), createElementBlock("p", _hoisted_16$1, "Check that each condition still refers to the right part of this pattern.")) : createCommentVNode("v-if", true),
+				createVNode(Audit$2, {
+					clause: rule.value.criteria,
+					vocabulary: entry.value.vocabulary,
+					participants: rule.value.participants,
+					onReplace: _cache[6] || (_cache[6] = ($event) => rule.value = {
+						...rule.value,
+						criteria: $event
+					})
+				}, null, 8, [
+					"clause",
+					"vocabulary",
+					"participants"
+				]),
+				createElementVNode("label", _hoisted_17$1, [_cache[22] || (_cache[22] = createTextVNode("Why does this rule fit the class? ", -1)), createElementVNode("textarea", {
+					rows: "3",
+					"aria-label": "Interpretation note",
+					value: rule.value.provenance.note,
+					onInput: _cache[7] || (_cache[7] = ($event) => rule.value = {
+						...rule.value,
+						provenance: {
+							...rule.value.provenance,
+							note: $event.target.value
+						}
+					})
+				}, null, 40, _hoisted_18$1)]),
+				createElementVNode("details", null, [
+					_cache[23] || (_cache[23] = createElementVNode("summary", null, "Source and original interpretation", -1)),
+					createElementVNode("p", null, [safeSource.value ? (openBlock(), createElementBlock("a", {
+						key: 0,
+						href: safeSource.value,
+						target: "_blank",
+						rel: "noopener noreferrer"
+					}, toDisplayString(entry.value.alias), 9, _hoisted_19$1)) : (openBlock(), createElementBlock("span", _hoisted_20$1, toDisplayString(entry.value.alias) + " · " + toDisplayString(entry.value.source), 1)), createTextVNode(" · " + toDisplayString(entry.value.rule.provenance.sourceCode), 1)]),
+					(openBlock(true), createElementBlock(Fragment, null, renderList(/* @__PURE__ */ new Set([...entry.value.notes, entry.value.rule.provenance.note]), (note, i) => {
+						return openBlock(), createElementBlock("p", { key: i }, toDisplayString(note), 1);
+					}), 128))
+				])
+			], 8, _hoisted_12$1)) : createCommentVNode("v-if", true)], 512), !published.value ? (openBlock(), createElementBlock("footer", _hoisted_21$1, [
+				error.value ? (openBlock(), createElementBlock("p", _hoisted_22$1, toDisplayString(error.value), 1)) : createCommentVNode("v-if", true),
+				stale.value ? (openBlock(), createElementBlock("p", _hoisted_23$1, "The definitions changed. Download your draft, then reopen the class to test against the latest rules.")) : busy.value ? (openBlock(), createElementBlock("p", _hoisted_24$1, toDisplayString(busy.value), 1)) : draft.value === null ? (openBlock(), createElementBlock("p", _hoisted_25$1, "Check the measurement limits. Enter decimal numbers or leave optional limits empty.")) : !approval.value && rule.value ? (openBlock(), createElementBlock("p", _hoisted_26$1, toDisplayString(!admin.value ? "You can test and download drafts. Publishing requires an administrator." : unref(basis) === "bundled" ? "Bundled review is for testing only. Open a bound catalog to publish." : "Testing does not change any catalog."), 1)) : createCommentVNode("v-if", true),
+				rule.value ? (openBlock(), createElementBlock("div", _hoisted_27$1, [
+					approval.value ? (openBlock(), createElementBlock("button", {
+						key: 0,
+						type: "button",
+						disabled: !!busy.value,
+						onClick: _cache[8] || (_cache[8] = ($event) => approval.value = null)
+					}, "Cancel", 8, _hoisted_28$1)) : (openBlock(), createElementBlock("button", {
+						key: 1,
+						type: "button",
+						disabled: !draft.value,
+						onClick: download
+					}, "Download draft", 8, _hoisted_29$1)),
+					_cache[25] || (_cache[25] = createElementVNode("span", { class: "space" }, null, -1)),
+					approval.value ? (openBlock(), createElementBlock("button", {
+						key: 2,
+						type: "button",
+						class: "primary",
+						disabled: !!busy.value || stale.value,
+						onClick: publish
+					}, "Publish rule", 8, _hoisted_30$1)) : result.value ? (openBlock(), createElementBlock(Fragment, { key: 3 }, [createElementVNode("button", {
+						type: "button",
+						disabled: !!busy.value,
+						onClick: back
+					}, "Back to rule", 8, _hoisted_31$1), admin.value && ready.value && dirty.value && unref(basis) !== "bundled" ? (openBlock(), createElementBlock("button", {
+						key: 0,
+						type: "button",
+						disabled: !!busy.value || stale.value,
+						class: "primary",
+						onClick: review
+					}, "Review publication", 8, _hoisted_32$1)) : createCommentVNode("v-if", true)], 64)) : (openBlock(), createElementBlock("button", {
+						key: 4,
+						type: "button",
+						class: "primary",
+						disabled: !!busy.value || stale.value || !draft.value,
+						onClick: test
+					}, "Test draft", 8, _hoisted_33$1))
+				])) : createCommentVNode("v-if", true)
+			])) : createCommentVNode("v-if", true)], 64))], 544);
+		};
+	}
+};
+Audit$1.__scopeId = "data-v-rule-editor";
+const style$1 = document.createElement("style");
+style$1.textContent = "\n.rule-editor[data-v-rule-editor]{width:min(840px,96vw);max-width:96vw;max-height:92dvh;border:0;padding:0;border-radius:8px;\n  background:var(--klab-surface);color:var(--klab-ink);box-shadow:var(--klab-shadow);overflow-wrap:anywhere;font:14px/1.45 var(--klab-font)}\n.rule-editor[open][data-v-rule-editor]{display:flex;flex-direction:column}\n.rule-editor[data-v-rule-editor]::backdrop{background:var(--klab-overlay)}\nh2[data-v-rule-editor],h3[data-v-rule-editor],h4[data-v-rule-editor],p[data-v-rule-editor]{margin:0}\nh2[data-v-rule-editor],h3[data-v-rule-editor]{font-size:19px;letter-spacing:-.02em;line-height:1.25}\nheader[data-v-rule-editor],.row[data-v-rule-editor],.totals[data-v-rule-editor]{display:flex;align-items:center;gap:8px}\nheader[data-v-rule-editor]{justify-content:space-between;border-bottom:1px solid var(--klab-border)}\nheader[data-v-rule-editor],footer[data-v-rule-editor]{flex-shrink:0}\nheader button[data-v-rule-editor]{flex:none}\nheader div[data-v-rule-editor]{min-width:0}\nheader[data-v-rule-editor],footer[data-v-rule-editor],.pane[data-v-rule-editor],.confirm[data-v-rule-editor]{padding:16px 24px}\nheader p[data-v-rule-editor],.hint[data-v-rule-editor],details[data-v-rule-editor],footer p[data-v-rule-editor]{font-size:13px;color:var(--klab-muted)}\nheader p[data-v-rule-editor]{margin-bottom:4px}\n.row[data-v-rule-editor]{flex-wrap:wrap}\n.space[data-v-rule-editor]{flex:1}\n.pane[data-v-rule-editor],.confirm[data-v-rule-editor]{overflow:auto;overscroll-behavior:contain}\n.pane[data-v-rule-editor]:focus{outline:none}\n.pane>p[data-v-rule-editor],.confirm p[data-v-rule-editor],details p[data-v-rule-editor]{margin-block:10px}\nfieldset[data-v-rule-editor]{border:0;min-width:0;padding:0;margin:0}\nlegend[data-v-rule-editor]{position:absolute;clip-path:inset(100%);height:1px;width:1px;overflow:hidden}\n.cover[data-v-rule-editor],.note[data-v-rule-editor]{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;font-weight:600;margin-bottom:16px}\n.note[data-v-rule-editor]{border-top:1px solid var(--klab-border);padding-top:16px;margin-top:16px}\nselect[data-v-rule-editor],textarea[data-v-rule-editor],button[data-v-rule-editor]{box-sizing:border-box;min-width:0;max-width:100%;font:inherit;font-weight:400;background:var(--klab-surface);color:inherit;\n  border:1px solid var(--klab-field-border);border-radius:var(--klab-radius);padding:7px 10px}\ntextarea[data-v-rule-editor]{resize:vertical;min-height:74px}\nsummary[data-v-rule-editor],select[data-v-rule-editor],button[data-v-rule-editor]{cursor:pointer}\na[data-v-rule-editor],summary[data-v-rule-editor]{color:var(--klab-action)}\nbutton[data-v-rule-editor]{font-weight:600}\nbutton.primary[data-v-rule-editor]{color:var(--klab-action-ink);background:var(--klab-action);border-color:transparent}\nbutton[data-v-rule-editor]:not(:disabled):hover{background:var(--klab-selection);color:var(--klab-action)}\nbutton[data-v-rule-editor]:disabled{opacity:.55;cursor:default}\nbutton[data-v-rule-editor]:focus-visible,select[data-v-rule-editor]:focus-visible,textarea[data-v-rule-editor]:focus-visible,summary[data-v-rule-editor]:focus-visible{outline:2px solid var(--klab-action);outline-offset:2px}\nfooter[data-v-rule-editor]{border-top:1px solid var(--klab-border);max-height:40dvh;overflow:auto}\nfooter p+.row[data-v-rule-editor]{margin-top:10px}\n.totals[data-v-rule-editor]{gap:12px;flex-wrap:wrap}\n.good[data-v-rule-editor]{color:var(--klab-success)}\n.danger[data-v-rule-editor]{color:var(--klab-danger)}\n.result-filter[data-v-rule-editor]{margin-top:18px;justify-content:space-between}\narticle[data-v-rule-editor]{border-top:1px solid var(--klab-border);padding-block:10px;display:grid;gap:3px}\narticle[data-v-rule-editor]:first-of-type{margin-top:10px}\narticle span[data-v-rule-editor]{color:var(--klab-muted)}\nul[data-v-rule-editor]{padding-left:20px}\nli+li[data-v-rule-editor]{margin-top:6px}\n@media(max-width:600px){\nheader[data-v-rule-editor],footer[data-v-rule-editor],.pane[data-v-rule-editor],.confirm[data-v-rule-editor]{padding:12px}\nbutton[data-v-rule-editor],select[data-v-rule-editor]{min-height:44px}\nh2[data-v-rule-editor]{font-size:16px}\n.row[data-v-rule-editor]{gap:6px}\n.space[data-v-rule-editor]{display:none}\n.row button[data-v-rule-editor]{flex:auto}\n}\n";
+document.head.appendChild(style$1);
+
+//#endregion
+//#region src/main/webui/eunis-review.json
+var eunis_review_default = {
+	N1A: ["N18", "N19"],
+	Q13: ["Q11", "Q12"],
+	Q24: ["Q22"],
+	Q25: ["Q44"],
+	Q42: [
+		"Q41",
+		"Q43",
+		"Q46"
+	],
+	R14: ["R18"],
+	R16: ["R14", "R18"],
+	R1B: ["R1C"],
+	R1R: [
+		"R17",
+		"R19",
+		"R1B",
+		"R1C",
+		"R1D",
+		"R1E",
+		"R1F",
+		"R1G",
+		"R1H",
+		"R1J",
+		"R1K",
+		"R1N",
+		"R1P",
+		"R1T",
+		"V34"
+	],
+	R1S: ["R17"],
+	R34: [
+		"R31",
+		"R32",
+		"R33",
+		"R35",
+		"R36",
+		"R37"
+	],
+	R41: ["S21"],
+	R44: ["R1A", "R45"],
+	R55: ["R31", "R56"],
+	R72: ["R71", "R73"],
+	S27: ["S26"],
+	S31: ["S23"],
+	S43: ["S76"],
+	S52: ["S71"],
+	S67: ["S68"],
+	S82: ["S81"],
+	T12: ["T1G"],
+	T19: ["T1A"],
+	T22: ["T23"],
+	T36: ["T37", "T39"],
+	T3D: [
+		"T33",
+		"T37",
+		"T38",
+		"T3A"
+	],
+	T3F: ["T3G"],
+	U23: ["U22"],
+	U27: ["U26"],
+	U2A: [
+		"U25",
+		"U26",
+		"U27",
+		"U28",
+		"U29"
+	],
+	U33: ["U32"],
+	U37: ["U36"],
+	V37: [
+		"V32",
+		"V34",
+		"V35"
+	],
+	V52: ["V51"],
+	V53: [
+		"V51",
+		"V52",
+		"V54"
+	],
+	V61: ["V62"],
+	V63: ["V42"]
+};
+
+//#endregion
+//#region src/main/webui/eunis-evidence.json
+var eunis_evidence_default = {
+	"N18 N1A": {
+		"criterion": "Scrub cover",
+		"source": "June 2021 factsheets 43, 39, ESy 42450, 42444",
+		"reason": "Crowberry dominance in a heath does not preclude the shrub cover required for dune scrub. The cover groups overlap."
+	},
+	"N19 N1A": {
+		"criterion": "Scrub cover",
+		"source": "June 2021 factsheets 43, 41, ESy 42450, 42447",
+		"reason": "Calluna and Ulex heath can contain a scrub layer. The crowberry ceiling distinguishes the two heaths, not all scrub."
+	},
+	"Q11 Q13": {
+		"criterion": "Peat throughflow",
+		"source": "EEA Wetland row 77, June 2021 factsheets 82, ESy 42501",
+		"reason": "Raised bog describes a dome. Surface relief cannot exclude movement of rainwater through the peat. Q13 has no matching June plot key."
+	},
+	"Q12 Q13": {
+		"criterion": "Peat throughflow",
+		"source": "EEA Wetland row 77, June 2021 factsheets 85, ESy 42504",
+		"reason": "Blanket bog describes peat extending over the landscape. Extent does not determine throughflow. Q13 has no matching June plot key."
+	},
+	"Q22 Q24": {
+		"criterion": "Seepage regime",
+		"source": "June 2021 factsheets 96, 90, ESy 42516, 42510",
+		"reason": "Acidic groundwater feeding a poor fen can seep diffusely. Contrasting +09 plant groups cannot exclude all acidic water."
+	},
+	"Q41 Q42": {
+		"criterion": "Carbonate precipitation",
+		"source": "June 2021 factsheets 107, 104, ESy 42528, 42525",
+		"reason": "Calcareous springs can deposit carbonate but the Q41 account does not require active precipitation in every stand."
+	},
+	"Q43 Q42": {
+		"criterion": "Carbonate precipitation",
+		"source": "June 2021 factsheets 107, 110, ESy 42528, 42531",
+		"reason": "Tall sedges in a base-rich fen do not establish active carbonate deposition. The +10 floristic test is separate."
+	},
+	"R18 R14": {
+		"criterion": "Regional flora",
+		"source": "June 2021 factsheets 138, 153, ESy 42567, 42579",
+		"reason": "The western longitude window reaches 9 degrees east, including part of Italy. Italian and western affinities need not conflict."
+	},
+	"R14 R16": {
+		"criterion": "Regional flora and rooting medium",
+		"source": "June 2021 factsheets 146, 138, ESy 42573, 42567",
+		"reason": "The continental geographic filter overlaps Italy. Rocky grassland on the peninsula need not lack shallow, nutrient-poor substrate."
+	},
+	"R18 R16": {
+		"criterion": "Regional flora",
+		"source": "June 2021 factsheets 146, 153, ESy 42573, 42579",
+		"reason": "The geographic filters overlap between 5 and 9 degrees east. The western flora is not geographically excluded."
+	},
+	"R1C R1B": {
+		"criterion": "Seasonal drought",
+		"source": "June 2021 factsheets 163, 166, ESy 42588, 42594",
+		"reason": "Desert steppe aridity does not establish absence of seasonal drought. Use steppe composition before inferring timing."
+	},
+	"R17 R1R": {
+		"criterion": "Annual component",
+		"source": "June 2021 factsheets 202, 149, ESy 42657, 42576",
+		"reason": "Metal tolerance and annual life history can coincide in the same community. Compare diagnostic species groups."
+	},
+	"R19 R1R": {
+		"criterion": "Annual component and fertility",
+		"source": "June 2021 factsheets 202, 156, ESy 42657, 42582",
+		"reason": "Dry steppic pasture can contain annual plants in nutrient-poor gaps. Grazing cannot exclude either feature."
+	},
+	"R1B R1R": {
+		"criterion": "Annual component and fertility",
+		"source": "June 2021 factsheets 202, 163, ESy 42657, 42588",
+		"reason": "Continental steppe can include annual associates. Its drought regime gives no categorical fertility bound."
+	},
+	"R1C R1R": {
+		"criterion": "Annual component and fertility",
+		"source": "June 2021 factsheets 202, 166, ESy 42657, 42594",
+		"reason": "Xerophytic steppe can include ephemeral annuals and poor substrates. Composition is the remaining discriminator."
+	},
+	"R1D R1R": {
+		"criterion": "Annual component and fertility",
+		"source": "June 2021 factsheets 202, 170, ESy 42657, 42597",
+		"reason": "Close grazing can maintain open annual-rich patches. Grazing pressure does not establish the fertility of every plot."
+	},
+	"R1E R1R": {
+		"criterion": "Annual component and fertility",
+		"source": "June 2021 factsheets 202, 173, ESy 42657, 42600",
+		"reason": "Tall perennial dominance allows an annual understory. Annual presence is weaker than dominance by a diagnostic group."
+	},
+	"R1F R1R": {
+		"criterion": "Fertility and diagnostic cover",
+		"source": "June 2021 factsheets 202, 175, ESy 42657, 42606",
+		"reason": "R1R limits the cover of a Mediterranean diagnostic group. Annual richness alone does not imply exceeding that cover or rule out poor soils."
+	},
+	"R1G R1R": {
+		"criterion": "Annual component and fertility",
+		"source": "June 2021 factsheets 202, 178, ESy 42657, 42609",
+		"reason": "High Iberian siliceous substrates can be nutrient-poor. Mountain location alone does not exclude annuals."
+	},
+	"R1H R1R": {
+		"criterion": "Annual component and fertility",
+		"source": "June 2021 factsheets 202, 180, ESy 42657, 42615",
+		"reason": "A base-rich Iberian mountain site can have low nutrient availability. Base status is distinct from fertility and life history."
+	},
+	"R1J R1R": {
+		"criterion": "Annual component and fertility",
+		"source": "June 2021 factsheets 202, 183, ESy 42657, 42621",
+		"reason": "Corsican and Sardinian mountain grasslands can contain annuals on poor siliceous ground. Compare the diagnostic flora."
+	},
+	"R1K R1R": {
+		"criterion": "Annual component and fertility",
+		"source": "June 2021 factsheets 202, 186, ESy 42657, 42627",
+		"reason": "Balkan and Anatolian mountain setting does not by itself exclude an annual component or poor soils."
+	},
+	"R1N R1R": {
+		"criterion": "Annual component",
+		"source": "June 2021 factsheets 202, 194, ESy 42657, 42642",
+		"reason": "Openness of Iberian upland grassland permits annuals. The diagnostic species groups would better resolve the distinction."
+	},
+	"R1P R1R": {
+		"criterion": "Annual component",
+		"source": "June 2021 factsheets 202, 197, ESy 42657, 42648",
+		"reason": "Inland sandy grassland can support annual associates. No blanket absence follows from its subcontinental range."
+	},
+	"R1T R1R": {
+		"criterion": "Annual component",
+		"source": "June 2021 factsheets 202, 208, ESy 42657, 42663",
+		"reason": "The Azorean habitat shares the acid to neutral substrate and can contain annuals. Its island affinity does not exclude Atlantic vegetation."
+	},
+	"V34 R1R": {
+		"criterion": "Fertility",
+		"source": "June 2021 factsheets 202, 637, ESy 42657, 43212",
+		"reason": "Trampling favours xeric annual vegetation but cannot establish enrichment at every site. Avoid excluding nutrient-poor trampled patches."
+	},
+	"R17 R1S": {
+		"criterion": "Regional flora and height",
+		"source": "June 2021 factsheets 205, 149, ESy 42660, 42576",
+		"reason": "Metal-tolerant Balkan communities need not lack a low layer. Use comparative metallophyte flora rather than mutually exclusive regional labels."
+	},
+	"R31 R34": {
+		"criterion": "Regional climate and fertility",
+		"source": "June 2021 factsheets 229, 223, ESy 42693, 42684",
+		"reason": "Mediterranean tall wet grassland can border the submediterranean belt. Tall growth is compatible with fertile moist soil."
+	},
+	"R32 R34": {
+		"criterion": "Regional climate and fertility",
+		"source": "June 2021 factsheets 229, 225, ESy 42693, 42687",
+		"reason": "Short Mediterranean swards on moist clay can also have mesotrophic soils. Neither height nor clay excludes the transition belt."
+	},
+	"R33 R34": {
+		"criterion": "Regional climate and fertility",
+		"source": "June 2021 factsheets 229, 227, ESy 42693, 42690",
+		"reason": "The predominantly lower-elevation distribution of R34 does not exclude higher mountain sites. Distinguish the regional floras."
+	},
+	"R35 R34": {
+		"criterion": "Regional climate",
+		"source": "June 2021 factsheets 229, 232, ESy 42693, 42696",
+		"reason": "Mown mesotrophic to eutrophic meadow and the submediterranean transition can coincide. Management alone cannot distinguish the two."
+	},
+	"R36 R34": {
+		"criterion": "Regional climate",
+		"source": "June 2021 factsheets 229, 235, ESy 42693, 42699",
+		"reason": "Grazing is compatible with moist meadows in the submediterranean belt. The climate boundary needs separate evidence."
+	},
+	"R37 R34": {
+		"criterion": "Rooting soil fertility",
+		"source": "June 2021 factsheets 229, 237, ESy 42693, 42702",
+		"reason": "R34 specifies mesotrophic to eutrophic rooting soils. R37 explicitly requires oligotrophic conditions at that same scale. Do not combine a positive nutrient class with a denied sibling in one classifier axis. An explicit opposite needs a validated comparison of nutrient regimes at the same rooting depth."
+	},
+	"R1A R44": {
+		"criterion": "Elevation and climate",
+		"source": "June 2021 factsheets 249, 160, ESy 42723, 42585",
+		"reason": "Calcareous semi-dry meadow steppe does not specify a strict upper altitude limit. Its typical location cannot exclude mountain examples."
+	},
+	"R45 R44": {
+		"criterion": "Elevation and climate",
+		"source": "June 2021 factsheets 249, 252, ESy 42723, 42726",
+		"reason": "Southern alpine and subalpine calcareous grassland can itself be high mountain. Its geographical affinity cannot refute elevation."
+	},
+	"R31 R55": {
+		"criterion": "Predominant diagnostic flora",
+		"source": "June 2021 factsheets 265, 223, ESy 42753, 42684",
+		"reason": "The plot key compares the same diagnostic groups in opposite directions. The positive indicators are present in both rules. Adding a denied sibling to the same lexical axis would fail joint attribution. Use measured group scores before deciding a tie."
+	},
+	"R56 R55": {
+		"criterion": "Predominant diagnostic flora",
+		"source": "June 2021 factsheets 265, 267, ESy 42753, 42756",
+		"reason": "The plot key compares the same diagnostic groups in opposite directions. The positive indicators are present in both rules. Adding a denied sibling to the same lexical axis would fail joint attribution. Use measured group scores before deciding a tie."
+	},
+	"R71 R72": {
+		"criterion": "Regional mosaic",
+		"source": "June 2021 factsheets 284, 283",
+		"reason": "Temperate and hemiboreal zones grade into one another. The factsheets explicitly omit a plot key for these landscape mosaics."
+	},
+	"R73 R72": {
+		"criterion": "Regional mosaic",
+		"source": "June 2021 factsheets 284, 285",
+		"reason": "The characteristic Mediterranean and northern settings differ, but broad affinity is weaker than an exclusive zonal location. These mosaics lack a plot key."
+	},
+	"S23 S31": {
+		"criterion": "Juniper identity",
+		"source": "June 2021 factsheets 311, 299, ESy 42804, 42789",
+		"reason": "Nominotypical common juniper and dwarf alpine junipers need taxon-level dominance evidence. Both can occur in montane scrub."
+	},
+	"S76 S43": {
+		"criterion": "Soil depth",
+		"source": "June 2021 factsheets 339, 390, ESy 42834, 42894",
+		"reason": "Canarian summit volcanic debris need not support a deep soil. Summit location cannot exclude a thin rooting layer."
+	},
+	"S71 S52": {
+		"criterion": "S71 ShallowSoil",
+		"source": "June 2021 factsheets 343, 374, ESy 42840, 42879",
+		"reason": "The S71 account specifies thin soils. Use this positive finding without denying mixed foliage, box or a transitional climate. Cushion form is qualified."
+	},
+	"S68 S67": {
+		"criterion": "Substrate and specialist richness",
+		"source": "June 2021 factsheets 368, 371, ESy 42873, 42876",
+		"reason": "The key compares counts of two specialist groups in opposite directions. Dunes may stabilise and sandy and loamy textures can grade together."
+	},
+	"S81 S82": {
+		"criterion": "Regional flora",
+		"source": "June 2021 factsheets 395, 392, ESy 42900, 42897",
+		"reason": "Both key alternatives can accept a cover tie north of 30 degrees. Regional floristic affinity is not proof of exclusive island location."
+	},
+	"T1G T12": {
+		"criterion": "Italian alder dominance",
+		"source": "June 2021 factsheets 410, 452",
+		"reason": "Italian alder dominance in T1G is narrower than AlderFormation. Non-riparian occurrence is possible in T12 and ash can be present in mixed stands."
+	},
+	"T1A T19": {
+		"criterion": "Climate versus regional affinity",
+		"source": "June 2021 factsheets 430, 433",
+		"reason": "The warm-temperate and Mediterranean oak accounts share trees and transitional sites. Mediterranean affinity cannot rule out every temperate setting."
+	},
+	"T23 T22": {
+		"criterion": "Actual Macaronesian occurrence",
+		"source": "June 2021 factsheets 463, 466. ESy 42980-81",
+		"reason": "T22 includes continental Europe and Mediterranean islands. T23 requires actual Macaronesian occurrence. Restrict the denial to that island region."
+	},
+	"T37 T36": {
+		"criterion": "Montane pine assemblage",
+		"source": "June 2021 factsheets 499, 503",
+		"reason": "Scots and black pine overlap. A Mediterranean mountain location alone cannot rule out temperate conditions or the submediterranean transition."
+	},
+	"T39 T36": {
+		"criterion": "Bosnian or Macedonian pine dominance",
+		"source": "June 2021 factsheets 499, 509",
+		"reason": "A pine formation near the Balkan timberline is insufficient to identify the dominant trees. T36 typically has Scots or black pine."
+	},
+	"T33 T3D": {
+		"criterion": "Family of the defining woody species",
+		"source": "June 2021 factsheets 490, 521",
+		"reason": "The defining species of T33 belongs to the pine family. In T3D the principal species is a cypress, juniper or Tetraclinis. Associates and total family cover do not decide this test."
+	},
+	"T37 T3D": {
+		"criterion": "Family of the defining woody species",
+		"source": "June 2021 factsheets 503, 521",
+		"reason": "The defining species of T37 belongs to the pine family. In T3D the principal species is a cypress, juniper or Tetraclinis. Associates and total family cover do not decide this test."
+	},
+	"T38 T3D": {
+		"criterion": "Family of the defining woody species",
+		"source": "June 2021 factsheets 505, 521",
+		"reason": "The defining species of T38 belongs to the pine family. In T3D the principal species is a cypress, juniper or Tetraclinis. Associates and total family cover do not decide this test."
+	},
+	"T3A T3D": {
+		"criterion": "Family of the defining woody species",
+		"source": "June 2021 factsheets 513, 521",
+		"reason": "The defining species of T3A belongs to the pine family. In T3D the principal species is a cypress, juniper or Tetraclinis. Associates and total family cover do not decide this test."
+	},
+	"T3G T3F": {
+		"criterion": "Scots pine dominance",
+		"source": "June 2021 factsheets 526, 529. ESy 43049-53",
+		"reason": "Dark taiga may be dominated by Siberian pine with some Scots pine. Light taiga requires Scots pine dominance. A denial of PineFormation would remove genuine dark taiga."
+	},
+	"U22 U23": {
+		"criterion": "Regional high mountain belt",
+		"source": "June 2021 factsheets 553, 555",
+		"reason": "The lower siliceous belt lies below the regional high mountain zone of U22. Use the existing belt distinction without a fixed elevation."
+	},
+	"U26 U27": {
+		"criterion": "Regional high mountain belt",
+		"source": "June 2021 factsheets 562, 564",
+		"reason": "The lower base-rich scree belt is distinct from the high mountain belt represented by U26."
+	},
+	"U25 U2A": {
+		"criterion": "Crimean affinity versus northern occurrence",
+		"source": "June 2021 factsheets 559, 571. Release row 104",
+		"reason": "U25 now requires boreal or Arctic conditions. Limestone occurs in U2A and CrimeanAffinity allows outliers. The inconsistent cliff text cannot justify exclusions."
+	},
+	"U26 U2A": {
+		"criterion": "Regional affinity versus high altitude",
+		"source": "June 2021 factsheets 562, 571. Release row 104",
+		"reason": "Crimean affinity permits outliers. The U2A scree description does not specify a ceiling or exclude temperate mountain sites."
+	},
+	"U27 U2A": {
+		"criterion": "Regional affinity versus lower belts",
+		"source": "June 2021 factsheets 564, 571. Release row 104",
+		"reason": "The U2A scree account gives no lower elevation limit and Crimean affinity does not exclude temperate settings."
+	},
+	"U28 U2A": {
+		"criterion": "Crimean and western Mediterranean affinities",
+		"source": "June 2021 factsheets 566, 571. Release row 104",
+		"reason": "Both affinities permit outliers. Shared geology offers no exclusion and the U2A cliff paragraph is inconsistent with its scree title."
+	},
+	"U29 U2A": {
+		"criterion": "Crimean and eastern Mediterranean affinities",
+		"source": "June 2021 factsheets 568, 571. Release row 104",
+		"reason": "Affinity is not an administrative boundary. The reliable U2A scree statement supplies no floristic exclusion against the eastern Mediterranean assemblage."
+	},
+	"U36 U37": {
+		"criterion": "Regional high mountain belt",
+		"source": "June 2021 factsheets 583, 586",
+		"reason": "The lower base-rich cliff belt lies below the regional high mountain zone required by U36."
+	},
+	"V32 V37": {
+		"criterion": "Pioneer versus ruderal flora",
+		"source": "June 2021 factsheets 632, 642",
+		"reason": "Annual nitrate-enriched pioneer stands may develop on disturbed ground. No incompatible floristic criterion follows from nitrogen enrichment."
+	},
+	"V34 V37": {
+		"criterion": "Trampling versus ruderal flora",
+		"source": "June 2021 factsheets 637, 642",
+		"reason": "Trampling and dry conditions can coexist with ruderal annuals along transport networks or on reclaimed sites."
+	},
+	"V35 V37": {
+		"criterion": "Trampling versus ruderal flora",
+		"source": "June 2021 factsheets 639, 642",
+		"reason": "Mesic trampled sites can carry annual ruderal vegetation. Distinguishing assemblages requires positive evidence."
+	},
+	"V51 V52": {
+		"criterion": "Primary harvested product",
+		"source": "June 2021 factsheets 652-53",
+		"reason": "Tea leaves and osier shoots contrast with entire nursery plants. A prohibition on every whole-plant harvest would overstate the evidence for mixed management."
+	},
+	"V51 V53": {
+		"criterion": "Product versus harvest method",
+		"source": "June 2021 factsheets 652, 654",
+		"reason": "A nursery can produce fruit or ornamental shrubs for sale as entire plants. Whole-plant harvesting alone does not exclude those purposes."
+	},
+	"V52 V53": {
+		"criterion": "Product versus harvest method",
+		"source": "June 2021 factsheets 653-54",
+		"reason": "Leaf or shoot harvesting alone does not preclude ornamental use or fruit production. No primary-purpose test is supplied."
+	},
+	"V62 V61": {
+		"criterion": "Leaf persistence of the dominant crop",
+		"source": "June 2021 factsheets 656-57. Release rows 76, 82",
+		"reason": "The accounts contrast deciduous and evergreen crops. Evergreen here permits substantial mixed foliage. A canopy-level denial of deciduous cover would require a dominant crop test."
+	},
+	"V42 V63": {
+		"criterion": "Hedge or row of trees",
+		"source": "June 2021 factsheets 649, 658",
+		"reason": "V63 expressly distinguishes the line of trees from V4 hedges. Exclude hedge identity of the classified feature. Regular clipping in V42 alone gives no height threshold."
+	}
+};
+
+//#endregion
 //#region src/main/webui/land-audit-terrain.mjs
 const terrainImages = (() => {
 	const corine = {
@@ -2186,253 +4002,14 @@ function terrain(catalogId, code) {
 }
 
 //#endregion
-//#region src/main/webui/land-audit.mjs
-const dependencies = "land_dependencies_v1";
-const match = (token) => typeof token === "string" && /^\d+$/.test(token);
-const refusal = (token) => [
-	"D",
-	"X",
-	"I"
-].includes(token);
-const outcome = (token) => ({
-	D: "Contradiction",
-	X: "Missing coverage",
-	I: "Incompatible",
-	"?": "Unresolved",
-	"0": "Equivalent"
-})[token] ?? (match(token) ? "Match" : "Unmeasured");
-const score = (token) => match(token) ? outcome(token) + " · " + token : outcome(token);
-const tone = (token) => match(token) ? "yes" : token === "?" ? "maybe" : "no";
-const pairKey = (a, b) => JSON.stringify([a.id, b.id]);
-const epoch = (binding, basis, info) => JSON.stringify([
-	binding,
-	basis,
-	info.worldview,
-	info.revision,
-	info.policyFingerprint,
-	info.coverageComparison,
-	info.catalogs
-]);
-function checkRevision(info, data) {
-	if (data.revision !== info.revision || data.policyFingerprint !== info.policyFingerprint) throw Error("409 The audit changed during evaluation.");
-}
-function parse(lines, rows, columns) {
-	if (!Array.isArray(lines) || lines.length !== rows) throw Error("Incomplete audit rows.");
-	return lines.map((line) => {
-		const cells = columns ? line.split(" ") : [];
-		if (cells.length !== columns || cells.some((x) => !match(x) && !refusal(x) && x !== "?")) throw Error("Invalid or incomplete audit cells.");
-		return cells;
-	});
-}
-function matrix(source, target, cells) {
-	const row = new Map(source.entries.map((e, i) => [e.code, i]));
-	const col = new Map(target.entries.map((e, i) => [e.code, i]));
-	if (row.size !== source.entries.length || col.size !== target.entries.length) throw Error("Duplicate source codes in one edition.");
-	return {
-		source,
-		target,
-		cells,
-		get: (a, b) => cells[row.get(a)]?.[col.get(b)]
-	};
-}
-function frozen(info, source, target) {
-	const lines = info.matrices[source.id]?.[target.id];
-	return lines ? matrix(source, target, parse(lines, source.entries.length, target.entries.length)) : null;
-}
-async function collect(info, source, target, post, progress = () => {}) {
-	const { pageRows, pageColumns } = info;
-	if (![pageRows, pageColumns].every((n) => Number.isSafeInteger(n) && n > 0)) throw Error("Missing provider page dimensions.");
-	const m = source.entries.length, n = target.entries.length;
-	const forward = Array.from({ length: m }, () => []);
-	const reverse = Array.from({ length: n }, () => []);
-	let total = 0;
-	for (let i = 0; i < m; i += pageRows) for (let j = 0; j < n; j += pageColumns) {
-		const result = await post({
-			operation: "audit",
-			revision: info.revision,
-			sourceCatalog: source.id,
-			targetCatalog: target.id,
-			sourceOffset: i,
-			targetOffset: j
-		});
-		checkRevision(info, result);
-		if (result.sourceOffset !== i || result.targetOffset !== j) throw Error("Unexpected audit window.");
-		const height = Math.min(m - i, pageRows), width = Math.min(n - j, pageColumns);
-		const f = parse(result.forward, height, width), r = parse(result.reverse, height, width);
-		for (let x = 0; x < height; x++) for (let y = 0; y < width; y++) {
-			forward[i + x][j + y] = f[x][y];
-			reverse[j + y][i + x] = r[x][y];
-		}
-		total += height * width;
-		progress(total, m * n);
-	}
-	if (source.id === target.id && forward.some((row, i) => row.some((v, j) => v !== reverse[i][j]))) throw Error("Forward and reverse decisions disagree within the same edition.");
-	return [matrix(source, target, forward), matrix(target, source, reverse)];
-}
-function ancestors(catalog) {
-	const entries = new Map(catalog.entries.map((e) => [e.code, e]));
-	const all = /* @__PURE__ */ new Map();
-	function visit(code, path = /* @__PURE__ */ new Set()) {
-		if (all.has(code)) return all.get(code);
-		if (!entries.has(code) || path.has(code)) throw Error("Invalid class ancestry at " + code);
-		path.add(code);
-		const parents = /* @__PURE__ */ new Set();
-		for (const parent of entries.get(code).parents) {
-			parents.add(parent);
-			for (const ancestor of visit(parent, path)) parents.add(ancestor);
-		}
-		path.delete(code);
-		all.set(code, parents);
-		return parents;
-	}
-	for (const code of entries.keys()) visit(code);
-	return all;
-}
-function analyze(data) {
-	const { source, target, get } = data;
-	const same = source.id === target.id;
-	const paths = ancestors(target);
-	const hierarchy = [...paths.values()].some((p) => p.size);
-	const served = /* @__PURE__ */ new Set(), failures = [], closure = [];
-	let diagonal = 0, contradictions = 0, admitted = 0, unresolved = 0, strict = 0;
-	const rows = source.entries.map((entry) => {
-		const a = entry.code;
-		const matches = [], unknown = [], missingParents = /* @__PURE__ */ new Set();
-		for (const requested of target.entries) {
-			const b = requested.code, token = get(a, b);
-			const self = same && a === b;
-			if (match(token)) {
-				matches.push(requested);
-				served.add(b);
-				if (!self) admitted++;
-				if (!same) {
-					for (const parent of paths.get(b)) if (!match(get(a, parent))) missingParents.add(parent);
-				}
-			}
-			if (token === "?") {
-				unknown.push(requested);
-				if (!self) unresolved++;
-			}
-			if (token === "D" && !self) contradictions++;
-			if (same) {
-				const ancestor = paths.get(a).has(b);
-				if (self && token === "0") diagonal++;
-				if (ancestor && match(token) && token !== "0") strict++;
-				const issue = self ? token !== "0" && "Self-distance must be zero" : !hierarchy ? !refusal(token) && (match(token) ? "Admitted peer" : "Unresolved peer") : ancestor ? (!match(token) || token === "0") && "Missing strict inclusion" : match(token) && "Undeclared inclusion";
-				if (issue) failures.push({
-					a,
-					b,
-					token,
-					issue
-				});
-			}
-		}
-		for (const b of missingParents) closure.push({
-			a,
-			b,
-			token: get(a, b),
-			issue: "Missing ancestor"
-		});
-		const implied = new Set(matches.flatMap((e) => [...paths.get(e.code)]));
-		return {
-			entry,
-			matches,
-			unknown,
-			strongest: matches.filter((e) => !implied.has(e.code)),
-			missingParents: [...missingParents]
-		};
-	});
-	failures.sort((a, b) => Number(a.token === "?") - Number(b.token === "?"));
-	return {
-		rows,
-		served,
-		admitted,
-		unresolved,
-		contradictions,
-		diagonal,
-		strict,
-		failures,
-		closure,
-		hierarchy,
-		covered: rows.filter((r) => r.matches.length).length
-	};
-}
-function compare(before, after) {
-	if (pairKey(before.source, before.target) !== pairKey(after.source, after.target)) throw Error("Different catalogs cannot be treated as revisions.");
-	const changes = [];
-	const union = (a, b) => new Set([...a.entries, ...b.entries].map((e) => e.code));
-	const targets = union(before.target, after.target);
-	for (const a of union(before.source, after.source)) for (const b of targets) {
-		const from = before.get(a, b), to = after.get(a, b);
-		if (from === to) continue;
-		const change = from == null ? "Added cell" : to == null ? "Removed cell" : match(from) && match(to) ? "Distance" : match(to) ? "New match" : match(from) ? "Lost match" : "Decision";
-		changes.push({
-			a,
-			b,
-			from,
-			to,
-			change
-		});
-	}
-	return changes;
-}
-async function overview(catalogs, measure, historical, progress = () => {}) {
-	const cells = /* @__PURE__ */ new Map();
-	let evaluated = 0, changed = 0, compared = 0, done = 0;
-	let diagonal = 0, issues = 0;
-	const total = catalogs.length * (catalogs.length + 1) / 2;
-	for (let i = 0; i < catalogs.length; i++) for (let j = i; j < catalogs.length; j++) {
-		const both = await measure(catalogs[i], catalogs[j]);
-		for (const value of both.slice(0, i === j ? 1 : 2)) {
-			if (!value) continue;
-			const { source: a, target: b } = value;
-			const result = analyze(value);
-			const count = a.entries.length * b.entries.length;
-			evaluated += count;
-			diagonal += result.diagonal;
-			issues += result.failures.length;
-			const prior = historical(a, b);
-			const changes = prior ? compare(prior, value).length : null;
-			if (prior) {
-				changed += changes;
-				compared++;
-			}
-			cells.set(pairKey(a, b), {
-				covered: result.covered,
-				served: result.served.size,
-				matches: result.rows.reduce((n, r) => n + r.matches.length, 0),
-				failures: result.failures.length,
-				missing: result.closure.length,
-				changes
-			});
-		}
-		progress(++done, total);
-	}
-	return {
-		evaluated,
-		changed,
-		compared,
-		diagonal,
-		issues,
-		cells
-	};
-}
-function csv(rows) {
-	return "﻿" + rows.map((row) => row.map((value) => {
-		let text = String(value ?? "");
-		if (/^\s*[=+\-@＝＋－＠]|^[\t\r\n]/u.test(text)) text = "'" + text;
-		return "\"" + text.replaceAll("\"", "\"\"") + "\"";
-	}).join(",")).join("\r\n");
-}
-
-//#endregion
 //#region src/main/webui/LandAudit.vue
-const _hoisted_1 = {
-	class: "audit",
-	"aria-label": "LAND audit"
-};
+const _hoisted_1 = ["aria-label"];
 const _hoisted_2 = { class: "line heading" };
-const _hoisted_3 = ["value", "disabled"];
+const _hoisted_3 = [
+	"value",
+	"hidden",
+	"disabled"
+];
 const _hoisted_4 = ["disabled"];
 const _hoisted_5 = { class: "line caption" };
 const _hoisted_6 = { key: 0 };
@@ -2442,7 +4019,11 @@ const _hoisted_8 = {
 	role: "group",
 	"aria-label": "Audit view"
 };
-const _hoisted_9 = ["aria-pressed", "onClick"];
+const _hoisted_9 = [
+	"aria-pressed",
+	"disabled",
+	"onClick"
+];
 const _hoisted_10 = {
 	key: 0,
 	class: "selectors"
@@ -2463,137 +4044,230 @@ const _hoisted_17 = {
 	class: "empty no"
 };
 const _hoisted_18 = { class: "metrics" };
-const _hoisted_19 = { class: "scroll" };
-const _hoisted_20 = { class: "matrix summary" };
-const _hoisted_21 = ["title"];
-const _hoisted_22 = ["title"];
-const _hoisted_23 = ["title", "onClick"];
-const _hoisted_24 = { key: 0 };
-const _hoisted_25 = { key: 2 };
-const _hoisted_26 = { key: 3 };
-const _hoisted_27 = { key: 4 };
-const _hoisted_28 = {
-	key: 1,
-	class: "muted"
+const _hoisted_19 = { class: "line tools" };
+const _hoisted_20 = { class: "muted" };
+const _hoisted_21 = {
+	key: 0,
+	class: "scroll",
+	tabindex: "0"
 };
+const _hoisted_22 = { class: "matrix summary support" };
+const _hoisted_23 = ["onClick"];
+const _hoisted_24 = ["title"];
+const _hoisted_25 = { key: 0 };
+const _hoisted_26 = ["onClick", "aria-label"];
+const _hoisted_27 = {
+	key: 1,
+	class: "empty"
+};
+const _hoisted_28 = { class: "metrics" };
 const _hoisted_29 = {
 	key: 0,
 	class: "explain"
 };
-const _hoisted_30 = {
-	key: 4,
+const _hoisted_30 = { class: "scroll" };
+const _hoisted_31 = { class: "matrix summary" };
+const _hoisted_32 = ["title"];
+const _hoisted_33 = ["title"];
+const _hoisted_34 = ["title", "onClick"];
+const _hoisted_35 = { key: 0 };
+const _hoisted_36 = { key: 0 };
+const _hoisted_37 = { key: 1 };
+const _hoisted_38 = { key: 2 };
+const _hoisted_39 = { key: 4 };
+const _hoisted_40 = { key: 5 };
+const _hoisted_41 = { key: 6 };
+const _hoisted_42 = { key: 7 };
+const _hoisted_43 = {
+	key: 1,
+	class: "muted"
+};
+const _hoisted_44 = {
+	key: 1,
+	class: "explain"
+};
+const _hoisted_45 = {
+	key: 5,
 	class: "empty"
 };
-const _hoisted_31 = {
+const _hoisted_46 = {
 	key: 0,
 	class: "metrics"
 };
-const _hoisted_32 = {
+const _hoisted_47 = {
 	key: 1,
+	class: "line segment interpretation",
+	role: "group",
+	"aria-label": "Comparison basis"
+};
+const _hoisted_48 = ["aria-pressed"];
+const _hoisted_49 = ["aria-pressed"];
+const _hoisted_50 = {
+	key: 2,
 	class: "metrics"
 };
-const _hoisted_33 = { key: 2 };
-const _hoisted_34 = {
+const _hoisted_51 = {
 	key: 3,
-	class: "no"
-};
-const _hoisted_35 = ["onClick"];
-const _hoisted_36 = {
-	key: 4,
 	class: "explain"
 };
-const _hoisted_37 = {
+const _hoisted_52 = { key: 4 };
+const _hoisted_53 = {
 	key: 5,
+	class: "explain"
+};
+const _hoisted_54 = {
+	key: 6,
+	class: "no"
+};
+const _hoisted_55 = ["onClick"];
+const _hoisted_56 = {
+	key: 7,
+	class: "explain"
+};
+const _hoisted_57 = {
+	key: 8,
+	class: "explain"
+};
+const _hoisted_58 = {
+	key: 9,
 	class: "baseline"
 };
-const _hoisted_38 = { class: "line" };
-const _hoisted_39 = { key: 0 };
-const _hoisted_40 = { key: 0 };
-const _hoisted_41 = { key: 1 };
-const _hoisted_42 = { key: 2 };
-const _hoisted_43 = { key: 3 };
-const _hoisted_44 = {
-	key: 6,
+const _hoisted_59 = { class: "line" };
+const _hoisted_60 = { key: 0 };
+const _hoisted_61 = { key: 0 };
+const _hoisted_62 = { key: 1 };
+const _hoisted_63 = { key: 2 };
+const _hoisted_64 = { key: 3 };
+const _hoisted_65 = {
+	key: 10,
 	class: "line tools"
 };
-const _hoisted_45 = {
+const _hoisted_66 = {
 	key: 0,
 	class: "line segment",
 	role: "group",
 	"aria-label": "Browse classes"
 };
-const _hoisted_46 = ["aria-pressed"];
-const _hoisted_47 = ["aria-pressed"];
-const _hoisted_48 = ["placeholder"];
-const _hoisted_49 = { value: "gaps" };
-const _hoisted_50 = {
-	key: 4,
+const _hoisted_67 = ["aria-pressed"];
+const _hoisted_68 = ["aria-pressed"];
+const _hoisted_69 = ["placeholder"];
+const _hoisted_70 = { value: "gaps" };
+const _hoisted_71 = { value: "all" };
+const _hoisted_72 = { value: "overlaps" };
+const _hoisted_73 = { value: "unresolved" };
+const _hoisted_74 = { value: "conflicts" };
+const _hoisted_75 = {
+	key: 0,
+	value: "review"
+};
+const _hoisted_76 = {
+	key: 1,
+	value: "pendingReview"
+};
+const _hoisted_77 = {
+	key: 6,
 	class: "muted"
 };
-const _hoisted_51 = {
+const _hoisted_78 = {
 	key: 0,
-	class: "workspace"
+	class: "habitat-list"
 };
-const _hoisted_52 = { class: "tiles" };
-const _hoisted_53 = ["aria-pressed", "onClick"];
-const _hoisted_54 = { class: "line upper" };
-const _hoisted_55 = ["title"];
-const _hoisted_56 = {
+const _hoisted_79 = ["aria-pressed", "onClick"];
+const _hoisted_80 = { key: 0 };
+const _hoisted_81 = {
+	key: 1,
+	class: "tiles"
+};
+const _hoisted_82 = ["aria-pressed", "onClick"];
+const _hoisted_83 = { class: "line upper" };
+const _hoisted_84 = ["title"];
+const _hoisted_85 = {
 	key: 0,
 	class: "sr"
 };
-const _hoisted_57 = ["innerHTML"];
-const _hoisted_58 = { class: "line" };
-const _hoisted_59 = { key: 0 };
-const _hoisted_60 = { key: 1 };
-const _hoisted_61 = ["onClick"];
-const _hoisted_62 = {
-	key: 2,
+const _hoisted_86 = ["innerHTML"];
+const _hoisted_87 = { class: "line" };
+const _hoisted_88 = { key: 1 };
+const _hoisted_89 = { key: 2 };
+const _hoisted_90 = { key: 3 };
+const _hoisted_91 = ["onClick"];
+const _hoisted_92 = {
+	key: 4,
 	class: "warning"
 };
-const _hoisted_63 = { class: "decisions" };
-const _hoisted_64 = ["onClick"];
-const _hoisted_65 = { key: 0 };
-const _hoisted_66 = {
+const _hoisted_93 = { class: "decisions" };
+const _hoisted_94 = ["onClick"];
+const _hoisted_95 = { key: 0 };
+const _hoisted_96 = { key: 1 };
+const _hoisted_97 = {
 	key: 1,
 	class: "empty"
 };
-const _hoisted_67 = {
-	class: "scroll",
-	tabindex: "0"
+const _hoisted_98 = {
+	key: 0,
+	class: "line pagination"
 };
-const _hoisted_68 = { class: "matrix" };
-const _hoisted_69 = ["title"];
-const _hoisted_70 = { scope: "row" };
-const _hoisted_71 = [
+const _hoisted_99 = ["disabled"];
+const _hoisted_100 = ["disabled"];
+const _hoisted_101 = ["disabled"];
+const _hoisted_102 = ["disabled"];
+const _hoisted_103 = {
+	key: 1,
+	class: "empty"
+};
+const _hoisted_104 = { class: "matrix" };
+const _hoisted_105 = ["title"];
+const _hoisted_106 = { scope: "row" };
+const _hoisted_107 = [
 	"title",
 	"aria-label",
 	"onClick"
 ];
-const _hoisted_72 = {
+const _hoisted_108 = {
 	key: 0,
 	class: "empty"
 };
-const _hoisted_73 = { class: "scroll" };
-const _hoisted_74 = { class: "issues" };
-const _hoisted_75 = { key: 0 };
-const _hoisted_76 = ["onClick"];
-const _hoisted_77 = { key: 2 };
-const _hoisted_78 = { class: "line pagination" };
-const _hoisted_79 = { key: 0 };
-const _hoisted_80 = { class: "pair" };
-const _hoisted_81 = { key: 0 };
-const _hoisted_82 = { key: 0 };
-const _hoisted_83 = {
-	key: 1,
+const _hoisted_109 = { class: "issues" };
+const _hoisted_110 = { key: 0 };
+const _hoisted_111 = { key: 0 };
+const _hoisted_112 = ["onClick"];
+const _hoisted_113 = { key: 2 };
+const _hoisted_114 = { class: "line pagination" };
+const _hoisted_115 = { key: 0 };
+const _hoisted_116 = {
+	key: 0,
+	class: "claims"
+};
+const _hoisted_117 = { class: "pair" };
+const _hoisted_118 = { key: 0 };
+const _hoisted_119 = { key: 1 };
+const _hoisted_120 = { key: 1 };
+const _hoisted_121 = {
+	key: 2,
 	role: "alert"
 };
-const _hoisted_84 = {
-	key: 2,
+const _hoisted_122 = {
+	key: 3,
 	role: "status"
 };
-const _hoisted_85 = { class: "pair" };
-const _hoisted_86 = { key: 0 };
+const _hoisted_123 = {
+	key: 0,
+	class: "claims"
+};
+const _hoisted_124 = ["disabled"];
+const _hoisted_125 = {
+	key: 1,
+	role: "status"
+};
+const _hoisted_126 = {
+	key: 2,
+	role: "alert"
+};
+const _hoisted_127 = { class: "pair" };
+const _hoisted_128 = ["onClick"];
+const _hoisted_129 = { key: 0 };
+const rowLimit = 32;
+const columnLimit = 24;
 const Audit = {
 	__name: "LandAudit",
 	props: [
@@ -2605,6 +4279,27 @@ const Audit = {
 	setup(__props) {
 		const props = __props;
 		const binding = computed(() => props.binding?.localId);
+		const editing = shallowRef(null);
+		const revisionChanged = ref(false);
+		function editRule(catalog, code) {
+			if (archived.value || !binding.value || editing.value) return;
+			close();
+			revisionChanged.value = false;
+			editing.value = {
+				authority: binding.value,
+				basis: basis.value,
+				info: info.value,
+				catalog,
+				code,
+				title: title(catalog),
+				mode: modes[basis.value],
+				titles: new Map(catalogs.value.map((c) => [c.id, title(c)]))
+			};
+		}
+		function finishEditing() {
+			editing.value = null;
+			if (revisionChanged.value || !data.value) refresh();
+		}
 		const modes = {
 			accepted: "Accepted binding",
 			bundled: "Bundled review",
@@ -2613,6 +4308,7 @@ const Audit = {
 		};
 		const tabs = {
 			all: "All catalogs",
+			support: "Dependencies",
 			atlas: "Coverage",
 			peers: "Self-consistency",
 			matrix: "Matrix",
@@ -2622,33 +4318,46 @@ const Audit = {
 		const archived = computed(() => basis.value === "reference");
 		const info = shallowRef(null), data = shallowRef(null), pinned = shallowRef(null);
 		const catalogs = computed(() => info.value?.catalogs ?? []);
+		const eco = computed(() => info.value ? info.value.domain === "ECOSYSTEM" : binding.value === "ECOSYSTEM" || props.binding?.rootIdentity === "ecology:Ecosystem");
+		const domain = computed(() => eco.value ? "ECOSYSTEM" : "LAND");
+		const shared = computed(() => sharedCatalog(catalogs.value));
+		const aggregate = computed(() => tab.value === "all" || tab.value === "support");
 		const available = ref(false), busy = ref(""), problem = ref("");
 		const sourceId = ref(""), targetId = ref(""), otherTarget = ref("");
 		const find = (list, id) => list.find((c) => c.id === id);
 		const source = computed(() => find(catalogs.value, sourceId.value));
 		const target = computed(() => find(catalogs.value, targetId.value));
 		const same = computed(() => sourceId.value === targetId.value);
+		const key = () => pairKey(source.value, target.value);
+		const native = computed(() => source.value?.kind === "native" && target.value?.kind === "native");
 		const label = (c) => title(c) + " · " + c.entries.length;
 		const notice = computed(() => ({
-			accepted: "Reasoner’s accepted definitions. " + (!find(catalogs.value, "land_dependencies_v1") ? "For the shared hierarchy and NLCD, choose Bundled review." : ""),
+			accepted: "Reasoner’s accepted definitions. " + (info.value && !shared.value ? "Choose Bundled review for the shared hierarchy." : ""),
 			bundled: "Packaged rules evaluated against this worldview, including review candidates. The binding is unchanged.",
 			published: "Repository definitions for the selected catalogs. A named profile can pin this revision.",
 			reference: "Recorded decisions from " + land_audit_reference_default.title + ". No rules are being evaluated."
 		})[basis.value]);
 		const results = computed(() => data.value && analyze(data.value));
 		const reverse = shallowRef(null);
-		const query = ref(""), filter = ref("all"), byTarget = ref(false), active = ref("");
+		const query = ref(""), columnQuery = ref(""), filter = ref("all"), byTarget = ref(false), active = ref("");
+		const columnPage = ref(0), evidenceView = ref(false);
 		const cell = shallowRef(null), modal = ref(null), detail = shallowRef(null), detailError = ref("");
+		const claims = shallowRef(null), checkingClaims = ref(""), claimsError = ref("");
 		let request, inspection, channel, timer, stamp;
 		const cache = /* @__PURE__ */ new Map();
-		const all = shallowRef(null);
-		let report = null;
+		const all = shallowRef(null), coverage = shallowRef(null);
+		let report = null, supportReport = null;
 		const shortNames = {
 			corine_2018_rules_v1: "CORINE",
 			igbp_modis61_rules_v1: "IGBP",
 			worldcover_2021_rules_v1: "WorldCover",
 			nlcd_us_rules_v1: "NLCD",
-			[dependencies]: "LAND dependencies"
+			[dependencies]: "LAND dependencies",
+			get21_ecosystem_pilot: "GET 2.1",
+			eunis2021_terrestrial_pilot: "EUNIS terrestrial",
+			eunis2012_inland_pilot: "EUNIS inland",
+			eunis2022_marine_pilot: "EUNIS marine",
+			[ecosystemDependencies]: "ECOSYSTEM dependencies"
 		};
 		const title = (c) => Object.hasOwn(shortNames, c.id) ? shortNames[c.id] : c.title;
 		const summary = (a, b) => all.value.cells.get(pairKey(a, b));
@@ -2659,11 +4368,16 @@ const Audit = {
 				s: summary(a, b)
 			}))
 		})));
-		function openPair(a, b) {
+		function openPair(a, b, code) {
 			sourceId.value = a.id;
 			targetId.value = b.id;
-			otherTarget.value = a === b ? find(catalogs.value, "land_dependencies_v1")?.id ?? b.id : b.id;
+			otherTarget.value = a === b ? shared.value?.id ?? b.id : b.id;
 			changeTab(a === b ? "peers" : "atlas");
+			if (code != null) {
+				byTarget.value = true;
+				active.value = code;
+				query.value = code;
+			}
 		}
 		async function measure(a, b, controller, showProgress) {
 			if (controller.signal.aborted) throw Error("Cancelled");
@@ -2677,6 +4391,7 @@ const Audit = {
 		function clearCache() {
 			cache.clear();
 			report = null;
+			supportReport = null;
 		}
 		function post(payload, controller, refresh = false) {
 			const path = "api/v1/authority/" + encodeURIComponent(binding.value) + "/preview/audit";
@@ -2696,37 +4411,69 @@ const Audit = {
 			inspection?.abort();
 			if (modal.value?.open) modal.value.close();
 			cell.value = detail.value = null;
+			claims.value = null;
+			checkingClaims.value = claimsError.value = "";
 			detailError.value = "";
 		}
 		function invalidate() {
 			request?.abort();
 			close();
 			data.value = reverse.value = null;
-			all.value = null;
+			all.value = coverage.value = null;
 			problem.value = "";
 			busy.value = "";
 		}
 		function resetFilter() {
 			filter.value = "all";
 			query.value = "";
+			columnQuery.value = "";
+			evidenceView.value = false;
 			active.value = "";
 		}
 		function defaults(descriptor, reset) {
 			const list = descriptor.catalogs;
-			if (!list.length) throw Error("No executable LAND catalogs in this selection.");
-			const a = !reset && find(list, sourceId.value) || find(list, "nlcd_us_rules_v1") || list[0];
-			const b = !reset && find(list, targetId.value) || find(list, "land_dependencies_v1") || find(list, "worldcover_2021_rules_v1") || list.find((c) => c !== a) || a;
+			if (!list.length) throw Error("No executable catalogs in this selection.");
+			const dep = sharedCatalog(list);
+			const a = !reset && find(list, sourceId.value) || find(list, "nlcd_us_rules_v1") || find(list, "get21_ecosystem_pilot") || list.find((c) => c !== dep) || list[0];
+			const b = !reset && find(list, targetId.value) || dep || find(list, "worldcover_2021_rules_v1") || list.find((c) => c !== a) || a;
 			sourceId.value = a.id;
 			targetId.value = tab.value === "peers" ? a.id : b.id;
 			if (reset) otherTarget.value = b.id;
+			if (tab.value === "support" && (!dep || list.length < 2)) tab.value = "atlas";
 		}
 		function historical(a, b) {
+			if (eco.value) return null;
 			const x = find(land_audit_reference_default.catalogs, a.id), y = find(land_audit_reference_default.catalogs, b.id);
 			return x && y ? frozen(land_audit_reference_default, x, y) : null;
 		}
 		function remember(value) {
 			cache.set(pairKey(value.source, value.target), value);
-			if (cache.size > 8) cache.delete(cache.keys().next().value);
+			let cost = 0;
+			for (const item of cache.values()) cost += item.source.entries.length * item.target.entries.length * (item.evidence ? 2 : 1);
+			while (cache.size > 32 || cost > 16e5) {
+				const first = cache.values().next().value;
+				cost -= first.source.entries.length * first.target.entries.length * (first.evidence ? 2 : 1);
+				cache.delete(pairKey(first.source, first.target));
+			}
+		}
+		function reportProgress(controller, caption) {
+			return (done, total) => {
+				if (!controller.signal.aborted) busy.value = caption + " · " + done.toLocaleString() + " / " + total.toLocaleString();
+			};
+		}
+		async function measureSupport(controller) {
+			if (supportReport) return supportReport;
+			const dep = shared.value;
+			if (!dep) return null;
+			const matrices = [];
+			for (const c of catalogs.value) {
+				if (c === dep) continue;
+				const [value] = await measure(c, dep, controller, reportProgress(controller, title(c) + " → " + title(dep)));
+				if (!value) return null;
+				matrices.push(value);
+			}
+			if (controller.signal.aborted) throw Error("Cancelled");
+			return supportReport = support(dep, matrices);
 		}
 		async function load({ describe = false, reset = false, retry = true, refresh = false } = {}) {
 			clearTimeout(timer);
@@ -2750,12 +4497,20 @@ const Audit = {
 					defaults(next, reset && !sourceId.value);
 					info.value = next;
 				}
+				if (tab.value === "support") {
+					busy.value = "Checking shared dependencies…";
+					const result = await measureSupport(controller);
+					if (!stopped()) coverage.value = result;
+					return;
+				}
 				if (tab.value === "all") {
 					busy.value = "Checking all catalogs…";
-					const full = report ?? await overview(catalogs.value, (a, b) => measure(a, b, controller), historical, (done, total) => {
-						if (!stopped()) busy.value = "Checked " + done + " of " + total + " catalog pairs…";
-					});
-					if (!stopped()) report = all.value = full;
+					const links = await measureSupport(controller);
+					const full = report ?? await overview(catalogs.value, (a, b) => measure(a, b, controller, reportProgress(controller, title(a) + " ↔ " + title(b))), historical);
+					if (!stopped()) {
+						report = all.value = full;
+						coverage.value = links;
+					}
 					return;
 				}
 				const a = source.value, b = target.value;
@@ -2776,7 +4531,7 @@ const Audit = {
 						retry: false
 					});
 				}
-				problem.value = e.message || "Could not read the LAND audit.";
+				problem.value = e.message || "Could not read the audit.";
 			} finally {
 				if (!stopped()) busy.value = "";
 			}
@@ -2784,13 +4539,14 @@ const Audit = {
 		function refresh() {
 			return load({
 				describe: true,
-				refresh: true
+				refresh: basis.value === "published"
 			});
 		}
 		function changeCatalog(side, id) {
 			if (side === "source") sourceId.value = id;
 			else targetId.value = id;
 			if (tab.value === "peers") targetId.value = sourceId.value;
+			else otherTarget.value = targetId.value;
 			byTarget.value = false;
 			resetFilter();
 			load();
@@ -2804,29 +4560,34 @@ const Audit = {
 		function changeTab(next) {
 			if (tab.value === next) return;
 			const previous = targetId.value;
-			if (tab.value !== "all" && next === "peers") {
-				otherTarget.value = targetId.value;
+			if (next === "peers") {
+				if (!same.value) otherTarget.value = targetId.value;
 				targetId.value = sourceId.value;
-			} else if (tab.value === "peers" && next === "atlas" && find(catalogs.value, otherTarget.value)) targetId.value = otherTarget.value;
+			} else if ((tab.value === "peers" || aggregate.value) && next === "atlas" && same.value && find(catalogs.value, otherTarget.value)) targetId.value = otherTarget.value;
 			tab.value = next;
 			byTarget.value = false;
 			resetFilter();
-			if (previous !== targetId.value || next === "all" || !data.value) load();
+			if (previous !== targetId.value || aggregate.value || !data.value) load();
 		}
 		function queueRefresh() {
-			if (!visible || archived.value || document.hidden) return;
+			if (!visible || archived.value || document.hidden || busy.value || cell.value || editing.value) return;
 			clearTimeout(timer);
 			timer = setTimeout(refresh, 100);
 		}
 		function changed(event) {
 			if (event?.authority === binding.value && event.service === document.baseURI && !archived.value) {
 				clearCache();
+				if (editing.value) {
+					revisionChanged.value = true;
+					return;
+				}
 				invalidate();
 				queueRefresh();
 			}
 		}
 		const notification = (e) => changed(e.detail);
 		watch([binding, basis], ([id], [old]) => {
+			if (editing.value) revisionChanged.value = true;
 			if (id !== old) {
 				pinned.value = null;
 				sourceId.value = targetId.value = otherTarget.value = "";
@@ -2840,14 +4601,14 @@ const Audit = {
 			load({
 				describe: true,
 				reset: true,
-				refresh: true
+				refresh: basis.value === "published"
 			});
 		});
 		let visible = true;
 		onActivated(() => {
 			if (visible) return;
 			visible = true;
-			refresh();
+			if (!editing.value) refresh();
 		});
 		onDeactivated(() => {
 			visible = false;
@@ -2857,8 +4618,7 @@ const Audit = {
 		onMounted(() => {
 			load({
 				describe: true,
-				reset: true,
-				refresh: true
+				reset: true
 			});
 			window.addEventListener("focus", queueRefresh);
 			window.addEventListener("pageshow", queueRefresh);
@@ -2887,12 +4647,26 @@ const Audit = {
 			item?.alias
 		].some((s) => s?.toLowerCase().includes(q));
 		const term = computed(() => query.value.trim().toLowerCase());
+		const supportRows = computed(() => coverage.value.rows.filter((r) => contains(r.entry, term.value) && (filter.value === "all" || filter.value === "multiple" && r.sources > 1 || filter.value === "single" && r.sources === 1 || filter.value === "none" && !r.sources)));
+		function common(a, b) {
+			const c = coverage.value;
+			if (!c) return null;
+			const i = c.columns.findIndex((x) => x.catalog.id === a.id), j = c.columns.findIndex((x) => x.catalog.id === b.id);
+			if (i < 0 || j < 0 || i === j) return null;
+			return c.rows.filter((r) => r.counts[i] && r.counts[j]).length;
+		}
+		const matrixRows = computed(() => source.value.entries.filter((e) => contains(e, term.value)));
+		const matrixColumns = computed(() => target.value.entries.filter((e) => contains(e, columnQuery.value.trim().toLowerCase())));
+		const matrixData = computed(() => evidenceView.value && data.value?.evidence || data.value);
+		const displayed = computed(() => matrixData.value === data.value ? results.value : analyze(matrixData.value));
+		const slice = (items, index, limit) => items.slice(index * limit, (index + 1) * limit);
+		const lookup = (a, b) => matrixData.value.get(a, b);
 		const shown = computed(() => byTarget.value ? target.value : source.value);
 		const counterparts = computed(() => byTarget.value ? source.value : target.value);
 		const atlasRows = computed(() => {
-			if (!byTarget.value) return results.value.rows;
+			if (!byTarget.value) return displayed.value.rows;
 			return target.value.entries.map((e) => {
-				const matches = source.value.entries.filter((a) => match(data.value.get(a.code, e.code)));
+				const matches = source.value.entries.filter((a) => match(lookup(a.code, e.code)));
 				return {
 					entry: e,
 					matches,
@@ -2909,7 +4683,7 @@ const Audit = {
 			if (!row) return [];
 			return counterparts.value.entries.map((e) => {
 				const [a, b] = orient(row.entry.code, e.code);
-				const token = data.value.get(a, b);
+				const token = lookup(a, b);
 				const parent = match(token) && !row.strongest.includes(e);
 				return {
 					e,
@@ -2929,11 +4703,47 @@ const Audit = {
 			resetFilter();
 			active.value = code;
 		}
-		const peers = computed(() => results.value.failures.filter((f) => (filter.value === "all" || filter.value === f.issue) && (!term.value || contains(entry(source.value, f.a), term.value) || contains(entry(target.value, f.b), term.value))));
+		function viewEvidence(enabled) {
+			evidenceView.value = enabled;
+			filter.value = "all";
+		}
+		const reviewNote = computed(() => cell.value && same.value && source.value?.id === "eunis2021_terrestrial_pilot" ? eunis_evidence_default[cell.value.a + " " + cell.value.b] : null);
+		const reviewed = computed(() => source.value.id !== "eunis2021_terrestrial_pilot" ? [] : Object.entries(eunis_review_default).flatMap(([b, offers]) => offers.flatMap((a) => {
+			const token = data.value.get(a, b);
+			return token == null ? [] : [{
+				a,
+				b,
+				token,
+				issue: eunis_evidence_default[a + " " + b]?.criterion ?? "Stage 11 review"
+			}];
+		})));
+		const nativeGroups = computed(() => ({
+			pendingReview: reviewed.value.filter((item) => item.token === "?"),
+			all: results.value.failures,
+			overlaps: results.value.overlaps,
+			unresolved: results.value.unresolvedPeers,
+			conflicts: results.value.conflicts,
+			review: reviewed.value
+		}));
+		const peers = computed(() => {
+			const group = native.value ? nativeGroups.value[filter.value] ?? [] : results.value.failures;
+			if (!term.value && (native.value || filter.value === "all")) return group;
+			const found = new Set(source.value.entries.filter((e) => contains(e, term.value)).map((e) => e.code));
+			return group.filter((f) => (native.value || filter.value === "all" || filter.value === f.issue) && (found.has(f.a) || found.has(f.b)));
+		});
 		const peerKinds = computed(() => new Set(results.value.failures.map((f) => f.issue)));
 		const pinActive = computed(() => pinned.value?.key === key());
 		const before = computed(() => pinActive.value ? pinned.value.matrix : historical(source.value, target.value));
-		const changes = computed(() => before.value ? compare(before.value, data.value) : []);
+		const changes = computed(() => {
+			if (!before.value) return [];
+			const membership = compare(before.value, data.value);
+			if (!before.value.evidence || !data.value.evidence) return membership;
+			const evidence = compare(before.value.evidence, data.value.evidence).map((row) => ({
+				...row,
+				change: "Evidence · " + row.change
+			}));
+			return membership.concat(evidence);
+		});
 		const changesShown = computed(() => changes.value.filter((c) => (filter.value === "all" || filter.value === c.change) && (!term.value || [
 			entry(source.value, c.a),
 			entry(target.value, c.b),
@@ -2950,6 +4760,11 @@ const Audit = {
 			data,
 			pinned
 		], () => page.value = 0);
+		watch([
+			columnQuery,
+			tab,
+			data
+		], () => columnPage.value = 0);
 		function pin() {
 			pinned.value = {
 				key: key(),
@@ -2959,13 +4774,37 @@ const Audit = {
 				policy: info.value.policyFingerprint
 			};
 		}
+		async function compareRequests() {
+			const ctrl = inspection, { a, b } = cell.value;
+			checkingClaims.value = "Checking shared requests…";
+			claimsError.value = "";
+			try {
+				const loadSource = (c) => measure(c, shared.value, ctrl, (n, total) => {
+					if (!ctrl.signal.aborted) checkingClaims.value = title(c) + " · " + n.toLocaleString() + " / " + total.toLocaleString();
+				});
+				const [left] = await loadSource(source.value);
+				const [right] = await loadSource(target.value);
+				if (!ctrl.signal.aborted) claims.value = commonSupport(left, a, right, b);
+			} catch (e) {
+				if (ctrl.signal.aborted) return;
+				if (String(e.message).startsWith("409")) {
+					clearCache();
+					return refresh();
+				}
+				claimsError.value = e.message;
+			} finally {
+				if (!ctrl.signal.aborted) checkingClaims.value = "";
+			}
+		}
 		async function inspect(a, b) {
 			close();
 			cell.value = {
 				a,
 				b,
 				forward: data.value.get(a, b),
-				reverse: reverse.value?.get(b, a)
+				reverse: reverse.value?.get(b, a),
+				evidenceForward: data.value.evidence?.get(a, b),
+				evidenceReverse: reverse.value?.evidence?.get(b, a)
 			};
 			modal.value.showModal();
 			if (archived.value) return;
@@ -2994,6 +4833,30 @@ const Audit = {
 		}
 		function download() {
 			const { revision, policyFingerprint, worldview, coverageComparison } = info.value;
+			if (tab.value === "support" && coverage.value) {
+				const { rows, columns } = coverage.value;
+				return save([[
+					"basis",
+					"worldview",
+					"revision",
+					"policy",
+					"catalog",
+					"request",
+					"label",
+					"supporting_catalogs",
+					...columns.map((c) => c.catalog.id)
+				], ...rows.map((r) => [
+					basis.value,
+					worldview,
+					revision,
+					policyFingerprint,
+					shared.value.id,
+					r.entry.code,
+					r.entry.label,
+					r.sources,
+					...r.counts
+				])], domain.value + "-dependencies.csv");
+			}
 			if (all.value) {
 				const rows = [[
 					"basis",
@@ -3010,7 +4873,12 @@ const Audit = {
 					"matches",
 					"failed_checks",
 					"missing_ancestors",
-					"changed_cells"
+					"changed_cells",
+					"common_dependencies",
+					"evidence_containments",
+					"unresolved_memberships",
+					"contradictions",
+					"cross_catalog_evidence_matches"
 				]];
 				for (const { a, items } of grid.value) for (const { b, s } of items) rows.push([
 					basis.value,
@@ -3027,9 +4895,14 @@ const Audit = {
 					s?.matches,
 					s?.failures,
 					s?.missing,
-					s?.changes
+					s?.changes,
+					common(a, b),
+					s?.overlaps,
+					s?.unresolved,
+					s?.contradictions,
+					s?.evidenceMatches
 				]);
-				return save(rows, "LAND-overview.csv");
+				return save(rows, domain.value + "-overview.csv");
 			}
 			const rows = [[
 				"basis",
@@ -3047,9 +4920,17 @@ const Audit = {
 				"distance",
 				"reverse",
 				"reverse_distance",
-				"finding"
+				"finding",
+				"evidence_forward",
+				"evidence_reverse",
+				"stage_11_review"
 			]];
 			const issues = new Map([...results.value.failures, ...results.value.closure].map((f) => [JSON.stringify([f.a, f.b]), f.issue]));
+			for (const finding of results.value.overlaps) {
+				const k = JSON.stringify([finding.a, finding.b]);
+				issues.set(k, [issues.get(k), finding.issue].filter(Boolean).join(" / "));
+			}
+			const review = new Set(same.value ? reviewed.value.map((f) => JSON.stringify([f.a, f.b])) : []);
 			for (const a of source.value.entries) for (const b of target.value.entries) {
 				const f = data.value.get(a.code, b.code), r = reverse.value?.get(b.code, a.code);
 				rows.push([
@@ -3068,10 +4949,13 @@ const Audit = {
 					match(f) ? f : "",
 					outcome(r),
 					match(r) ? r : "",
-					issues.get(JSON.stringify([a.code, b.code]))
+					issues.get(JSON.stringify([a.code, b.code])),
+					data.value.evidence?.get(a.code, b.code),
+					reverse.value?.evidence?.get(b.code, a.code),
+					review.has(JSON.stringify([a.code, b.code])) ? "yes" : ""
 				]);
 			}
-			save(rows, "LAND-" + sourceId.value + "-to-" + targetId.value + ".csv");
+			save(rows, domain.value + "-" + sourceId.value + "-to-" + targetId.value + ".csv");
 		}
 		function save(rows, filename) {
 			const link = document.createElement("a");
@@ -3081,9 +4965,12 @@ const Audit = {
 			setTimeout(() => URL.revokeObjectURL(link.href), 1e3);
 		}
 		return (_ctx, _cache) => {
-			return openBlock(), createElementBlock("section", _hoisted_1, [
+			return openBlock(), createElementBlock("section", {
+				class: "audit",
+				"aria-label": domain.value + " audit"
+			}, [
 				createElementVNode("header", _hoisted_2, [
-					_cache[14] || (_cache[14] = createElementVNode("h2", null, "LAND audit", -1)),
+					createElementVNode("h2", null, toDisplayString(domain.value) + " audit", 1),
 					withDirectives(createElementVNode("select", {
 						"aria-label": "Rule source",
 						"onUpdate:modelValue": _cache[0] || (_cache[0] = ($event) => basis.value = $event)
@@ -3091,7 +4978,8 @@ const Audit = {
 						return createElementVNode("option", {
 							value: id,
 							key: id,
-							disabled: id !== "reference" && (!binding.value || id === "published" && !available.value)
+							hidden: id === "reference" && eco.value,
+							disabled: id === "reference" ? eco.value : !binding.value || id === "published" && !available.value
 						}, toDisplayString(text), 9, _hoisted_3);
 					}), 64))], 512), [[vModelSelect, basis.value]]),
 					!archived.value ? (openBlock(), createElementBlock("button", {
@@ -3101,14 +4989,14 @@ const Audit = {
 					}, "Refresh")) : createCommentVNode("v-if", true),
 					createElementVNode("button", {
 						type: "button",
-						disabled: !data.value && !all.value,
+						disabled: !data.value && !all.value && !coverage.value,
 						onClick: download,
-						title: "Export the overview or every decision for the selected pair"
+						title: "Export the full report, including filtered rows"
 					}, "Export CSV", 8, _hoisted_4)
 				]),
 				createElementVNode("div", _hoisted_5, [createElementVNode("p", null, toDisplayString(notice.value), 1), info.value ? (openBlock(), createElementBlock("details", _hoisted_6, [createElementVNode("summary", null, toDisplayString(info.value.worldview) + " · " + toDisplayString(info.value.coverageComparison.toLowerCase()) + " · " + toDisplayString(info.value.revision.slice(0, 8)), 1), createElementVNode("div", _hoisted_7, [
-					createElementVNode("div", null, [_cache[15] || (_cache[15] = createTextVNode("Revision ", -1)), createElementVNode("code", null, toDisplayString(info.value.revision), 1)]),
-					createElementVNode("div", null, [_cache[16] || (_cache[16] = createTextVNode("Policy ", -1)), createElementVNode("code", null, toDisplayString(info.value.policyFingerprint), 1)]),
+					createElementVNode("div", null, [_cache[26] || (_cache[26] = createTextVNode("Revision ", -1)), createElementVNode("code", null, toDisplayString(info.value.revision), 1)]),
+					createElementVNode("div", null, [_cache[27] || (_cache[27] = createTextVNode("Policy ", -1)), createElementVNode("code", null, toDisplayString(info.value.policyFingerprint), 1)]),
 					(openBlock(true), createElementBlock(Fragment, null, renderList(catalogs.value, (c) => {
 						return openBlock(), createElementBlock("div", { key: c.id }, [createElementVNode("strong", null, toDisplayString(c.id), 1), createTextVNode(" · " + toDisplayString(c.edition) + " · " + toDisplayString(c.version), 1)]);
 					}), 128))
@@ -3118,9 +5006,10 @@ const Audit = {
 						type: "button",
 						key: id,
 						"aria-pressed": tab.value === id,
+						disabled: id === "support" && (!shared.value || catalogs.value.length < 2),
 						onClick: ($event) => changeTab(id)
 					}, toDisplayString(text), 9, _hoisted_9);
-				}), 64))]), tab.value !== "all" ? (openBlock(), createElementBlock("div", _hoisted_10, [createElementVNode("label", null, [createTextVNode(toDisplayString(tab.value === "peers" ? "Classification" : "Offered catalog") + " ", 1), createElementVNode("select", {
+				}), 64))]), !aggregate.value ? (openBlock(), createElementBlock("div", _hoisted_10, [createElementVNode("label", null, [createTextVNode(toDisplayString(tab.value === "peers" ? "Classification" : "Offered catalog") + " ", 1), createElementVNode("select", {
 					value: sourceId.value,
 					onChange: _cache[1] || (_cache[1] = ($event) => changeCatalog("source", $event.target.value))
 				}, [(openBlock(true), createElementBlock(Fragment, null, renderList(catalogs.value, (c) => {
@@ -3135,7 +5024,7 @@ const Audit = {
 					disabled: same.value,
 					"aria-label": "Reverse direction",
 					title: "Reverse direction"
-				}, "⇄", 8, _hoisted_13), createElementVNode("label", null, [_cache[17] || (_cache[17] = createTextVNode("Requested catalog ", -1)), createElementVNode("select", {
+				}, "⇄", 8, _hoisted_13), createElementVNode("label", null, [_cache[28] || (_cache[28] = createTextVNode("Requested catalog ", -1)), createElementVNode("select", {
 					value: targetId.value,
 					onChange: _cache[2] || (_cache[2] = ($event) => changeCatalog("target", $event.target.value))
 				}, [(openBlock(true), createElementBlock(Fragment, null, renderList(catalogs.value, (c) => {
@@ -3147,25 +5036,85 @@ const Audit = {
 				busy.value ? (openBlock(), createElementBlock("p", _hoisted_16, toDisplayString(busy.value), 1)) : problem.value ? (openBlock(), createElementBlock("p", _hoisted_17, [createTextVNode(toDisplayString(problem.value) + " ", 1), createElementVNode("button", {
 					type: "button",
 					onClick: refresh
-				}, "Retry")])) : all.value ? (openBlock(), createElementBlock(Fragment, { key: 3 }, [
+				}, "Retry")])) : tab.value === "support" && coverage.value ? (openBlock(), createElementBlock(Fragment, { key: 3 }, [
 					createElementVNode("div", _hoisted_18, [
-						createElementVNode("div", null, [createElementVNode("b", null, toDisplayString(all.value.cells.size) + " / " + toDisplayString(catalogs.value.length ** 2), 1), _cache[18] || (_cache[18] = createTextVNode("Directions measured", -1))]),
-						createElementVNode("div", null, [createElementVNode("b", null, toDisplayString(all.value.evaluated.toLocaleString()), 1), _cache[19] || (_cache[19] = createTextVNode("Decisions", -1))]),
-						createElementVNode("div", null, [createElementVNode("b", null, toDisplayString(all.value.diagonal) + " / " + toDisplayString(catalogs.value.reduce((n, c) => n + c.entries.length, 0)), 1), _cache[20] || (_cache[20] = createTextVNode("Zero self-distances", -1))]),
-						createElementVNode("div", { class: normalizeClass(all.value.issues ? "no" : "yes") }, [createElementVNode("b", null, toDisplayString(all.value.issues), 1), _cache[21] || (_cache[21] = createTextVNode("Failed checks", -1))], 2)
+						createElementVNode("div", null, [createElementVNode("b", null, toDisplayString(coverage.value.covered) + " / " + toDisplayString(coverage.value.total), 1), _cache[29] || (_cache[29] = createTextVNode("Source classes covered", -1))]),
+						createElementVNode("div", null, [createElementVNode("b", null, toDisplayString(coverage.value.served) + " / " + toDisplayString(coverage.value.rows.length), 1), _cache[30] || (_cache[30] = createTextVNode("Dependencies served", -1))]),
+						createElementVNode("div", null, [createElementVNode("b", null, toDisplayString(coverage.value.multiple), 1), _cache[31] || (_cache[31] = createTextVNode("Served by multiple catalogs", -1))]),
+						createElementVNode("div", null, [createElementVNode("b", null, toDisplayString(coverage.value.admissions.toLocaleString()), 1), _cache[32] || (_cache[32] = createTextVNode("Directed matches", -1))])
 					]),
-					_cache[23] || (_cache[23] = createElementVNode("p", { class: "explain" }, "Read each row from offered to requested. Each cell counts offered classes with at least one match. The diagonal checks each catalog against itself.", -1)),
-					createElementVNode("div", _hoisted_19, [createElementVNode("table", _hoisted_20, [createElementVNode("thead", null, [createElementVNode("tr", null, [_cache[22] || (_cache[22] = createElementVNode("th", { scope: "col" }, "Offered ↓ \xA0 Requested →", -1)), (openBlock(true), createElementBlock(Fragment, null, renderList(catalogs.value, (c) => {
+					_cache[37] || (_cache[37] = createElementVNode("p", { class: "explain" }, "Each count shows how many source classes satisfy a shared request. Select a count to inspect those classes, or a catalog heading to check its coverage.", -1)),
+					createElementVNode("div", _hoisted_19, [
+						withDirectives(createElementVNode("input", {
+							type: "search",
+							"onUpdate:modelValue": _cache[3] || (_cache[3] = ($event) => query.value = $event),
+							placeholder: "Find a dependency",
+							"aria-label": "Find a dependency"
+						}, null, 512), [[vModelText, query.value]]),
+						withDirectives(createElementVNode("select", {
+							"onUpdate:modelValue": _cache[4] || (_cache[4] = ($event) => filter.value = $event),
+							"aria-label": "Filter support"
+						}, [..._cache[33] || (_cache[33] = [
+							createElementVNode("option", { value: "all" }, "All dependencies", -1),
+							createElementVNode("option", { value: "multiple" }, "Multiple catalogs", -1),
+							createElementVNode("option", { value: "single" }, "One catalog only", -1),
+							createElementVNode("option", { value: "none" }, "Unserved only", -1)
+						])], 512), [[vModelSelect, filter.value]]),
+						createElementVNode("span", _hoisted_20, toDisplayString(supportRows.value.length) + " of " + toDisplayString(coverage.value.rows.length) + " dependencies", 1)
+					]),
+					supportRows.value.length ? (openBlock(), createElementBlock("div", _hoisted_21, [createElementVNode("table", _hoisted_22, [createElementVNode("thead", null, [createElementVNode("tr", null, [
+						_cache[34] || (_cache[34] = createElementVNode("th", { scope: "col" }, "Shared request", -1)),
+						_cache[35] || (_cache[35] = createElementVNode("th", { scope: "col" }, "Catalogs", -1)),
+						(openBlock(true), createElementBlock(Fragment, null, renderList(coverage.value.columns, (c) => {
+							return openBlock(), createElementBlock("th", {
+								scope: "col",
+								key: c.catalog.id
+							}, [createElementVNode("button", {
+								type: "button",
+								onClick: ($event) => openPair(c.catalog, shared.value)
+							}, [createTextVNode(toDisplayString(title(c.catalog)), 1), createElementVNode("small", null, toDisplayString(c.covered) + " / " + toDisplayString(c.catalog.entries.length) + " covered", 1)], 8, _hoisted_23)]);
+						}), 128))
+					])]), createElementVNode("tbody", null, [(openBlock(true), createElementBlock(Fragment, null, renderList(supportRows.value, (row) => {
+						return openBlock(), createElementBlock("tr", { key: row.entry.code }, [
+							createElementVNode("th", {
+								scope: "row",
+								title: row.entry.meaning
+							}, [createTextVNode(toDisplayString(row.entry.label), 1), row.entry.alias !== row.entry.label ? (openBlock(), createElementBlock("small", _hoisted_25, toDisplayString(row.entry.alias), 1)) : createCommentVNode("v-if", true)], 8, _hoisted_24),
+							createElementVNode("td", { class: normalizeClass(!row.sources ? "no" : "") }, toDisplayString(row.sources) + " / " + toDisplayString(coverage.value.columns.length), 3),
+							(openBlock(true), createElementBlock(Fragment, null, renderList(coverage.value.columns, (c, i) => {
+								return openBlock(), createElementBlock("td", { key: c.catalog.id }, [createElementVNode("button", {
+									type: "button",
+									class: normalizeClass(row.counts[i] ? "yes" : ""),
+									onClick: ($event) => openPair(c.catalog, shared.value, row.entry.code),
+									"aria-label": title(c.catalog) + " → " + row.entry.label + " · " + row.counts[i] + " matches"
+								}, toDisplayString(row.counts[i]), 11, _hoisted_26)]);
+							}), 128))
+						]);
+					}), 128))])])])) : (openBlock(), createElementBlock("p", _hoisted_27, [_cache[36] || (_cache[36] = createTextVNode("No dependencies fit these filters. ", -1)), createElementVNode("button", {
+						type: "button",
+						class: "link",
+						onClick: resetFilter
+					}, "Show all")]))
+				], 64)) : all.value ? (openBlock(), createElementBlock(Fragment, { key: 4 }, [
+					createElementVNode("div", _hoisted_28, [
+						createElementVNode("div", null, [createElementVNode("b", null, toDisplayString(all.value.cells.size) + " / " + toDisplayString(catalogs.value.length ** 2), 1), _cache[38] || (_cache[38] = createTextVNode("Directions measured", -1))]),
+						createElementVNode("div", null, [createElementVNode("b", null, toDisplayString(all.value.evaluated.toLocaleString()), 1), _cache[39] || (_cache[39] = createTextVNode("Decisions", -1))]),
+						createElementVNode("div", null, [createElementVNode("b", null, toDisplayString(all.value.diagonal) + " / " + toDisplayString(catalogs.value.reduce((n, c) => n + c.entries.length, 0)), 1), _cache[40] || (_cache[40] = createTextVNode("Zero self-distances", -1))]),
+						createElementVNode("div", { class: normalizeClass(all.value.issues ? "no" : "yes") }, [createElementVNode("b", null, toDisplayString(all.value.issues), 1), createTextVNode(toDisplayString(eco.value ? "Membership failures" : "Failed checks"), 1)], 2)
+					]),
+					_cache[42] || (_cache[42] = createElementVNode("p", { class: "explain" }, "Read each row from offered to requested. Each cell counts offered classes with at least one match. The diagonal checks each catalog against itself.", -1)),
+					eco.value ? (openBlock(), createElementBlock("p", _hoisted_29, "Shared requests show interoperability even when neither inventory can assign the other’s native codes. Select a diagonal cell to review unresolved directions and evidence overlaps.")) : createCommentVNode("v-if", true),
+					createElementVNode("div", _hoisted_30, [createElementVNode("table", _hoisted_31, [createElementVNode("thead", null, [createElementVNode("tr", null, [_cache[41] || (_cache[41] = createElementVNode("th", { scope: "col" }, "Offered ↓ \xA0 Requested →", -1)), (openBlock(true), createElementBlock(Fragment, null, renderList(catalogs.value, (c) => {
 						return openBlock(), createElementBlock("th", {
 							scope: "col",
 							key: c.id,
 							title: c.title
-						}, toDisplayString(title(c)), 9, _hoisted_21);
+						}, toDisplayString(title(c)), 9, _hoisted_32);
 					}), 128))])]), createElementVNode("tbody", null, [(openBlock(true), createElementBlock(Fragment, null, renderList(grid.value, ({ a, items }) => {
 						return openBlock(), createElementBlock("tr", { key: a.id }, [createElementVNode("th", {
 							scope: "row",
 							title: a.title
-						}, toDisplayString(title(a)), 9, _hoisted_22), (openBlock(true), createElementBlock(Fragment, null, renderList(items, ({ b, s }) => {
+						}, toDisplayString(title(a)), 9, _hoisted_33), (openBlock(true), createElementBlock(Fragment, null, renderList(items, ({ b, s }) => {
 							return openBlock(), createElementBlock("td", { key: b.id }, [s ? (openBlock(), createElementBlock("button", {
 								key: 0,
 								type: "button",
@@ -3173,48 +5122,71 @@ const Audit = {
 								title: a.title + " → " + b.title,
 								onClick: ($event) => openPair(a, b)
 							}, [
-								a === b ? (openBlock(), createElementBlock("strong", _hoisted_24, toDisplayString(s.failures ? s.failures + " failed" : "Passed"), 1)) : (openBlock(), createElementBlock(Fragment, { key: 1 }, [createElementVNode("strong", null, toDisplayString(s.covered) + " / " + toDisplayString(a.entries.length), 1), createElementVNode("span", null, toDisplayString(s.matches) + " " + toDisplayString(s.matches === 1 ? "match" : "matches"), 1)], 64)),
-								s.missing ? (openBlock(), createElementBlock("span", _hoisted_25, toDisplayString(s.missing) + " missing ancestors", 1)) : createCommentVNode("v-if", true),
-								s.changes ? (openBlock(), createElementBlock("span", _hoisted_26, toDisplayString(s.changes) + " changed", 1)) : createCommentVNode("v-if", true),
-								s.changes === null ? (openBlock(), createElementBlock("span", _hoisted_27, "No baseline")) : createCommentVNode("v-if", true)
-							], 10, _hoisted_23)) : (openBlock(), createElementBlock("span", _hoisted_28, "Unmeasured"))]);
+								a === b ? (openBlock(), createElementBlock("strong", _hoisted_35, toDisplayString(s.failures ? s.failures + " failed" : s.overlaps ? "Review evidence" : "Passed"), 1)) : (openBlock(), createElementBlock(Fragment, { key: 1 }, [createElementVNode("strong", null, toDisplayString(s.covered) + " / " + toDisplayString(a.entries.length), 1), s.evidenceMatches != null ? (openBlock(), createElementBlock("span", _hoisted_36, toDisplayString(s.evidenceMatches) + " evidence matches", 1)) : (openBlock(), createElementBlock("span", _hoisted_37, toDisplayString(s.matches) + " " + toDisplayString(s.matches === 1 ? "match" : "matches"), 1))], 64)),
+								s.unresolved != null ? (openBlock(), createElementBlock("span", _hoisted_38, toDisplayString(s.unresolved.toLocaleString()) + " unresolved", 1)) : createCommentVNode("v-if", true),
+								s.overlaps != null ? (openBlock(), createElementBlock("span", {
+									key: 3,
+									class: normalizeClass(s.overlaps ? "no" : "")
+								}, toDisplayString(s.overlaps) + " containments", 3)) : createCommentVNode("v-if", true),
+								common(a, b) != null ? (openBlock(), createElementBlock("span", _hoisted_39, toDisplayString(common(a, b)) + " shared requests", 1)) : createCommentVNode("v-if", true),
+								s.missing ? (openBlock(), createElementBlock("span", _hoisted_40, toDisplayString(s.missing) + " missing ancestors", 1)) : createCommentVNode("v-if", true),
+								s.changes ? (openBlock(), createElementBlock("span", _hoisted_41, toDisplayString(s.changes) + " changed", 1)) : createCommentVNode("v-if", true),
+								!eco.value && s.changes === null ? (openBlock(), createElementBlock("span", _hoisted_42, "No baseline")) : createCommentVNode("v-if", true)
+							], 10, _hoisted_34)) : (openBlock(), createElementBlock("span", _hoisted_43, "Unmeasured"))]);
 						}), 128))]);
 					}), 128))])])]),
-					!archived.value ? (openBlock(), createElementBlock("p", _hoisted_29, toDisplayString(all.value.changed) + " changed cells across " + toDisplayString(all.value.compared) + " directions with a frozen baseline. Select a cell to explore its classes or failed checks.", 1)) : createCommentVNode("v-if", true)
-				], 64)) : info.value && !data.value ? (openBlock(), createElementBlock("p", _hoisted_30, [_cache[24] || (_cache[24] = createTextVNode("This pair was never measured in the frozen reference. ", -1)), binding.value ? (openBlock(), createElementBlock("button", {
+					!archived.value && !eco.value ? (openBlock(), createElementBlock("p", _hoisted_44, toDisplayString(all.value.changed) + " changed cells across " + toDisplayString(all.value.compared) + " directions with a frozen baseline. Select a cell to explore its classes or failed checks.", 1)) : createCommentVNode("v-if", true)
+				], 64)) : info.value && !data.value ? (openBlock(), createElementBlock("p", _hoisted_45, [createTextVNode(toDisplayString(archived.value ? "This pair was never measured in the frozen reference." : "No shared comparison is available for this selection.") + " ", 1), binding.value ? (openBlock(), createElementBlock("button", {
 					key: 0,
 					type: "button",
-					onClick: _cache[3] || (_cache[3] = ($event) => basis.value = "bundled")
+					onClick: _cache[5] || (_cache[5] = ($event) => basis.value = "bundled")
 				}, "Evaluate bundled rules")) : createCommentVNode("v-if", true)])) : createCommentVNode("v-if", true),
-				data.value ? (openBlock(), createElementBlock(Fragment, { key: 5 }, [
-					tab.value === "peers" ? (openBlock(), createElementBlock("div", _hoisted_31, [
-						createElementVNode("div", null, [createElementVNode("b", null, toDisplayString(results.value.diagonal) + " / " + toDisplayString(source.value.entries.length), 1), _cache[25] || (_cache[25] = createTextVNode("Zero self-distances", -1))]),
+				data.value ? (openBlock(), createElementBlock(Fragment, { key: 6 }, [
+					tab.value === "peers" ? (openBlock(), createElementBlock("div", _hoisted_46, [
+						createElementVNode("div", null, [createElementVNode("b", null, toDisplayString(results.value.diagonal) + " / " + toDisplayString(source.value.entries.length), 1), _cache[43] || (_cache[43] = createTextVNode("Zero self-distances", -1))]),
 						createElementVNode("div", null, [createElementVNode("b", null, toDisplayString(results.value.hierarchy ? results.value.strict : results.value.admitted), 1), createTextVNode(toDisplayString(results.value.hierarchy ? "Strict inclusions" : "Admitted peers"), 1)]),
-						createElementVNode("div", null, [createElementVNode("b", null, toDisplayString(results.value.unresolved), 1), _cache[26] || (_cache[26] = createTextVNode("Unresolved directions", -1))]),
-						createElementVNode("div", { class: normalizeClass(results.value.failures.length ? "no" : "yes") }, [createElementVNode("b", null, toDisplayString(results.value.failures.length), 1), _cache[27] || (_cache[27] = createTextVNode("Failed checks", -1))], 2)
-					])) : tab.value !== "changes" ? (openBlock(), createElementBlock("div", _hoisted_32, [
-						createElementVNode("div", null, [createElementVNode("b", null, toDisplayString(results.value.covered) + " / " + toDisplayString(source.value.entries.length), 1), _cache[28] || (_cache[28] = createTextVNode("Offered classes covered", -1))]),
-						createElementVNode("div", { class: normalizeClass(results.value.covered === source.value.entries.length ? "yes" : "no") }, [createElementVNode("b", null, toDisplayString(source.value.entries.length - results.value.covered), 1), _cache[29] || (_cache[29] = createTextVNode("Uncovered classes", -1))], 2),
-						createElementVNode("div", null, [createElementVNode("b", null, toDisplayString(results.value.served.size) + " / " + toDisplayString(target.value.entries.length), 1), _cache[30] || (_cache[30] = createTextVNode("Requested classes served", -1))]),
-						createElementVNode("div", null, [createElementVNode("b", null, toDisplayString(results.value.rows.reduce((sum, r) => sum + r.matches.length, 0)), 1), _cache[31] || (_cache[31] = createTextVNode("Directed matches", -1))])
+						createElementVNode("div", null, [createElementVNode("b", null, toDisplayString(results.value.unresolved.toLocaleString()), 1), _cache[44] || (_cache[44] = createTextVNode("Unresolved directions", -1))]),
+						createElementVNode("div", { class: normalizeClass(results.value.failures.length ? "no" : "yes") }, [createElementVNode("b", null, toDisplayString(results.value.failures.length), 1), createTextVNode(toDisplayString(native.value ? "Membership failures" : "Failed checks"), 1)], 2)
 					])) : createCommentVNode("v-if", true),
-					same.value && tab.value === "atlas" ? (openBlock(), createElementBlock("p", _hoisted_33, [_cache[32] || (_cache[32] = createTextVNode("Each class can satisfy itself. ", -1)), createElementVNode("button", {
+					data.value.evidence && (tab.value === "atlas" || tab.value === "matrix") ? (openBlock(), createElementBlock("div", _hoisted_47, [createElementVNode("button", {
+						type: "button",
+						"aria-pressed": !evidenceView.value,
+						onClick: _cache[6] || (_cache[6] = ($event) => viewEvidence(false))
+					}, "Class membership", 8, _hoisted_48), createElementVNode("button", {
+						type: "button",
+						"aria-pressed": evidenceView.value,
+						onClick: _cache[7] || (_cache[7] = ($event) => viewEvidence(true))
+					}, "Rule evidence", 8, _hoisted_49)])) : createCommentVNode("v-if", true),
+					tab.value === "atlas" || tab.value === "matrix" ? (openBlock(), createElementBlock("div", _hoisted_50, [
+						createElementVNode("div", null, [createElementVNode("b", null, toDisplayString(displayed.value.covered) + " / " + toDisplayString(source.value.entries.length), 1), _cache[45] || (_cache[45] = createTextVNode("Offered classes covered", -1))]),
+						createElementVNode("div", { class: normalizeClass(displayed.value.covered === source.value.entries.length ? "yes" : target.value.kind === "native" ? "maybe" : "no") }, [createElementVNode("b", null, toDisplayString(source.value.entries.length - displayed.value.covered), 1), _cache[46] || (_cache[46] = createTextVNode("Uncovered classes", -1))], 2),
+						createElementVNode("div", null, [createElementVNode("b", null, toDisplayString(displayed.value.served.size) + " / " + toDisplayString(target.value.entries.length), 1), _cache[47] || (_cache[47] = createTextVNode("Requested classes served", -1))]),
+						createElementVNode("div", null, [createElementVNode("b", null, toDisplayString(displayed.value.rows.reduce((sum, r) => sum + r.matches.length, 0).toLocaleString()), 1), createTextVNode(toDisplayString(evidenceView.value ? "Evidence matches" : "Directed matches"), 1)])
+					])) : createCommentVNode("v-if", true),
+					evidenceView.value ? (openBlock(), createElementBlock("p", _hoisted_51, "These counts measure whether the offered findings satisfy the modeled diagnosis. A match here cannot establish native membership. Select a decision to compare both.")) : createCommentVNode("v-if", true),
+					same.value && tab.value === "atlas" ? (openBlock(), createElementBlock("p", _hoisted_52, [_cache[48] || (_cache[48] = createTextVNode("Each class can satisfy itself. ", -1)), createElementVNode("button", {
 						type: "button",
 						class: "link",
-						onClick: _cache[4] || (_cache[4] = ($event) => changeTab("peers"))
+						onClick: _cache[8] || (_cache[8] = ($event) => changeTab("peers"))
 					}, "Check self-distances and peers")])) : createCommentVNode("v-if", true),
-					results.value.closure.length ? (openBlock(), createElementBlock("p", _hoisted_34, [createTextVNode(toDisplayString(results.value.closure.length) + " missing ancestor matches ", 1), (openBlock(true), createElementBlock(Fragment, null, renderList(results.value.closure, (item) => {
+					!same.value && !evidenceView.value && target.value.kind === "native" && tab.value !== "changes" ? (openBlock(), createElementBlock("p", _hoisted_53, [_cache[49] || (_cache[49] = createTextVNode("A native code requires its own identity or declared lineage. Shared findings alone leave membership unresolved. ", -1)), shared.value ? (openBlock(), createElementBlock("button", {
+						key: 0,
+						type: "button",
+						class: "link",
+						onClick: _cache[9] || (_cache[9] = ($event) => changeTab("support"))
+					}, "Compare shared requests")) : createCommentVNode("v-if", true)])) : createCommentVNode("v-if", true),
+					results.value.closure.length ? (openBlock(), createElementBlock("p", _hoisted_54, [createTextVNode(toDisplayString(results.value.closure.length) + " missing ancestor matches ", 1), (openBlock(true), createElementBlock(Fragment, null, renderList(results.value.closure, (item) => {
 						return openBlock(), createElementBlock("button", {
 							type: "button",
 							class: "link",
 							key: item.a + " " + item.b,
 							onClick: ($event) => inspect(item.a, item.b)
-						}, toDisplayString(item.a) + " → " + toDisplayString(item.b), 9, _hoisted_35);
+						}, toDisplayString(item.a) + " → " + toDisplayString(item.b), 9, _hoisted_55);
 					}), 128))])) : createCommentVNode("v-if", true),
-					tab.value === "peers" ? (openBlock(), createElementBlock("p", _hoisted_36, toDisplayString(results.value.hierarchy ? "Each class must match itself at zero and admit every declared ancestor at positive distance. Other admissions fail. Unresolved unrelated pairs are allowed." : "Each class must match itself at zero. Every other direction must be refused. Both admissions and unresolved peers count as failures.") + " " + toDisplayString(results.value.contradictions) + " contradictions among different classes. ", 1)) : createCommentVNode("v-if", true),
-					tab.value === "changes" ? (openBlock(), createElementBlock("div", _hoisted_37, [
-						createElementVNode("div", _hoisted_38, [
-							createElementVNode("strong", null, toDisplayString(pinActive.value ? "Pinned comparison" : "Frozen Stage 6 + NLCD"), 1),
+					tab.value === "peers" && native.value ? (openBlock(), createElementBlock("p", _hoisted_56, toDisplayString(results.value.contradictions) + " directions have an explicit contradiction. " + toDisplayString(results.value.overlaps.length) + " unrelated directions meet the other class’s entire modeled diagnosis. Unresolved membership prevents substitution and leaves disjointness open. Use the filter to inspect these directions. ", 1)) : tab.value === "peers" ? (openBlock(), createElementBlock("p", _hoisted_57, toDisplayString(results.value.hierarchy ? "Each class must match itself at zero and admit every declared ancestor at positive distance. Other admissions fail. Unresolved unrelated pairs are allowed." : "Each class must match itself at zero. Every other direction must be refused. Both admissions and unresolved peers count as failures.") + " " + toDisplayString(results.value.contradictions) + " contradictions among different classes. ", 1)) : createCommentVNode("v-if", true),
+					tab.value === "changes" ? (openBlock(), createElementBlock("div", _hoisted_58, [
+						createElementVNode("div", _hoisted_59, [
+							createElementVNode("strong", null, toDisplayString(pinActive.value ? "Pinned comparison" : eco.value ? "Compare revisions" : "Frozen Stage 6 + NLCD"), 1),
 							!archived.value ? (openBlock(), createElementBlock("button", {
 								key: 0,
 								type: "button",
@@ -3223,52 +5195,84 @@ const Audit = {
 							pinned.value ? (openBlock(), createElementBlock("button", {
 								key: 1,
 								type: "button",
-								onClick: _cache[5] || (_cache[5] = ($event) => pinned.value = null)
+								onClick: _cache[10] || (_cache[10] = ($event) => pinned.value = null)
 							}, "Clear pin")) : createCommentVNode("v-if", true)
 						]),
-						pinned.value ? (openBlock(), createElementBlock("p", _hoisted_39, [!pinActive.value ? (openBlock(), createElementBlock("span", _hoisted_40, "Pin for another pair · ")) : createCommentVNode("v-if", true), createTextVNode(toDisplayString(pinned.value.matrix.source.title) + " → " + toDisplayString(pinned.value.matrix.target.title) + " · " + toDisplayString(pinned.value.mode) + " · " + toDisplayString(pinned.value.revision.slice(0, 12)) + " · " + toDisplayString(pinned.value.policy === info.value.policyFingerprint ? "Same policy" : "Different policy fingerprint"), 1)])) : createCommentVNode("v-if", true),
-						archived.value && !pinActive.value ? (openBlock(), createElementBlock("p", _hoisted_41, "Select a current rule source to compare it with this reference.")) : !before.value ? (openBlock(), createElementBlock("p", _hoisted_42, "No historical comparison for this pair. Pin a measurement to compare across refreshes while this page stays open.")) : (openBlock(), createElementBlock("p", _hoisted_43, toDisplayString(changes.value.length) + " changed cells. Comparisons align by catalog ID and code. Rule, worldview or policy changes can all affect decisions.", 1))
+						pinned.value ? (openBlock(), createElementBlock("p", _hoisted_60, [!pinActive.value ? (openBlock(), createElementBlock("span", _hoisted_61, "Pin for another pair · ")) : createCommentVNode("v-if", true), createTextVNode(toDisplayString(pinned.value.matrix.source.title) + " → " + toDisplayString(pinned.value.matrix.target.title) + " · " + toDisplayString(pinned.value.mode) + " · " + toDisplayString(pinned.value.revision.slice(0, 12)) + " · " + toDisplayString(pinned.value.policy === info.value.policyFingerprint ? "Same policy" : "Different policy fingerprint"), 1)])) : createCommentVNode("v-if", true),
+						archived.value && !pinActive.value ? (openBlock(), createElementBlock("p", _hoisted_62, "Select a current rule source to compare it with this reference.")) : !before.value ? (openBlock(), createElementBlock("p", _hoisted_63, "No historical comparison for this pair. Pin a measurement to compare across refreshes while this page stays open.")) : (openBlock(), createElementBlock("p", _hoisted_64, toDisplayString(changes.value.length) + " changed " + toDisplayString(native.value ? "decisions" : "cells") + ". Comparisons align by catalog ID and code. Rule, worldview or policy changes can all affect decisions.", 1))
 					])) : createCommentVNode("v-if", true),
-					tab.value !== "changes" || before.value && (!archived.value || pinActive.value) ? (openBlock(), createElementBlock("div", _hoisted_44, [
-						tab.value === "atlas" ? (openBlock(), createElementBlock("div", _hoisted_45, [createElementVNode("button", {
+					tab.value !== "changes" || before.value && (!archived.value || pinActive.value) ? (openBlock(), createElementBlock("div", _hoisted_65, [
+						tab.value === "atlas" ? (openBlock(), createElementBlock("div", _hoisted_66, [createElementVNode("button", {
 							type: "button",
 							"aria-pressed": !byTarget.value,
-							onClick: _cache[6] || (_cache[6] = ($event) => viewTargets(false))
-						}, "Offered", 8, _hoisted_46), createElementVNode("button", {
+							onClick: _cache[11] || (_cache[11] = ($event) => viewTargets(false))
+						}, "Offered", 8, _hoisted_67), createElementVNode("button", {
 							type: "button",
 							"aria-pressed": byTarget.value,
-							onClick: _cache[7] || (_cache[7] = ($event) => viewTargets(true))
-						}, "Requested", 8, _hoisted_47)])) : createCommentVNode("v-if", true),
+							onClick: _cache[12] || (_cache[12] = ($event) => viewTargets(true))
+						}, "Requested", 8, _hoisted_68)])) : createCommentVNode("v-if", true),
 						withDirectives(createElementVNode("input", {
 							type: "search",
-							"onUpdate:modelValue": _cache[8] || (_cache[8] = ($event) => query.value = $event),
+							"onUpdate:modelValue": _cache[13] || (_cache[13] = ($event) => query.value = $event),
 							placeholder: tab.value === "matrix" ? "Find an offered class" : "Find a class or code",
 							"aria-label": "Filter classes"
-						}, null, 8, _hoisted_48), [[vModelText, query.value]]),
-						tab.value === "atlas" ? withDirectives((openBlock(), createElementBlock("select", {
+						}, null, 8, _hoisted_69), [[vModelText, query.value]]),
+						tab.value === "matrix" ? withDirectives((openBlock(), createElementBlock("input", {
 							key: 1,
-							"onUpdate:modelValue": _cache[9] || (_cache[9] = ($event) => filter.value = $event),
+							type: "search",
+							"onUpdate:modelValue": _cache[14] || (_cache[14] = ($event) => columnQuery.value = $event),
+							placeholder: "Find a requested class",
+							"aria-label": "Filter requested classes"
+						}, null, 512)), [[vModelText, columnQuery.value]]) : createCommentVNode("v-if", true),
+						tab.value === "atlas" ? withDirectives((openBlock(), createElementBlock("select", {
+							key: 2,
+							"onUpdate:modelValue": _cache[15] || (_cache[15] = ($event) => filter.value = $event),
 							"aria-label": "Filter coverage"
 						}, [
-							_cache[33] || (_cache[33] = createElementVNode("option", { value: "all" }, "All classes", -1)),
-							createElementVNode("option", _hoisted_49, toDisplayString(byTarget.value ? "Unserved only" : "Uncovered only"), 1),
-							_cache[34] || (_cache[34] = createElementVNode("option", { value: "matches" }, "With matches", -1))
+							_cache[50] || (_cache[50] = createElementVNode("option", { value: "all" }, "All classes", -1)),
+							createElementVNode("option", _hoisted_70, toDisplayString(byTarget.value ? "Unserved only" : "Uncovered only"), 1),
+							_cache[51] || (_cache[51] = createElementVNode("option", { value: "matches" }, "With matches", -1))
+						], 512)), [[vModelSelect, filter.value]]) : tab.value === "peers" && native.value ? withDirectives((openBlock(), createElementBlock("select", {
+							key: 3,
+							"onUpdate:modelValue": _cache[16] || (_cache[16] = ($event) => filter.value = $event),
+							"aria-label": "Filter native findings"
+						}, [
+							createElementVNode("option", _hoisted_71, "Membership failures (" + toDisplayString(results.value.failures.length) + ")", 1),
+							createElementVNode("option", _hoisted_72, "Evidence containments (" + toDisplayString(results.value.overlaps.length) + ")", 1),
+							createElementVNode("option", _hoisted_73, "Unresolved memberships (" + toDisplayString(results.value.unresolvedPeers.length.toLocaleString()) + ")", 1),
+							createElementVNode("option", _hoisted_74, "Contradictions (" + toDisplayString(results.value.conflicts.length) + ")", 1),
+							reviewed.value.length ? (openBlock(), createElementBlock("option", _hoisted_75, "Stage 11 review (" + toDisplayString(reviewed.value.length) + ")", 1)) : createCommentVNode("v-if", true),
+							reviewed.value.length ? (openBlock(), createElementBlock("option", _hoisted_76, "Still unresolved in review (" + toDisplayString(nativeGroups.value.pendingReview.length) + ")", 1)) : createCommentVNode("v-if", true)
 						], 512)), [[vModelSelect, filter.value]]) : tab.value === "peers" ? withDirectives((openBlock(), createElementBlock("select", {
-							key: 2,
-							"onUpdate:modelValue": _cache[10] || (_cache[10] = ($event) => filter.value = $event),
+							key: 4,
+							"onUpdate:modelValue": _cache[17] || (_cache[17] = ($event) => filter.value = $event),
 							"aria-label": "Filter failed checks"
-						}, [_cache[35] || (_cache[35] = createElementVNode("option", { value: "all" }, "All failed checks", -1)), (openBlock(true), createElementBlock(Fragment, null, renderList(peerKinds.value, (kind) => {
+						}, [_cache[52] || (_cache[52] = createElementVNode("option", { value: "all" }, "All failed checks", -1)), (openBlock(true), createElementBlock(Fragment, null, renderList(peerKinds.value, (kind) => {
 							return openBlock(), createElementBlock("option", { key: kind }, toDisplayString(kind), 1);
 						}), 128))], 512)), [[vModelSelect, filter.value]]) : tab.value === "changes" ? withDirectives((openBlock(), createElementBlock("select", {
-							key: 3,
-							"onUpdate:modelValue": _cache[11] || (_cache[11] = ($event) => filter.value = $event),
+							key: 5,
+							"onUpdate:modelValue": _cache[18] || (_cache[18] = ($event) => filter.value = $event),
 							"aria-label": "Filter changes"
-						}, [_cache[36] || (_cache[36] = createElementVNode("option", { value: "all" }, "All changes", -1)), (openBlock(true), createElementBlock(Fragment, null, renderList(new Set(changes.value.map((c) => c.change)), (kind) => {
+						}, [_cache[53] || (_cache[53] = createElementVNode("option", { value: "all" }, "All changes", -1)), (openBlock(true), createElementBlock(Fragment, null, renderList(new Set(changes.value.map((c) => c.change)), (kind) => {
 							return openBlock(), createElementBlock("option", { key: kind }, toDisplayString(kind), 1);
 						}), 128))], 512)), [[vModelSelect, filter.value]]) : createCommentVNode("v-if", true),
-						tab.value === "atlas" ? (openBlock(), createElementBlock("span", _hoisted_50, toDisplayString(visibleRows.value.length) + " of " + toDisplayString(shown.value.entries.length) + " classes", 1)) : createCommentVNode("v-if", true)
+						tab.value === "atlas" ? (openBlock(), createElementBlock("span", _hoisted_77, toDisplayString(visibleRows.value.length) + " of " + toDisplayString(shown.value.entries.length) + " classes", 1)) : createCommentVNode("v-if", true)
 					])) : createCommentVNode("v-if", true),
-					tab.value === "atlas" ? (openBlock(), createElementBlock(Fragment, { key: 7 }, [selected.value ? (openBlock(), createElementBlock("div", _hoisted_51, [createElementVNode("div", _hoisted_52, [(openBlock(true), createElementBlock(Fragment, null, renderList(visibleRows.value, (r) => {
+					tab.value === "atlas" ? (openBlock(), createElementBlock(Fragment, { key: 11 }, [selected.value ? (openBlock(), createElementBlock("div", {
+						key: 0,
+						class: normalizeClass(["workspace", { habitats: eco.value }])
+					}, [eco.value ? (openBlock(), createElementBlock("div", _hoisted_78, [(openBlock(true), createElementBlock(Fragment, null, renderList(visibleRows.value, (r) => {
+						return openBlock(), createElementBlock("button", {
+							type: "button",
+							key: r.entry.code,
+							"aria-pressed": selected.value === r,
+							onClick: ($event) => active.value = r.entry.code
+						}, [
+							shown.value.kind !== "shared" ? (openBlock(), createElementBlock("code", _hoisted_80, toDisplayString(r.entry.code), 1)) : createCommentVNode("v-if", true),
+							createElementVNode("span", null, toDisplayString(r.entry.label), 1),
+							createElementVNode("span", { class: normalizeClass(["badge", r.matches.length ? "yes" : target.value.kind === "native" ? "maybe" : "no"]) }, [createTextVNode(toDisplayString(r.matches.length) + " ", 1), _cache[54] || (_cache[54] = createElementVNode("span", { class: "sr" }, "matches", -1))], 2)
+						], 8, _hoisted_79);
+					}), 128))])) : (openBlock(), createElementBlock("div", _hoisted_81, [(openBlock(true), createElementBlock(Fragment, null, renderList(visibleRows.value, (r) => {
 						return openBlock(), createElementBlock("button", {
 							type: "button",
 							key: r.entry.code,
@@ -3276,88 +5280,141 @@ const Audit = {
 							"aria-pressed": selected.value === r,
 							onClick: ($event) => active.value = r.entry.code
 						}, [
-							createElementVNode("span", _hoisted_54, [createElementVNode("code", { title: r.entry.code }, toDisplayString(r.entry.code), 9, _hoisted_55), createElementVNode("span", { class: normalizeClass(["badge", r.matches.length ? "yes" : "no"]) }, [createTextVNode(toDisplayString(r.matches.length || "Gap"), 1), r.matches.length ? (openBlock(), createElementBlock("span", _hoisted_56, toDisplayString(r.matches.length === 1 ? " match" : " matches"), 1)) : createCommentVNode("v-if", true)], 2)]),
+							createElementVNode("span", _hoisted_83, [createElementVNode("code", { title: r.entry.code }, toDisplayString(r.entry.code), 9, _hoisted_84), createElementVNode("span", { class: normalizeClass(["badge", r.matches.length ? "yes" : "no"]) }, [createTextVNode(toDisplayString(r.matches.length || "Gap"), 1), r.matches.length ? (openBlock(), createElementBlock("span", _hoisted_85, toDisplayString(r.matches.length === 1 ? " match" : " matches"), 1)) : createCommentVNode("v-if", true)], 2)]),
 							createCommentVNode(" Only locally drawn SVG from a fixed scene palette. No catalog markup or labels. "),
 							createElementVNode("span", {
 								class: "art",
 								innerHTML: unref(terrain)(shown.value.id, r.entry.code)
-							}, null, 8, _hoisted_57),
+							}, null, 8, _hoisted_86),
 							createElementVNode("strong", null, toDisplayString(r.entry.label), 1)
-						], 10, _hoisted_53);
-					}), 128))]), createElementVNode("aside", null, [
-						createElementVNode("div", _hoisted_58, [createElementVNode("code", null, toDisplayString(selected.value.entry.code), 1), createElementVNode("span", { class: normalizeClass(["badge", selected.value.matches.length ? "yes" : "no"]) }, toDisplayString(selected.value.matches.length ? selected.value.matches.length + (selected.value.matches.length === 1 ? " match" : " matches") : byTarget.value ? "Unserved" : "Uncovered"), 3)]),
+						], 10, _hoisted_82);
+					}), 128))])), createElementVNode("aside", null, [
+						createElementVNode("div", _hoisted_87, [createElementVNode("code", null, toDisplayString(selected.value.entry.code), 1), createElementVNode("span", { class: normalizeClass(["badge", selected.value.matches.length ? "yes" : "no"]) }, toDisplayString(selected.value.matches.length ? selected.value.matches.length + (selected.value.matches.length === 1 ? " match" : " matches") : byTarget.value ? "Unserved" : "Uncovered"), 3)]),
 						createElementVNode("h3", null, toDisplayString(selected.value.entry.label), 1),
-						selected.value.entry.meaning ? (openBlock(), createElementBlock("p", _hoisted_59, toDisplayString(selected.value.entry.meaning), 1)) : createCommentVNode("v-if", true),
-						selected.value.entry.parents.length ? (openBlock(), createElementBlock("p", _hoisted_60, [_cache[37] || (_cache[37] = createTextVNode("Parents ", -1)), (openBlock(true), createElementBlock(Fragment, null, renderList(selected.value.entry.parents, (p) => {
+						!archived.value ? (openBlock(), createElementBlock("button", {
+							key: 0,
+							type: "button",
+							class: "edit-rule",
+							onClick: _cache[19] || (_cache[19] = ($event) => editRule(shown.value, selected.value.entry.code))
+						}, "Edit & test rule")) : createCommentVNode("v-if", true),
+						eco.value && selected.value.entry.alias !== selected.value.entry.code ? (openBlock(), createElementBlock("code", _hoisted_88, toDisplayString(selected.value.entry.alias), 1)) : createCommentVNode("v-if", true),
+						selected.value.entry.meaning ? (openBlock(), createElementBlock("p", _hoisted_89, toDisplayString(selected.value.entry.meaning), 1)) : createCommentVNode("v-if", true),
+						selected.value.entry.parents.length ? (openBlock(), createElementBlock("p", _hoisted_90, [_cache[55] || (_cache[55] = createTextVNode("Parents ", -1)), (openBlock(true), createElementBlock(Fragment, null, renderList(selected.value.entry.parents, (p) => {
 							return openBlock(), createElementBlock("button", {
 								type: "button",
 								key: p,
 								class: "link",
 								onClick: ($event) => focusEntry(p)
-							}, toDisplayString(name(shown.value, p)), 9, _hoisted_61);
+							}, toDisplayString(name(shown.value, p)), 9, _hoisted_91);
 						}), 128))])) : createCommentVNode("v-if", true),
-						!selected.value.matches.length ? (openBlock(), createElementBlock("p", _hoisted_62, "No " + toDisplayString(byTarget.value ? "offered class satisfies this request" : "request is satisfied by this class") + ". Inspect the decisions below.", 1)) : createCommentVNode("v-if", true),
+						!selected.value.matches.length ? (openBlock(), createElementBlock("p", _hoisted_92, "No " + toDisplayString(byTarget.value ? "offered class satisfies this request" : "request is satisfied by this class") + ". Inspect the decisions below.", 1)) : createCommentVNode("v-if", true),
 						createElementVNode("h4", null, toDisplayString(byTarget.value ? "Offered classes" : "Requested classes"), 1),
-						createElementVNode("div", _hoisted_63, [(openBlock(true), createElementBlock(Fragment, null, renderList(decisions.value, (d) => {
+						createElementVNode("div", _hoisted_93, [(openBlock(true), createElementBlock(Fragment, null, renderList(decisions.value, (d) => {
 							return openBlock(), createElementBlock("button", {
 								type: "button",
 								key: d.e.code,
 								onClick: ($event) => inspect(d.a, d.b)
-							}, [createElementVNode("span", null, [createTextVNode(toDisplayString(d.e.label) + " ", 1), d.parent ? (openBlock(), createElementBlock("small", _hoisted_65, "Ancestor")) : createCommentVNode("v-if", true)]), createElementVNode("span", { class: normalizeClass(["badge", unref(tone)(d.token)]) }, toDisplayString(unref(score)(d.token)), 3)], 8, _hoisted_64);
+							}, [createElementVNode("span", null, [
+								eco.value && counterparts.value.kind === "native" ? (openBlock(), createElementBlock("code", _hoisted_95, toDisplayString(d.e.code) + " · ", 1)) : createCommentVNode("v-if", true),
+								createTextVNode(toDisplayString(d.e.label) + " ", 1),
+								d.parent ? (openBlock(), createElementBlock("small", _hoisted_96, "Ancestor")) : createCommentVNode("v-if", true)
+							]), createElementVNode("span", { class: normalizeClass(["badge", unref(tone)(d.token)]) }, toDisplayString(unref(score)(d.token)), 3)], 8, _hoisted_94);
 						}), 128))])
-					])])) : (openBlock(), createElementBlock("p", _hoisted_66, [_cache[38] || (_cache[38] = createTextVNode("No classes fit these filters. ", -1)), createElementVNode("button", {
+					])], 2)) : (openBlock(), createElementBlock("p", _hoisted_97, [_cache[56] || (_cache[56] = createTextVNode("No classes fit these filters. ", -1)), createElementVNode("button", {
 						type: "button",
 						onClick: resetFilter
-					}, "Show all")]))], 64)) : tab.value === "matrix" ? (openBlock(), createElementBlock(Fragment, { key: 8 }, [_cache[40] || (_cache[40] = createElementVNode("div", { class: "line legend" }, [
-						createElementVNode("span", { class: "yes" }, "Number · distance"),
-						createElementVNode("span", { class: "maybe" }, "? · unresolved"),
-						createElementVNode("span", null, "D · contradiction"),
-						createElementVNode("span", null, "X · missing coverage"),
-						createElementVNode("span", null, "I · incompatible")
-					], -1)), createElementVNode("div", _hoisted_67, [createElementVNode("table", _hoisted_68, [createElementVNode("thead", null, [createElementVNode("tr", null, [_cache[39] || (_cache[39] = createElementVNode("th", { scope: "col" }, "Offered ↓ \xA0 Requested →", -1)), (openBlock(true), createElementBlock(Fragment, null, renderList(target.value.entries, (b) => {
-						return openBlock(), createElementBlock("th", {
-							scope: "col",
-							key: b.code,
-							title: b.label
-						}, toDisplayString(b.code), 9, _hoisted_69);
-					}), 128))])]), createElementVNode("tbody", null, [(openBlock(true), createElementBlock(Fragment, null, renderList(results.value.rows.filter((r) => contains(r.entry, term.value)), (r) => {
-						return openBlock(), createElementBlock("tr", { key: r.entry.code }, [createElementVNode("th", _hoisted_70, toDisplayString(r.entry.code) + " · " + toDisplayString(r.entry.label), 1), (openBlock(true), createElementBlock(Fragment, null, renderList(target.value.entries, (b) => {
-							return openBlock(), createElementBlock("td", { key: b.code }, [createElementVNode("button", {
+					}, "Show all")]))], 64)) : tab.value === "matrix" ? (openBlock(), createElementBlock(Fragment, { key: 12 }, [
+						_cache[59] || (_cache[59] = createElementVNode("div", { class: "line legend" }, [
+							createElementVNode("span", { class: "yes" }, "Number · distance"),
+							createElementVNode("span", { class: "maybe" }, "? · unresolved"),
+							createElementVNode("span", null, "D · contradiction"),
+							createElementVNode("span", null, "X · missing coverage"),
+							createElementVNode("span", null, "I · incompatible")
+						], -1)),
+						matrixRows.value.length > rowLimit || matrixColumns.value.length > columnLimit ? (openBlock(), createElementBlock("div", _hoisted_98, [
+							createElementVNode("span", null, "Rows " + toDisplayString(matrixRows.value.length ? page.value * rowLimit + 1 : 0) + "–" + toDisplayString(Math.min((page.value + 1) * rowLimit, matrixRows.value.length)) + " of " + toDisplayString(matrixRows.value.length), 1),
+							createElementVNode("button", {
 								type: "button",
-								title: r.entry.label + " → " + b.label + " · " + unref(score)(data.value.get(r.entry.code, b.code)),
-								"aria-label": r.entry.label + " → " + b.label + " · " + unref(score)(data.value.get(r.entry.code, b.code)),
-								class: normalizeClass(unref(match)(data.value.get(r.entry.code, b.code)) ? "yes" : data.value.get(r.entry.code, b.code) === "?" ? "maybe" : ""),
-								onClick: ($event) => inspect(r.entry.code, b.code)
-							}, toDisplayString(data.value.get(r.entry.code, b.code)), 11, _hoisted_71)]);
-						}), 128))]);
-					}), 128))])])])], 64)) : tab.value === "peers" || before.value && (!archived.value || pinActive.value) ? (openBlock(), createElementBlock(Fragment, { key: 9 }, [!list.value.length ? (openBlock(), createElementBlock("p", _hoisted_72, toDisplayString(filter.value !== "all" || term.value ? "No results fit these filters." : tab.value === "peers" ? "All self-consistency checks passed." : "All recorded cells agree."), 1)) : (openBlock(), createElementBlock(Fragment, { key: 1 }, [createElementVNode("div", _hoisted_73, [createElementVNode("table", _hoisted_74, [createElementVNode("thead", null, [createElementVNode("tr", null, [
-						_cache[41] || (_cache[41] = createElementVNode("th", null, "Offered", -1)),
-						_cache[42] || (_cache[42] = createElementVNode("th", null, "Requested", -1)),
+								disabled: !page.value,
+								onClick: _cache[20] || (_cache[20] = ($event) => page.value--)
+							}, "Previous rows", 8, _hoisted_99),
+							createElementVNode("button", {
+								type: "button",
+								disabled: (page.value + 1) * rowLimit >= matrixRows.value.length,
+								onClick: _cache[21] || (_cache[21] = ($event) => page.value++)
+							}, "Next rows", 8, _hoisted_100),
+							createElementVNode("span", null, "Columns " + toDisplayString(matrixColumns.value.length ? columnPage.value * columnLimit + 1 : 0) + "–" + toDisplayString(Math.min((columnPage.value + 1) * columnLimit, matrixColumns.value.length)) + " of " + toDisplayString(matrixColumns.value.length), 1),
+							createElementVNode("button", {
+								type: "button",
+								disabled: !columnPage.value,
+								onClick: _cache[22] || (_cache[22] = ($event) => columnPage.value--)
+							}, "Previous columns", 8, _hoisted_101),
+							createElementVNode("button", {
+								type: "button",
+								disabled: (columnPage.value + 1) * columnLimit >= matrixColumns.value.length,
+								onClick: _cache[23] || (_cache[23] = ($event) => columnPage.value++)
+							}, "Next columns", 8, _hoisted_102)
+						])) : createCommentVNode("v-if", true),
+						!matrixRows.value.length || !matrixColumns.value.length ? (openBlock(), createElementBlock("p", _hoisted_103, [_cache[57] || (_cache[57] = createTextVNode("No classes fit these filters. ", -1)), createElementVNode("button", {
+							type: "button",
+							class: "link",
+							onClick: resetFilter
+						}, "Show all")])) : (openBlock(), createElementBlock("div", {
+							class: "scroll",
+							tabindex: "0",
+							key: page.value + "-" + columnPage.value
+						}, [createElementVNode("table", _hoisted_104, [createElementVNode("thead", null, [createElementVNode("tr", null, [_cache[58] || (_cache[58] = createElementVNode("th", { scope: "col" }, "Offered ↓ \xA0 Requested →", -1)), (openBlock(true), createElementBlock(Fragment, null, renderList(slice(matrixColumns.value, columnPage.value, columnLimit), (b) => {
+							return openBlock(), createElementBlock("th", {
+								scope: "col",
+								key: b.code,
+								title: b.label
+							}, toDisplayString(b.code), 9, _hoisted_105);
+						}), 128))])]), createElementVNode("tbody", null, [(openBlock(true), createElementBlock(Fragment, null, renderList(slice(matrixRows.value, page.value, rowLimit), (a) => {
+							return openBlock(), createElementBlock("tr", { key: a.code }, [createElementVNode("th", _hoisted_106, toDisplayString(a.code) + " · " + toDisplayString(a.label), 1), (openBlock(true), createElementBlock(Fragment, null, renderList(slice(matrixColumns.value, columnPage.value, columnLimit), (b) => {
+								return openBlock(), createElementBlock("td", { key: b.code }, [createElementVNode("button", {
+									type: "button",
+									title: a.label + " → " + b.label + " · " + unref(score)(lookup(a.code, b.code)),
+									"aria-label": a.label + " → " + b.label + " · " + unref(score)(lookup(a.code, b.code)),
+									class: normalizeClass(unref(match)(lookup(a.code, b.code)) ? "yes" : lookup(a.code, b.code) === "?" ? "maybe" : ""),
+									onClick: ($event) => inspect(a.code, b.code)
+								}, toDisplayString(lookup(a.code, b.code)), 11, _hoisted_107)]);
+							}), 128))]);
+						}), 128))])])]))
+					], 64)) : tab.value === "peers" || before.value && (!archived.value || pinActive.value) ? (openBlock(), createElementBlock(Fragment, { key: 13 }, [!list.value.length ? (openBlock(), createElementBlock("p", _hoisted_108, toDisplayString(filter.value !== "all" || term.value ? "No results fit these filters." : tab.value !== "peers" ? "All recorded cells agree." : native.value ? "All self-distances and source inclusions are correct. No unrelated class was admitted." : "All self-consistency checks passed."), 1)) : (openBlock(), createElementBlock(Fragment, { key: 1 }, [(openBlock(), createElementBlock("div", {
+						class: "scroll",
+						key: page.value
+					}, [createElementVNode("table", _hoisted_109, [createElementVNode("thead", null, [createElementVNode("tr", null, [
+						_cache[60] || (_cache[60] = createElementVNode("th", null, "Offered", -1)),
+						_cache[61] || (_cache[61] = createElementVNode("th", null, "Requested", -1)),
 						createElementVNode("th", null, toDisplayString(tab.value === "peers" ? "Finding" : "Change"), 1),
-						_cache[43] || (_cache[43] = createElementVNode("th", null, "Decision", -1))
+						_cache[62] || (_cache[62] = createElementVNode("th", null, "Decision", -1))
 					])]), createElementVNode("tbody", null, [(openBlock(true), createElementBlock(Fragment, null, renderList(pageItems.value, (item) => {
-						return openBlock(), createElementBlock("tr", { key: JSON.stringify([item.a, item.b]) }, [
+						return openBlock(), createElementBlock("tr", { key: JSON.stringify([
+							item.a,
+							item.b,
+							item.change
+						]) }, [
 							createElementVNode("td", null, toDisplayString(item.a) + " · " + toDisplayString(entry(source.value, item.a)?.label ?? name(before.value.source, item.a)), 1),
 							createElementVNode("td", null, toDisplayString(item.b) + " · " + toDisplayString(entry(target.value, item.b)?.label ?? name(before.value.target, item.b)), 1),
-							createElementVNode("td", null, toDisplayString(item.issue ?? item.change), 1),
-							createElementVNode("td", null, [item.change ? (openBlock(), createElementBlock("span", _hoisted_75, toDisplayString(unref(score)(item.from)) + " → ", 1)) : createCommentVNode("v-if", true), item.token ?? item.to ? (openBlock(), createElementBlock("button", {
+							createElementVNode("td", null, [createTextVNode(toDisplayString(item.issue ?? item.change) + " ", 1), tab.value === "peers" && data.value.evidence ? (openBlock(), createElementBlock("small", _hoisted_110, "Evidence · " + toDisplayString(unref(score)(data.value.evidence.get(item.a, item.b))), 1)) : createCommentVNode("v-if", true)]),
+							createElementVNode("td", null, [item.change ? (openBlock(), createElementBlock("span", _hoisted_111, toDisplayString(unref(score)(item.from)) + " → ", 1)) : createCommentVNode("v-if", true), item.token ?? item.to ? (openBlock(), createElementBlock("button", {
 								key: 1,
 								type: "button",
 								class: "link",
 								onClick: ($event) => inspect(item.a, item.b)
-							}, toDisplayString(unref(score)(item.token ?? item.to)), 9, _hoisted_76)) : (openBlock(), createElementBlock("span", _hoisted_77, "Removed"))])
+							}, toDisplayString(unref(score)(item.token ?? item.to)), 9, _hoisted_112)) : (openBlock(), createElementBlock("span", _hoisted_113, "Removed"))])
 						]);
-					}), 128))])])]), createElementVNode("div", _hoisted_78, [
+					}), 128))])])])), createElementVNode("div", _hoisted_114, [
 						createElementVNode("span", null, toDisplayString(page.value * limit + 1) + "–" + toDisplayString(page.value * limit + pageItems.value.length) + " of " + toDisplayString(list.value.length), 1),
 						page.value ? (openBlock(), createElementBlock("button", {
 							key: 0,
 							type: "button",
-							onClick: _cache[12] || (_cache[12] = ($event) => page.value--)
+							onClick: _cache[24] || (_cache[24] = ($event) => page.value--)
 						}, "Previous")) : createCommentVNode("v-if", true),
 						(page.value + 1) * limit < list.value.length ? (openBlock(), createElementBlock("button", {
 							key: 1,
 							type: "button",
-							onClick: _cache[13] || (_cache[13] = ($event) => page.value++)
+							onClick: _cache[25] || (_cache[25] = ($event) => page.value++)
 						}, "Next")) : createCommentVNode("v-if", true)
 					])], 64))], 64)) : createCommentVNode("v-if", true)
 				], 64)) : createCommentVNode("v-if", true),
@@ -3367,44 +5424,86 @@ const Audit = {
 					"aria-labelledby": "audit-title",
 					onCancel: withModifiers(close, ["prevent"]),
 					onClick: withModifiers(close, ["self"])
-				}, [cell.value ? (openBlock(), createElementBlock("article", _hoisted_79, [
-					createElementVNode("div", { class: "line" }, [_cache[44] || (_cache[44] = createElementVNode("h3", { id: "audit-title" }, "Pair evidence", -1)), createElementVNode("button", {
+				}, [cell.value ? (openBlock(), createElementBlock("article", _hoisted_115, [
+					createElementVNode("div", { class: "line" }, [_cache[63] || (_cache[63] = createElementVNode("h3", { id: "audit-title" }, "Pair evidence", -1)), createElementVNode("button", {
 						type: "button",
 						autofocus: "",
 						onClick: close
 					}, "Close")]),
-					createElementVNode("div", _hoisted_80, [(openBlock(true), createElementBlock(Fragment, null, renderList([cell.value.forward, cell.value.reverse], (value, i) => {
+					reviewNote.value ? (openBlock(), createElementBlock("div", _hoisted_116, [
+						createElementVNode("strong", null, "Stage 14 review · " + toDisplayString(reviewNote.value.criterion), 1),
+						createElementVNode("p", null, toDisplayString(reviewNote.value.reason), 1),
+						createElementVNode("small", null, toDisplayString(reviewNote.value.source), 1)
+					])) : createCommentVNode("v-if", true),
+					createElementVNode("div", _hoisted_117, [(openBlock(true), createElementBlock(Fragment, null, renderList([cell.value.forward, cell.value.reverse], (value, i) => {
 						return openBlock(), createElementBlock("section", { key: i }, [
 							createElementVNode("h4", null, toDisplayString(i ? "Reverse" : "Offered → requested"), 1),
 							createElementVNode("p", null, toDisplayString(i ? name(target.value, cell.value.b) : name(source.value, cell.value.a)) + " → " + toDisplayString(i ? name(source.value, cell.value.a) : name(target.value, cell.value.b)), 1),
 							createElementVNode("span", { class: normalizeClass(["badge", unref(tone)(value)]) }, toDisplayString(unref(score)(value)), 3),
-							detail.value ? (openBlock(), createElementBlock("ul", _hoisted_81, [(openBlock(true), createElementBlock(Fragment, null, renderList(detail.value[i ? "reverse" : "forward"].explanations, (text, j) => {
+							cell.value.evidenceForward ? (openBlock(), createElementBlock("p", _hoisted_118, "Rule evidence · " + toDisplayString(unref(score)(i ? cell.value.evidenceReverse : cell.value.evidenceForward)), 1)) : createCommentVNode("v-if", true),
+							detail.value ? (openBlock(), createElementBlock("ul", _hoisted_119, [(openBlock(true), createElementBlock(Fragment, null, renderList(detail.value[i ? "reverse" : "forward"].explanations, (text, j) => {
 								return openBlock(), createElementBlock("li", { key: j }, toDisplayString(text), 1);
 							}), 128))])) : createCommentVNode("v-if", true),
-							detail.value?.[i ? "reverseUnproven" : "forwardUnproven"]?.length ? (openBlock(), createElementBlock(Fragment, { key: 1 }, [_cache[45] || (_cache[45] = createElementVNode("strong", null, "Unproven requirements", -1)), createElementVNode("ul", null, [(openBlock(true), createElementBlock(Fragment, null, renderList(detail.value[i ? "reverseUnproven" : "forwardUnproven"], (text, j) => {
+							detail.value?.[i ? "reverseUnproven" : "forwardUnproven"]?.length ? (openBlock(), createElementBlock(Fragment, { key: 2 }, [_cache[64] || (_cache[64] = createElementVNode("strong", null, "Unproven requirements", -1)), createElementVNode("ul", null, [(openBlock(true), createElementBlock(Fragment, null, renderList(detail.value[i ? "reverseUnproven" : "forwardUnproven"], (text, j) => {
 								return openBlock(), createElementBlock("li", { key: j }, toDisplayString(text), 1);
 							}), 128))])], 64)) : createCommentVNode("v-if", true)
 						]);
 					}), 128))]),
-					archived.value ? (openBlock(), createElementBlock("p", _hoisted_82, "This reference records outcomes only. Use Bundled review to inspect the current rules and reasoning.")) : detailError.value ? (openBlock(), createElementBlock("p", _hoisted_83, toDisplayString(detailError.value), 1)) : !detail.value ? (openBlock(), createElementBlock("p", _hoisted_84, "Reading rule evidence…")) : (openBlock(), createElementBlock(Fragment, { key: 3 }, [createElementVNode("details", null, [createElementVNode("summary", null, "Exact comparison · " + toDisplayString(detail.value.exact.status), 1), createElementVNode("ul", null, [(openBlock(true), createElementBlock(Fragment, null, renderList(detail.value.exact.explanations, (text, j) => {
-						return openBlock(), createElementBlock("li", { key: j }, toDisplayString(text), 1);
-					}), 128))])]), createElementVNode("div", _hoisted_85, [(openBlock(true), createElementBlock(Fragment, null, renderList([detail.value.source, detail.value.target], (item, i) => {
-						return openBlock(), createElementBlock("section", { key: i }, [
-							createElementVNode("h4", null, toDisplayString(i ? target.value.title : source.value.title), 1),
-							createElementVNode("code", null, toDisplayString(item.code) + " · " + toDisplayString(item.alias), 1),
-							createElementVNode("p", null, toDisplayString(item.criteria), 1),
-							item.rationale ? (openBlock(), createElementBlock("p", _hoisted_86, toDisplayString(item.rationale), 1)) : createCommentVNode("v-if", true),
-							createElementVNode("pre", null, toDisplayString(item.formattedComposition || item.composition), 1)
-						]);
-					}), 128))])], 64))
-				])) : createCommentVNode("v-if", true)], 544)
-			]);
+					archived.value ? (openBlock(), createElementBlock("p", _hoisted_120, "This reference records outcomes only. Use Bundled review to inspect the current rules and reasoning.")) : detailError.value ? (openBlock(), createElementBlock("p", _hoisted_121, toDisplayString(detailError.value), 1)) : !detail.value ? (openBlock(), createElementBlock("p", _hoisted_122, "Reading rule evidence…")) : (openBlock(), createElementBlock(Fragment, { key: 4 }, [
+						native.value && shared.value ? (openBlock(), createElementBlock("div", _hoisted_123, [
+							!claims.value ? (openBlock(), createElementBlock("button", {
+								key: 0,
+								type: "button",
+								disabled: !!checkingClaims.value,
+								onClick: compareRequests
+							}, "Compare shared requests", 8, _hoisted_124)) : createCommentVNode("v-if", true),
+							checkingClaims.value ? (openBlock(), createElementBlock("span", _hoisted_125, toDisplayString(checkingClaims.value), 1)) : createCommentVNode("v-if", true),
+							claimsError.value ? (openBlock(), createElementBlock("p", _hoisted_126, toDisplayString(claimsError.value), 1)) : createCommentVNode("v-if", true),
+							claims.value ? (openBlock(), createElementBlock(Fragment, { key: 3 }, [
+								createElementVNode("h4", null, toDisplayString(claims.value.count) + " shared " + toDisplayString(claims.value.count === 1 ? "request" : "requests") + " in common", 1),
+								_cache[65] || (_cache[65] = createElementVNode("p", { class: "muted" }, "Most specific requests in each group", -1)),
+								(openBlock(true), createElementBlock(Fragment, null, renderList(claims.value.groups, (group, i) => {
+									return openBlock(), createElementBlock("p", { key: i }, [createElementVNode("strong", null, toDisplayString(i === 0 ? "Both classes" : i === 1 ? cell.value.a + " only" : cell.value.b + " only"), 1), createTextVNode(" " + toDisplayString(group.map((e) => e.label).join(" · ") || "None"), 1)]);
+								}), 128))
+							], 64)) : createCommentVNode("v-if", true)
+						])) : createCommentVNode("v-if", true),
+						createElementVNode("details", null, [createElementVNode("summary", null, toDisplayString(native.value ? "Evidence comparison" : "Exact comparison") + " · " + toDisplayString(detail.value.exact.status), 1), createElementVNode("ul", null, [(openBlock(true), createElementBlock(Fragment, null, renderList(detail.value.exact.explanations, (text, j) => {
+							return openBlock(), createElementBlock("li", { key: j }, toDisplayString(text), 1);
+						}), 128))])]),
+						createElementVNode("div", _hoisted_127, [(openBlock(true), createElementBlock(Fragment, null, renderList([detail.value.source, detail.value.target], (item, i) => {
+							return openBlock(), createElementBlock("section", { key: i }, [
+								createElementVNode("h4", null, toDisplayString(i ? target.value.title : source.value.title), 1),
+								createElementVNode("code", null, toDisplayString(item.code) + " · " + toDisplayString(item.alias), 1),
+								createElementVNode("button", {
+									type: "button",
+									class: "edit-rule",
+									onClick: ($event) => editRule(i ? target.value : source.value, i ? cell.value.b : cell.value.a)
+								}, "Edit " + toDisplayString(i ? "requested" : "offered") + " rule", 9, _hoisted_128),
+								createElementVNode("p", null, toDisplayString(item.criteria), 1),
+								item.rationale ? (openBlock(), createElementBlock("p", _hoisted_129, toDisplayString(item.rationale), 1)) : createCommentVNode("v-if", true),
+								createElementVNode("pre", null, toDisplayString(item.formattedComposition || item.composition), 1)
+							]);
+						}), 128))])
+					], 64))
+				])) : createCommentVNode("v-if", true)], 544),
+				editing.value ? (openBlock(), createBlock(Audit$1, {
+					key: 7,
+					session: editing.value,
+					context: __props.context,
+					stale: revisionChanged.value,
+					onClose: finishEditing
+				}, null, 8, [
+					"session",
+					"context",
+					"stale"
+				])) : createCommentVNode("v-if", true)
+			], 8, _hoisted_1);
 		};
 	}
 };
 Audit.__scopeId = "data-v-land-audit";
 const style = document.createElement("style");
-style.textContent = "\n.audit[data-v-land-audit]{container-type:inline-size;font:14px/1.45 var(--klab-font);color:var(--klab-ink);min-width:0;max-width:100%;padding-block:6px 24px;overflow-wrap:anywhere}\n.audit[data-v-land-audit] *{box-sizing:border-box}\n.line[data-v-land-audit]{display:flex;align-items:center;gap:8px;flex-wrap:wrap}\nh2[data-v-land-audit],h3[data-v-land-audit],h4[data-v-land-audit],p[data-v-land-audit],pre[data-v-land-audit]{margin:0}\nh2[data-v-land-audit],h3[data-v-land-audit]{letter-spacing:-.025em;line-height:1.2}\nh2[data-v-land-audit]{font-size:23px;margin-right:auto}\nh3[data-v-land-audit]{font-size:19px}\nh4[data-v-land-audit],label[data-v-land-audit]{font-weight:600;font-size:13px}\ncode[data-v-land-audit],pre[data-v-land-audit]{font:12px/1.45 var(--klab-mono)}\npre[data-v-land-audit]{white-space:pre-wrap;background:var(--klab-surface-alt);padding:10px}\nbutton[data-v-land-audit],input[data-v-land-audit],select[data-v-land-audit]{font:inherit;line-height:1.35;color:inherit;border:1px solid var(--klab-field-border);border-radius:var(--klab-radius);padding:7px 10px;background:var(--klab-surface);max-width:100%;min-width:0}\nbutton[data-v-land-audit],summary[data-v-land-audit],select[data-v-land-audit]{cursor:pointer}\nbutton[data-v-land-audit]{font-weight:600}\nbutton[data-v-land-audit]:disabled,select[data-v-land-audit]:disabled{opacity:.55;cursor:default}\nbutton[data-v-land-audit]:not(:disabled):hover{background:var(--klab-selection);color:var(--klab-action)}\nbutton[data-v-land-audit]:focus-visible,select[data-v-land-audit]:focus-visible,input[data-v-land-audit]:focus-visible,summary[data-v-land-audit]:focus-visible,.scroll[data-v-land-audit]:focus-visible{outline:2px solid var(--klab-action);outline-offset:2px}\n.link[data-v-land-audit]{border:0;padding:2px;background:none;color:var(--klab-action);text-decoration:underline;text-underline-offset:2px}\n.caption[data-v-land-audit],.muted[data-v-land-audit],.explain[data-v-land-audit],small[data-v-land-audit],.baseline p[data-v-land-audit]{font-size:13px;color:var(--klab-muted)}\n.caption[data-v-land-audit]{margin:10px 0 16px;justify-content:space-between}\n.caption details[data-v-land-audit]{max-width:100%}\n.caption details[open][data-v-land-audit]{width:100%}\n.fine[data-v-land-audit]{display:grid;gap:4px;padding-block:10px}\n.tabs[data-v-land-audit]{gap:4px;border-bottom:1px solid var(--klab-border)}\n.tabs button[data-v-land-audit]{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--klab-muted);padding:10px 14px}\n.tabs button[aria-pressed=true][data-v-land-audit]{border-bottom-color:var(--klab-action);color:var(--klab-action)}\n.selectors[data-v-land-audit]{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:12px;margin:16px 0}\n.selectors label[data-v-land-audit]:only-child{grid-column:1/-1}\n.selectors select[data-v-land-audit]{display:block;width:100%;margin-top:5px;font:15px var(--klab-font);text-overflow:ellipsis}\n.swap[data-v-land-audit]{font:20px/1 var(--klab-font);border-color:transparent;background:none}\n.metrics[data-v-land-audit]{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;border:1px solid var(--klab-border);background:var(--klab-border);border-radius:6px;overflow:hidden;margin-bottom:16px}\n.metrics div[data-v-land-audit]{display:grid;gap:1px;padding:12px 16px;background:var(--klab-surface);font-size:13px;color:var(--klab-muted)}\n.metrics b[data-v-land-audit]{font-variant-numeric:tabular-nums;font-size:23px;font-weight:600;letter-spacing:-.03em;color:var(--klab-ink)}\n.metrics .no b[data-v-land-audit],.metrics .yes b[data-v-land-audit]{color:inherit}\n.empty[data-v-land-audit],.baseline[data-v-land-audit]{padding:18px;background:var(--klab-surface-alt);border-radius:var(--klab-radius);margin:14px 0}\n.baseline strong[data-v-land-audit]{margin-right:auto}\n.baseline p[data-v-land-audit],.baseline div+p[data-v-land-audit]{margin-top:6px}\n.tools[data-v-land-audit]{margin:16px 0}\n.tools input[data-v-land-audit]{flex:1;min-width:min(100%,160px);max-width:300px}\n.tools .muted[data-v-land-audit],.pagination span[data-v-land-audit]{margin-right:auto}\n.segment[data-v-land-audit]{gap:0;flex-wrap:nowrap}\n.segment button[data-v-land-audit]:first-child{border-radius:var(--klab-radius) 0 0 var(--klab-radius)}\n.segment button[data-v-land-audit]:last-child{border-radius:0 var(--klab-radius) var(--klab-radius) 0;margin-left:-1px}\n.segment [aria-pressed=true][data-v-land-audit]{color:var(--klab-action-ink);background:var(--klab-action);border-color:var(--klab-action)}\n.workspace[data-v-land-audit]{display:grid;grid-template-columns:minmax(0,1fr) clamp(284px,32%,380px);gap:18px;align-items:start}\n.tiles[data-v-land-audit]{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,148px),1fr));gap:10px}\n.tile[data-v-land-audit]{border:1px solid var(--klab-border);padding:10px;display:grid;grid-template-rows:auto auto 1fr;gap:3px;align-items:start;text-align:left;border-radius:7px}\n.tile.gap[data-v-land-audit]{border-color:var(--klab-danger);background:var(--klab-danger-bg)}\n.tile[aria-pressed=true][data-v-land-audit]{border-color:var(--klab-action);box-shadow:inset 0 0 0 1px var(--klab-action);background:var(--klab-selection)}\n.tile strong[data-v-land-audit]{font-size:14px;line-height:1.25;font-weight:600}\n.upper[data-v-land-audit],aside .line[data-v-land-audit],article>.line[data-v-land-audit]{justify-content:space-between}\n.upper code[data-v-land-audit]{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}\n.art[data-v-land-audit]{display:block;width:100%;max-width:180px;justify-self:center}\n.art[data-v-land-audit] svg{display:block;width:100%;height:auto}\n.badge[data-v-land-audit],.legend span[data-v-land-audit]{display:inline-block;font-size:12px;font-weight:600;line-height:1.5;padding:2px 7px;border-radius:var(--klab-radius);font-variant-numeric:tabular-nums}\n.upper .badge[data-v-land-audit]{min-width:24px;text-align:center;border-radius:20px}\naside[data-v-land-audit]{background:var(--klab-surface);border:1px solid var(--klab-border);padding:16px;display:grid;gap:10px;border-radius:7px;position:sticky;top:10px;min-width:0;max-height:calc(100vh - 28px);overflow:auto}\naside p[data-v-land-audit]{font-size:13px}\n.warning[data-v-land-audit]{color:var(--klab-danger)}\naside h4[data-v-land-audit]{margin-top:8px}\n.decisions[data-v-land-audit]{overflow:auto;max-height:55vh}\n.decisions button[data-v-land-audit]{display:flex;width:100%;gap:8px;align-items:center;justify-content:space-between;padding:10px 1px;text-align:left;border:0;border-top:1px solid var(--klab-border);font-weight:400;border-radius:0;font-size:13px}\n.decisions button[data-v-land-audit]:focus-visible{outline-offset:-2px}\n.decisions small[data-v-land-audit]{display:block;font-size:12px}\n.decisions .badge[data-v-land-audit]{flex-shrink:0;max-width:50%}\n.scroll[data-v-land-audit]{overflow:auto;max-height:68vh}\ntable[data-v-land-audit]{width:100%;border-spacing:0;isolation:isolate;text-align:left;font-size:13px}\ntd[data-v-land-audit],th[data-v-land-audit]{background:var(--klab-surface);padding:8px;border-bottom:1px solid var(--klab-border)}\nth[data-v-land-audit]{font-weight:600;background:var(--klab-surface-alt)}\nthead th[data-v-land-audit]{position:sticky;top:0;z-index:2}\n.matrix th[data-v-land-audit]:first-child{position:sticky;left:0;min-width:165px;max-width:200px;border-right:1px solid var(--klab-border);z-index:1}\n.matrix thead th[data-v-land-audit]:first-child{z-index:3}\n.matrix th[data-v-land-audit]:not(:first-child){max-width:124px;min-width:36px;font:12px var(--klab-mono);text-align:center}\n.matrix td[data-v-land-audit]{padding:1px}\n.matrix button[data-v-land-audit]{border:0;border-radius:0;width:100%;min-height:34px;padding:4px;font:13px var(--klab-mono);color:var(--klab-muted)}\n.matrix button[data-v-land-audit]:focus-visible{outline-offset:-2px}\n.summary[data-v-land-audit]{margin:12px 0;min-width:540px}\n.summary th[data-v-land-audit]:not(:first-child){font:600 13px var(--klab-font);min-width:100px}\n.summary td[data-v-land-audit]{text-align:center}\n.summary button[data-v-land-audit]{font:13px var(--klab-font);min-height:74px;padding:8px}\n.summary strong[data-v-land-audit],.summary span[data-v-land-audit]{display:block}\n.summary strong[data-v-land-audit]{font-size:16px}\n.legend[data-v-land-audit]{margin:12px 0}\n.issues[data-v-land-audit]{min-width:550px}\n.pagination[data-v-land-audit]{margin-top:10px}\ndialog[data-v-land-audit]{border:none;border-radius:8px;padding:0;width:min(820px,94vw);max-width:94vw;max-height:90vh;background:var(--klab-surface);color:var(--klab-ink);box-shadow:var(--klab-shadow)}\ndialog[data-v-land-audit]::backdrop{background:var(--klab-overlay)}\narticle[data-v-land-audit]{padding:22px}\narticle>.line[data-v-land-audit]{padding-bottom:10px}\n.pair[data-v-land-audit]{display:grid;gap:20px;grid-template-columns:1fr 1fr;margin-block:14px}\n.pair section[data-v-land-audit]{min-width:0;display:grid;gap:8px;align-content:start;border-top:1px solid var(--klab-border);padding-top:12px}\n.pair .badge[data-v-land-audit]{justify-self:start}\nul[data-v-land-audit]{padding-left:18px;margin:4px 0}\n.audit .yes[data-v-land-audit]{color:var(--klab-success);background:var(--klab-success-bg)}\n.audit .maybe[data-v-land-audit]{color:var(--klab-warning);background:var(--klab-warning-bg)}\n.audit .no[data-v-land-audit]{color:var(--klab-danger);background:var(--klab-danger-bg)}\n.sr[data-v-land-audit]{position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(50%)}\n@container(max-width:720px){\n.workspace[data-v-land-audit]{grid-template-columns:1fr}\naside[data-v-land-audit]{position:static;max-height:none}\n.tiles[data-v-land-audit]{max-height:46vh;overflow:auto;padding:2px;grid-template-columns:repeat(auto-fill,minmax(min(100%,134px),1fr))}\n.heading h2[data-v-land-audit]{flex-basis:100%}\n.tabs button[data-v-land-audit]{padding:9px 7px}\n.metrics div[data-v-land-audit]{padding:10px}\n.metrics b[data-v-land-audit]{font-size:20px}\n}\n@container(max-width:540px){\n.selectors[data-v-land-audit]{grid-template-columns:1fr auto;gap:6px}\n.swap[data-v-land-audit]{grid-row:1/3;grid-column:2;align-self:center}\n.metrics[data-v-land-audit]{grid-template-columns:1fr 1fr}\n.tools input[data-v-land-audit]{max-width:none}\n.tabs[data-v-land-audit]{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}\n.matrix th[data-v-land-audit]:first-child{min-width:110px}\n}\n@media(max-width:620px){.pair[data-v-land-audit]{grid-template-columns:1fr}article[data-v-land-audit]{padding:14px}}\n";
+style.textContent = "\n.audit[data-v-land-audit]{container-type:inline-size;font:14px/1.45 var(--klab-font);color:var(--klab-ink);min-width:0;max-width:100%;padding-block:6px 24px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}\n.audit[data-v-land-audit] *{box-sizing:border-box}\n.line[data-v-land-audit]{display:flex;align-items:center;gap:8px;flex-wrap:wrap}\n.edit-rule[data-v-land-audit]{color:var(--klab-action);justify-self:start}\nh2[data-v-land-audit],h3[data-v-land-audit],h4[data-v-land-audit],p[data-v-land-audit],pre[data-v-land-audit]{margin:0}\nh2[data-v-land-audit],h3[data-v-land-audit]{letter-spacing:-.025em;line-height:1.2}\nh2[data-v-land-audit]{font-size:23px;margin-right:auto}\nh3[data-v-land-audit]{font-size:19px}\nh4[data-v-land-audit],label[data-v-land-audit]{font-weight:600;font-size:13px}\ncode[data-v-land-audit],pre[data-v-land-audit]{font:12px/1.45 var(--klab-mono)}\npre[data-v-land-audit]{white-space:pre-wrap;background:var(--klab-surface-alt);padding:10px}\nbutton[data-v-land-audit],input[data-v-land-audit],select[data-v-land-audit]{font:inherit;line-height:1.35;color:inherit;border:1px solid var(--klab-field-border);border-radius:var(--klab-radius);padding:7px 10px;background:var(--klab-surface);max-width:100%;min-width:0}\nbutton[data-v-land-audit],summary[data-v-land-audit],select[data-v-land-audit]{cursor:pointer}\nbutton[data-v-land-audit]{font-weight:600}\nbutton[data-v-land-audit]:disabled,select[data-v-land-audit]:disabled{opacity:.55;cursor:default}\nbutton[data-v-land-audit]:not(:disabled):hover{background:var(--klab-selection);color:var(--klab-action)}\nbutton[data-v-land-audit]:focus-visible,select[data-v-land-audit]:focus-visible,input[data-v-land-audit]:focus-visible,summary[data-v-land-audit]:focus-visible,.scroll[data-v-land-audit]:focus-visible{outline:2px solid var(--klab-action);outline-offset:2px}\n.link[data-v-land-audit]{border:0;padding:2px;background:none;color:var(--klab-action);text-decoration:underline;text-underline-offset:2px}\n.caption[data-v-land-audit],.muted[data-v-land-audit],.explain[data-v-land-audit],small[data-v-land-audit],.baseline p[data-v-land-audit]{font-size:13px;color:var(--klab-muted)}\n.caption[data-v-land-audit]{margin:10px 0 16px;justify-content:space-between}\n.caption details[data-v-land-audit]{max-width:100%}\n.caption details[open][data-v-land-audit]{width:100%}\n.fine[data-v-land-audit]{display:grid;gap:4px;padding-block:10px}\n.tabs[data-v-land-audit]{gap:4px;border-bottom:1px solid var(--klab-border)}\n.tabs button[data-v-land-audit]{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--klab-muted);padding:10px 14px}\n.tabs button[aria-pressed=true][data-v-land-audit]{border-bottom-color:var(--klab-action);color:var(--klab-action)}\n.selectors[data-v-land-audit]{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:12px;margin:16px 0}\n.selectors label[data-v-land-audit]:only-child{grid-column:1/-1}\n.selectors select[data-v-land-audit]{display:block;width:100%;margin-top:5px;font:15px var(--klab-font);text-overflow:ellipsis}\n.swap[data-v-land-audit]{font:20px/1 var(--klab-font);border-color:transparent;background:none}\n.metrics[data-v-land-audit]{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;border:1px solid var(--klab-border);background:var(--klab-border);border-radius:6px;overflow:hidden;margin-bottom:16px}\n.metrics div[data-v-land-audit]{display:grid;gap:1px;padding:12px 16px;background:var(--klab-surface);font-size:13px;color:var(--klab-muted)}\n.metrics b[data-v-land-audit]{font-variant-numeric:tabular-nums;font-size:23px;font-weight:600;letter-spacing:-.03em;color:var(--klab-ink)}\n.metrics .no b[data-v-land-audit],.metrics .yes b[data-v-land-audit]{color:inherit}\n.empty[data-v-land-audit],.baseline[data-v-land-audit]{padding:18px;background:var(--klab-surface-alt);border-radius:var(--klab-radius);margin:14px 0}\n.baseline strong[data-v-land-audit]{margin-right:auto}\n.baseline p[data-v-land-audit],.baseline div+p[data-v-land-audit]{margin-top:6px}\n.tools[data-v-land-audit]{margin:16px 0}\n.tools input[data-v-land-audit]{flex:1;min-width:min(100%,160px);max-width:300px}\n.tools .muted[data-v-land-audit],.pagination span[data-v-land-audit]{margin-right:auto}\n.segment[data-v-land-audit]{gap:0;flex-wrap:nowrap}\n.segment button[data-v-land-audit]:first-child{border-radius:var(--klab-radius) 0 0 var(--klab-radius)}\n.segment button[data-v-land-audit]:last-child{border-radius:0 var(--klab-radius) var(--klab-radius) 0;margin-left:-1px}\n.segment [aria-pressed=true][data-v-land-audit]{color:var(--klab-action-ink);background:var(--klab-action);border-color:var(--klab-action)}\n.interpretation[data-v-land-audit],.claims[data-v-land-audit]{margin-bottom:14px}\n.claims[data-v-land-audit]{padding:12px;background:var(--klab-surface-alt);font-size:13px}\n.claims p[data-v-land-audit],.claims span[data-v-land-audit]{margin-top:5px}\n.claims strong[data-v-land-audit],.claims span[data-v-land-audit]{margin-inline-end:8px}\n.tabs+.metrics[data-v-land-audit]{margin-top:16px}\n.workspace[data-v-land-audit]{display:grid;grid-template-columns:minmax(0,1fr) clamp(284px,32%,380px);gap:18px;align-items:start}\n.habitats[data-v-land-audit]{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}\n.habitat-list[data-v-land-audit]{max-height:68vh;overflow:auto;background:var(--klab-surface)}\n.habitat-list button[data-v-land-audit]{display:flex;width:100%;align-items:center;text-align:left;border:0;border-bottom:1px solid var(--klab-border);border-radius:0;padding:11px 12px;gap:12px;font-weight:400}\n.habitat-list code[data-v-land-audit]{flex:0 0 52px;font-weight:600}\n.habitat-list .badge[data-v-land-audit]{margin-left:auto;min-width:30px;text-align:center}\n.habitat-list button[aria-pressed=true][data-v-land-audit]{background:var(--klab-selection);color:var(--klab-action);font-weight:600}\n.habitat-list button[data-v-land-audit]:focus-visible{outline-offset:-2px}\n.tiles[data-v-land-audit]{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,148px),1fr));gap:10px}\n.tile[data-v-land-audit]{border:1px solid var(--klab-border);padding:10px;display:grid;grid-template-rows:auto auto 1fr;gap:3px;align-items:start;text-align:left;border-radius:7px}\n.tile.gap[data-v-land-audit]{border-color:var(--klab-danger);background:var(--klab-danger-bg)}\n.tile[aria-pressed=true][data-v-land-audit]{border-color:var(--klab-action);box-shadow:inset 0 0 0 1px var(--klab-action);background:var(--klab-selection)}\n.tile strong[data-v-land-audit]{font-size:14px;line-height:1.25;font-weight:600}\n.upper[data-v-land-audit],aside .line[data-v-land-audit],article>.line[data-v-land-audit]{justify-content:space-between}\n.upper code[data-v-land-audit]{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}\n.art[data-v-land-audit]{display:block;width:100%;max-width:180px;justify-self:center}\n.art[data-v-land-audit] svg{display:block;width:100%;height:auto}\n.badge[data-v-land-audit],.legend span[data-v-land-audit]{display:inline-block;font-size:12px;font-weight:600;line-height:1.5;padding:2px 7px;border-radius:var(--klab-radius);font-variant-numeric:tabular-nums}\n.upper .badge[data-v-land-audit]{min-width:24px;text-align:center;border-radius:20px}\naside[data-v-land-audit]{background:var(--klab-surface);border:1px solid var(--klab-border);padding:16px;display:grid;gap:10px;border-radius:7px;position:sticky;top:10px;min-width:0;max-height:calc(100vh - 28px);overflow:auto}\naside p[data-v-land-audit]{font-size:13px}\n.warning[data-v-land-audit]{color:var(--klab-danger)}\naside h4[data-v-land-audit]{margin-top:8px}\n.decisions[data-v-land-audit]{overflow:auto;max-height:55vh}\n.decisions button[data-v-land-audit]{display:flex;width:100%;gap:8px;align-items:center;justify-content:space-between;padding:10px 1px;text-align:left;border:0;border-top:1px solid var(--klab-border);font-weight:400;border-radius:0;font-size:13px}\n.decisions button[data-v-land-audit]:focus-visible{outline-offset:-2px}\n.decisions small[data-v-land-audit]{display:block;font-size:12px}\n.decisions .badge[data-v-land-audit]{flex-shrink:0;max-width:50%}\n.scroll[data-v-land-audit]{overflow:auto;max-height:68vh}\ntable[data-v-land-audit]{width:100%;border-spacing:0;isolation:isolate;text-align:left;font-size:13px}\ntd[data-v-land-audit],th[data-v-land-audit]{background:var(--klab-surface);padding:8px;border-bottom:1px solid var(--klab-border)}\nth[data-v-land-audit]{font-weight:600;background:var(--klab-surface-alt)}\nthead th[data-v-land-audit]{position:sticky;top:0;z-index:2}\n.matrix th[data-v-land-audit]:first-child{position:sticky;left:0;min-width:165px;max-width:200px;border-right:1px solid var(--klab-border);z-index:1}\n.matrix thead th[data-v-land-audit]:first-child{z-index:3}\n.matrix th[data-v-land-audit]:not(:first-child){max-width:124px;min-width:36px;font:12px var(--klab-mono);text-align:center}\n.matrix td[data-v-land-audit]{padding:1px}\n.matrix button[data-v-land-audit]{border:0;border-radius:0;width:100%;min-height:34px;padding:4px;font:13px var(--klab-mono);color:var(--klab-muted)}\n.matrix button[data-v-land-audit]:focus-visible{outline-offset:-2px}\n.summary[data-v-land-audit]{margin:12px 0;min-width:540px}\n.summary th[data-v-land-audit]:not(:first-child){font:600 13px var(--klab-font);min-width:100px}\n.summary td[data-v-land-audit]{text-align:center}\n.summary button[data-v-land-audit]{font:13px var(--klab-font);min-height:74px;padding:8px}\n.summary strong[data-v-land-audit],.summary span[data-v-land-audit]{display:block}\n.summary strong[data-v-land-audit]{font-size:16px}\n.support th[data-v-land-audit]:first-child{min-width:180px;max-width:275px}\n.support th button[data-v-land-audit]{background:transparent;color:var(--klab-action);font-weight:600}\n.support button[data-v-land-audit]{min-height:44px}\n.support td button[data-v-land-audit]{font-size:15px}\n.support small[data-v-land-audit],.issues small[data-v-land-audit]{display:block;font-weight:400;font-size:12px}\n.support th:first-child small[data-v-land-audit]{font-family:var(--klab-mono)}\n.support tbody tr:hover th[data-v-land-audit]{background:var(--klab-selection)}\n.legend[data-v-land-audit]{margin:12px 0}\n.issues[data-v-land-audit]{min-width:550px}\n.pagination[data-v-land-audit]{margin-block:10px}\ndialog[data-v-land-audit]{border:none;border-radius:8px;padding:0;width:min(820px,94vw);max-width:94vw;max-height:90vh;background:var(--klab-surface);color:var(--klab-ink);box-shadow:var(--klab-shadow)}\ndialog[data-v-land-audit]::backdrop{background:var(--klab-overlay)}\narticle[data-v-land-audit]{padding:22px}\narticle>.line[data-v-land-audit]{padding-bottom:10px}\n.pair[data-v-land-audit]{display:grid;gap:20px;grid-template-columns:1fr 1fr;margin-block:14px}\n.pair section[data-v-land-audit]{min-width:0;display:grid;gap:8px;align-content:start;border-top:1px solid var(--klab-border);padding-top:12px}\n.pair .badge[data-v-land-audit]{justify-self:start}\nul[data-v-land-audit]{padding-left:18px;margin:4px 0}\n.audit .yes[data-v-land-audit]{color:var(--klab-success);background:var(--klab-success-bg)}\n.audit .maybe[data-v-land-audit]{color:var(--klab-warning);background:var(--klab-warning-bg)}\n.audit .no[data-v-land-audit]{color:var(--klab-danger);background:var(--klab-danger-bg)}\n.sr[data-v-land-audit]{position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(50%)}\n@container(max-width:720px){\n.workspace[data-v-land-audit]{grid-template-columns:1fr}\n.habitat-list[data-v-land-audit]{max-height:38vh}\naside[data-v-land-audit]{position:static;max-height:none}\n.tiles[data-v-land-audit]{max-height:46vh;overflow:auto;padding:2px;grid-template-columns:repeat(auto-fill,minmax(min(100%,134px),1fr))}\n.heading h2[data-v-land-audit]{flex-basis:100%}\n.tabs button[data-v-land-audit]{padding:9px 7px}\n.metrics div[data-v-land-audit]{padding:10px}\n.metrics b[data-v-land-audit]{font-size:20px}\n}\n@container(max-width:540px){\n.selectors[data-v-land-audit]{grid-template-columns:1fr auto;gap:6px}\n.swap[data-v-land-audit]{grid-row:1/3;grid-column:2;align-self:center}\n.metrics[data-v-land-audit]{grid-template-columns:1fr 1fr}\n.tools input[data-v-land-audit]{max-width:none}\n.tabs[data-v-land-audit]{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}\n.matrix th[data-v-land-audit]:first-child{min-width:110px}\n.issues[data-v-land-audit]{min-width:0}\n.issues thead[data-v-land-audit]{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}\n.issues tr[data-v-land-audit]{display:grid;grid-template-columns:1fr 1fr}\n.issues td[data-v-land-audit]:first-child,.issues td[data-v-land-audit]:nth-child(2){grid-column:1/-1;border-bottom:0}\n.issues td[data-v-land-audit]:first-child:before,.issues td[data-v-land-audit]:nth-child(2):before{display:block;color:var(--klab-muted);font-weight:600}\n.issues td[data-v-land-audit]:first-child:before{content:\"Offered\"}\n.issues td[data-v-land-audit]:nth-child(2):before{content:\"Requested\"}\n.issues td[data-v-land-audit]:last-child{text-align:right}\n.support th[data-v-land-audit]:first-child{max-width:145px}\n.support th[data-v-land-audit]:nth-child(2){min-width:70px}\n}\n@media(max-width:620px){.pair[data-v-land-audit]{grid-template-columns:1fr}article[data-v-land-audit]{padding:14px}}\n";
 document.head.appendChild(style);
 
 //#endregion

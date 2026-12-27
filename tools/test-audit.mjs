@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 import test from "node:test";
 import {
   analyze, ancestors, collect, compare, csv, dependencies, epoch, frozen, match,
-  matrix, outcome, refusal, overview, pairKey
+  matrix, outcome, refusal, overview, pairKey, sharedCatalog, commonSupport, support
 } from "../src/main/webui/land-audit.mjs";
 import {terrain} from "../src/main/webui/land-audit-terrain.mjs";
 
@@ -15,6 +15,57 @@ const wc = byId("worldcover_2021_rules_v1"), dep = byId(dependencies), nlcd = by
 const read = (a,b) => frozen(reference,a,b);
 const codes = entries => entries.map(e => e.code);
 const catalog = (id, ...keys) => ({id, entries:keys.map(code => ({code, parents:[]}))});
+
+test("shared support counts a source once, separates single-inventory requests and retains common ancestors",()=>{
+  assert.equal(sharedCatalog(reference.catalogs),dep);
+  const tree={...catalog("shared","root","left","right","none"),kind:"shared"};
+  tree.entries[1].parents=tree.entries[2].parents=["root"];
+  const a=matrix(catalog("A","x","y"),tree,[["1","0","?","?"],["1","0","?","?"]]);
+  const b=matrix(catalog("B","x","y"),tree,[["1","?","0","?"],["?","?","?","?"]]);
+  const summary=support(tree,[a,b]);
+  assert.deepEqual([summary.served,summary.multiple,summary.covered,summary.total,summary.admissions],[3,1,3,4,6]);
+  assert.deepEqual(summary.rows.map(r=>r.counts),[[2,1],[2,0],[0,1],[0,0]]);
+  assert.deepEqual(commonSupport(a,"x",b,"x").groups.map(codes),[["root"],["left"],["right"]]);
+  assert.deepEqual(commonSupport(a,"x",a,"y").groups.map(codes),[["left"],[],[]]);
+  assert.throws(()=>commonSupport(a,"no-such-class",b,"x"),/Incomplete/);
+  assert.throws(()=>support(dep,[a]),/Expected/);
+});
+
+test("native membership failures, unproven membership, contradictions and evidence containment are separate",()=>{
+  const c={...catalog("native","root","child","other"),kind:"native"};
+  c.entries[1].parents=["root"];
+  const decisions=matrix(c,c,[["0","?","?"],["1","0","D"],["?","D","0"]]);
+  decisions.evidence=matrix(c,c,[["0","?","?"],["1","0","D"],["1","D","0"]]);
+  const s=analyze(decisions);
+  assert.deepEqual([s.diagonal,s.strict,s.failures.length,s.conflicts.length,s.unresolvedPeers.length],[3,1,0,2,3]);
+  assert.deepEqual(s.overlaps,[{a:"other",b:"root",token:"?",issue:"Evidence containment"}]);
+  decisions.cells[0][2]="0";
+  assert.deepEqual(analyze(decisions).failures.map(x=>x.issue),["Undeclared inclusion"]);
+  const flat={...catalog("native","a","b"),kind:"native"};
+  assert.deepEqual(analyze(matrix(flat,flat,[["0","?"],["?","0"]])).failures,[]);
+});
+
+test("native windows retain membership and evidence in both directions, including short diagonal edges",async()=>{
+  const source={...catalog("native","a","b","c","d","e"),kind:"native"};
+  const calls=[],progress=[];
+  function fetch({sourceOffset:i,targetOffset:j}) {
+    calls.push([i,j]);
+    const row=(x,y)=>x===y?"0":x>y?"1":"?";
+    const cells=fn=>[source.entries.slice(j,j+2).map((_,k)=>fn(i,j+k)).join(" ")];
+    return {...info,sourceOffset:i,targetOffset:j,forward:cells((x,y)=>x===y?"0":"?"),
+      reverse:cells((x,y)=>x===y?"0":"?"),evidenceForward:cells(row),evidenceReverse:cells((x,y)=>row(y,x))};
+  }
+  const spec={...info,pageRows:1,pageColumns:2};
+  const [a,b]=await collect(spec,source,source,fetch,done=>progress.push(done));
+  assert.deepEqual(a.cells,b.cells);
+  assert.deepEqual(a.evidence.cells,b.evidence.cells);
+  assert.deepEqual(a.evidence.cells[4],["1","1","1","1","0"]);
+  assert.equal(a.get("e","a"),"?");
+  assert.equal(progress.at(-1),25);
+  assert.equal(calls.length,11);
+  await assert.rejects(collect(spec,source,source,q=>({...fetch(q),evidenceForward:undefined})),/rows/);
+  await assert.rejects(collect(spec,source,source,q=>({...fetch(q),evidenceReverse:["? ?"]})),/cells|disagree/);
+});
 
 test("catalog overview measures once per unordered pair and reports only recorded drift", async () => {
   const calls=[];

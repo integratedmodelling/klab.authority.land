@@ -1,12 +1,17 @@
 package org.integratedmodelling.klab.authority.land;
 
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicReferenceArray;
 import org.integratedmodelling.klab.api.data.mediation.impl.UnitImpl;
 import org.integratedmodelling.klab.api.knowledge.Concept;
+import org.integratedmodelling.klab.api.knowledge.Observable;
 import org.integratedmodelling.klab.api.knowledge.SemanticType;
 import org.integratedmodelling.klab.api.services.Reasoner;
 
@@ -18,16 +23,34 @@ public final class ReasonerPatternSemantics implements RuleSemantics {
   private final long revision;
   private Map<String, Concept> catalogConcepts = Map.of();
   private AdmissionChecks admission;
+  private ComparisonChecks comparisons;
 
   private record Attribution(String bearer, List<String> predicates) {}
 
   private record ObservableBinding(String observable, String bearer, String unit) {}
+
+  private record Joint(String bearer, Observable.Builder builder, List<Concept> required,
+                       boolean withRoles) {}
+
+  // Older Reasoners lack the optional API. Look up only that interface, never a method
+  // on a provider implementation. Both paths must build and check every distinct joint.
+  private static final Method PREDECLARE = predeclaration();
+
+  private static Method predeclaration() {
+    try {
+      return Class.forName("org.integratedmodelling.klab.api.knowledge.AttributionPredeclaration",
+          false, Observable.class.getClassLoader()).getMethod("predeclareAttributions", List.class);
+    } catch (ClassNotFoundException | NoSuchMethodException unavailable) {
+      return null;
+    }
+  }
 
   /** Reuse semantic checks within one admission to a compiled worldview. */
   private static final class AdmissionChecks {
     final Map<String, String> observables = new HashMap<>();
     final Map<ObservableBinding, Boolean> bindings = new HashMap<>();
     final Map<Attribution, Boolean> attributions = new HashMap<>();
+    List<Joint> pending;
   }
 
   /** The host owns the actor and replaces its bridge proofs after each ontology compilation. */
@@ -42,10 +65,70 @@ public final class ReasonerPatternSemantics implements RuleSemantics {
 
   boolean actorOwned() { return worldviewId == null; }
 
+  /** Called only on a private candidate, before any bridge or hierarchy proof is usable. */
+  void beginJointChecks() {
+    if (admission != null && PREDECLARE != null && PREDECLARE.getDeclaringClass().isInstance(reasoner))
+      admission.pending = new ArrayList<>();
+  }
+
+  void finishJointChecks() {
+    if (admission == null || admission.pending == null) return;
+    if (!admission.pending.isEmpty()) {
+      try {
+        // The host can unwrap the local transport strategies while keeping the original
+        // builders intact. The hint is never a proof, even if all branches were staged.
+        var builders = admission.pending.stream().map(Joint::builder).toList();
+        var staged = PREDECLARE.invoke(reasoner, builders);
+        System.getLogger(ReasonerPatternSemantics.class.getName()).log(
+            System.Logger.Level.DEBUG, "Staged {0} of {1} joint attributions", staged, builders.size());
+      } catch (ReflectiveOperationException error) {
+        throw new IllegalStateException("Cannot stage joint attributions",
+            error instanceof InvocationTargetException ? error.getCause() : error);
+      }
+    }
+    admission.pending.forEach(this::checkJoint);
+    admission.pending = null;
+  }
+
   /** Only catalog references validated during this actor's admission occupy the persistent map. */
   void sealCatalog() {
+    if (admission.pending != null) throw new IllegalStateException("Unvalidated catalog attributions");
     catalogConcepts = Map.copyOf(catalogConcepts);
     admission = null;
+  }
+
+  /**
+   * A dashboard sweep repeatedly asks the same concept questions in thousands of rule
+   * comparisons. Memoize only the sealed actor's admitted vocabulary, in a view owned by
+   * its audit revision. User edits cannot grow the tables or survive actor replacement.
+   */
+  ReasonerPatternSemantics comparisonView() {
+    if (!actorOwned() || admission != null) return this;
+    var view = new ReasonerPatternSemantics(reasoner, worldview);
+    view.admission = null;
+    view.catalogConcepts = catalogConcepts;
+    view.comparisons = new ComparisonChecks(catalogConcepts);
+    return view;
+  }
+
+  private static final class ComparisonChecks {
+    final Map<String,Integer> indices = new HashMap<>();
+    final AtomicReferenceArray<Relation> relations;
+    final AtomicReferenceArray<Boolean> habitatImplications;
+
+    ComparisonChecks(Map<String,Concept> admitted) {
+      // At most two 512 x 512 reference arrays. Further concepts use normal resolution.
+      admitted.keySet().stream().sorted().limit(512).forEach(name -> indices.put(name, indices.size()));
+      int cells = indices.size() * indices.size();
+      relations = new AtomicReferenceArray<>(cells);
+      habitatImplications = new AtomicReferenceArray<>(cells);
+    }
+
+    int pair(String left, String right) {
+      var a = indices.get(left);
+      var b = indices.get(right);
+      return a == null || b == null ? -1 : a * indices.size() + b;
+    }
   }
 
   public ReasonerPatternSemantics(Reasoner reasoner) {
@@ -95,12 +178,19 @@ public final class ReasonerPatternSemantics implements RuleSemantics {
 
   @Override
   public Relation relate(String left, String right) {
+    int index = comparisons == null ? -1 : comparisons.pair(left, right);
+    if (index >= 0) {
+      var known = comparisons.relations.get(index);
+      if (known != null) return known;
+    }
     var a = resolve(left);
     var b = resolve(right);
     boolean ab = reasoner.is(a, b), ba = reasoner.is(b, a);
-    return ab && ba
+    var result = ab && ba
         ? Relation.EQUIVALENT
         : ab ? Relation.NARROWER : ba ? Relation.BROADER : Relation.UNKNOWN;
+    if (index >= 0) comparisons.relations.set(index, result);
+    return result;
   }
 
   @Override
@@ -110,9 +200,18 @@ public final class ReasonerPatternSemantics implements RuleSemantics {
 
   @Override
   public boolean impliesAttributedPredicate(String asserted, String required, String bearer) {
+    // Implications are bearer-specific. Never reuse habitat evidence on another patch.
+    int index = comparisons != null && "ecology:HabitatPatch".equals(bearer) && catalogConcepts.containsKey(bearer)
+        ? comparisons.pair(asserted, required) : -1;
+    if (index >= 0) {
+      var known = comparisons.habitatImplications.get(index);
+      if (known != null) return known;
+    }
     var concrete = resolve(bearer);
-    return !concrete.isAbstract()
+    boolean result = !concrete.isAbstract()
         && reasoner.entailsAttributedPredicate(resolve(asserted), resolve(required), concrete);
+    if (index >= 0) comparisons.habitatImplications.set(index, result);
+    return result;
   }
 
   @Override
@@ -191,6 +290,18 @@ public final class ReasonerPatternSemantics implements RuleSemantics {
   }
 
   @Override
+  public boolean isDiagnosticFinding(String predicate) {
+    var concept = resolve(predicate);
+    return predicate.equals(concept.getUrn()) && concept.is(SemanticType.ATTRIBUTE)
+        && ("true".equals(concept.getMetadata().get(DIAGNOSTIC_FINDING)) || isDiagnosticUse(predicate));
+  }
+
+  /** Editor hint only. Actual negation and satisfiability are checked on the chosen rule. */
+  boolean deniable(String attribute) {
+    return resolve(attribute).is(SemanticType.DENIABLE);
+  }
+
+  @Override
   public String negatedAttribute(String attribute) {
     var concept = resolve(attribute);
     if (!concept.is(SemanticType.DENIABLE)) return null;
@@ -229,7 +340,15 @@ public final class ReasonerPatternSemantics implements RuleSemantics {
     if (!traits.isEmpty()) builder.withTrait(traits);
     for (var predicate : required)
       if (predicate.is(SemanticType.ROLE)) builder.withRole(predicate);
-    var joint = builder.buildObservable();
+    var prepared = new Joint(bearer, builder, required, traits.size() < required.size());
+    if (admission != null && admission.pending != null) admission.pending.add(prepared);
+    else checkJoint(prepared);
+    return true;
+  }
+
+  private void checkJoint(Joint prepared) {
+    var bearer = prepared.bearer();
+    var joint = prepared.builder().buildObservable();
     if (joint == null || joint.is(SemanticType.NOTHING) || !reasoner.satisfiable(joint))
       throw new IllegalArgumentException("Inconsistent participant attribution on " + bearer);
 
@@ -237,12 +356,11 @@ public final class ReasonerPatternSemantics implements RuleSemantics {
     // every assertion in the branch, even if a reduced observable is satisfiable.
     var retained = new HashSet<String>();
     reasoner.directTraits(joint).forEach(t -> retained.add(t.getUrn()));
-    if (traits.size() < required.size())
+    if (prepared.withRoles())
       reasoner.directRoles(joint).forEach(r -> retained.add(r.getUrn()));
-    for (var predicate : required)
+    for (var predicate : prepared.required())
       if (!retained.contains(predicate.getUrn()))
         throw new IllegalArgumentException("Lost " + predicate.getUrn() + " in attribution on " + bearer);
-    return true;
   }
 
   @Override

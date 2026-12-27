@@ -1,0 +1,254 @@
+code	level	parent	label	facts	note
+MA11	3			Marine Benthic Littoral Coastal Rocky ArcticSea	Rock identifies the bed. Exposure and assemblage remain open.
+MA12	3			Marine Benthic Littoral Coastal Rocky NortheastAtlanticSea	Rock identifies the bed. Exposure and assemblage remain open.
+MA13	3			Marine Benthic Littoral Coastal Hydrolittoral Rocky BalticSea	Hydrolittoral exposure does not establish a tidal driver.
+MA14	3			Marine Benthic Littoral Coastal Rocky BlackSea	Rock identifies the bed. Exposure and assemblage remain open.
+MA15	3			Marine Benthic Littoral Coastal Rocky MediterraneanSea	Rock identifies the bed. Exposure and assemblage remain open.
+MA21	3			Marine Benthic Littoral Coastal BiogenicSubstrate ArcticSea	Biogenic structure alone identifies neither reef nor builder.
+MA22	3			Marine Benthic Littoral Coastal BiogenicSubstrate NortheastAtlanticSea	Biogenic structure alone identifies neither reef nor builder.
+MA23	3			Marine Benthic Littoral Coastal Hydrolittoral BiogenicSubstrate BalticSea	Hydrolittoral exposure does not establish a tidal driver.
+MA24	3			Marine Benthic Littoral Coastal BiogenicSubstrate BlackSea	Biogenic structure alone identifies neither reef nor builder.
+MA25	3			Marine Benthic Littoral Coastal BiogenicSubstrate MediterraneanSea	Biogenic structure alone identifies neither reef nor builder.
+MA31	3			Marine Benthic Littoral Coastal CoarseSediment ArcticSea	Coarse sediment gives no exact grain boundary.
+MA32	3			Marine Benthic Littoral Coastal CoarseSediment NortheastAtlanticSea	Coarse sediment gives no exact grain boundary.
+MA33	3			Marine Benthic Littoral Coastal Hydrolittoral CoarseSediment BalticSea	Hydrolittoral exposure does not establish a tidal driver.
+MA34	3			Marine Benthic Littoral Coastal CoarseSediment BlackSea	Coarse sediment gives no exact grain boundary.
+MA35	3			Marine Benthic Littoral Coastal CoarseSediment MediterraneanSea	Coarse sediment gives no exact grain boundary.
+MA41	3			Marine Benthic Littoral Coastal MixedSediment ArcticSea	The sediment mixture and fractions remain open.
+MA42	3			Marine Benthic Littoral Coastal MixedSediment NortheastAtlanticSea	The sediment mixture and fractions remain open.
+MA43	3			Marine Benthic Littoral Coastal Hydrolittoral MixedSediment BalticSea	Hydrolittoral exposure does not establish a tidal driver.
+MA44	3			Marine Benthic Littoral Coastal MixedSediment BlackSea	The sediment mixture and fractions remain open.
+MA45	3			Marine Benthic Littoral Coastal MixedSediment MediterraneanSea	The sediment mixture and fractions remain open.
+MA51	3			Marine Benthic Littoral Coastal Sandy ArcticSea	Sand identifies the bed. Mobility and vegetation remain open.
+MA52	3			Marine Benthic Littoral Coastal Sandy NortheastAtlanticSea	Sand identifies the bed. Mobility and vegetation remain open.
+MA53	3			Marine Benthic Littoral Coastal Hydrolittoral Sandy BalticSea	Hydrolittoral exposure does not establish a tidal driver.
+MA54	3			Marine Benthic Littoral Coastal Sandy BlackSea	Sand identifies the bed. Mobility and vegetation remain open.
+MA55	3			Marine Benthic Littoral Coastal Sandy MediterraneanSea	Sand identifies the bed. Mobility and vegetation remain open.
+MA61	3			Marine Benthic Littoral Coastal Muddy ArcticSea	Mud alone gives no organic fraction or oxygen regime.
+MA62	3			Marine Benthic Littoral Coastal Muddy NortheastAtlanticSea	Mud alone gives no organic fraction or oxygen regime.
+MA63	3			Marine Benthic Littoral Coastal Hydrolittoral Muddy BalticSea	Hydrolittoral exposure does not establish a tidal driver.
+MA64	3			Marine Benthic Littoral Coastal Muddy BlackSea	Mud alone gives no organic fraction or oxygen regime.
+MA65	3			Marine Benthic Littoral Coastal Muddy MediterraneanSea	Mud alone gives no organic fraction or oxygen regime.
+MB11	3			Marine Benthic Infralittoral Shelf Rocky ArcticSea	Rock identifies the bed. Exposure and assemblage remain open.
+MB12	3			Marine Benthic Infralittoral Shelf Rocky NortheastAtlanticSea	Rock identifies the bed. Exposure and assemblage remain open.
+MB13	3			Marine Benthic Infralittoral Shelf Rocky BalticSea	Rock identifies the bed. Exposure and assemblage remain open.
+MB14	3			Marine Benthic Infralittoral Shelf Rocky BlackSea	Rock identifies the bed. Exposure and assemblage remain open.
+MB15	3			Marine Benthic Infralittoral Shelf Rocky MediterraneanSea	Rock identifies the bed. Exposure and assemblage remain open.
+MB21	3			Marine Benthic Infralittoral Shelf BiogenicSubstrate ArcticSea	Biogenic structure alone identifies neither reef nor builder.
+MB22	3			Marine Benthic Infralittoral Shelf BiogenicSubstrate NortheastAtlanticSea	Biogenic structure alone identifies neither reef nor builder.
+MB23	3			Marine Benthic Infralittoral Shelf BiogenicSubstrate BalticSea	Biogenic structure alone identifies neither reef nor builder.
+MB24	3			Marine Benthic Infralittoral Shelf BiogenicSubstrate BlackSea	Biogenic structure alone identifies neither reef nor builder.
+MB25	3			Marine Benthic Infralittoral Shelf BiogenicSubstrate MediterraneanSea	Biogenic structure alone identifies neither reef nor builder.
+MB31	3			Marine Benthic Infralittoral Shelf CoarseSediment ArcticSea	Coarse sediment gives no exact grain boundary.
+MB32	3			Marine Benthic Infralittoral Shelf CoarseSediment NortheastAtlanticSea	Coarse sediment gives no exact grain boundary.
+MB33	3			Marine Benthic Infralittoral Shelf CoarseSediment BalticSea	Coarse sediment gives no exact grain boundary.
+MB34	3			Marine Benthic Infralittoral Shelf CoarseSediment BlackSea	Coarse sediment gives no exact grain boundary.
+MB35	3			Marine Benthic Infralittoral Shelf CoarseSediment MediterraneanSea	Coarse sediment gives no exact grain boundary.
+MB41	3			Marine Benthic Infralittoral Shelf MixedSediment ArcticSea	The sediment mixture and fractions remain open.
+MB42	3			Marine Benthic Infralittoral Shelf MixedSediment NortheastAtlanticSea	The sediment mixture and fractions remain open.
+MB43	3			Marine Benthic Infralittoral Shelf MixedSediment BalticSea	The sediment mixture and fractions remain open.
+MB44	3			Marine Benthic Infralittoral Shelf MixedSediment BlackSea	The sediment mixture and fractions remain open.
+MB45	3			Marine Benthic Infralittoral Shelf MixedSediment MediterraneanSea	The sediment mixture and fractions remain open.
+MB51	3			Marine Benthic Infralittoral Shelf Sandy ArcticSea	Sand identifies the bed. Mobility and vegetation remain open.
+MB52	3			Marine Benthic Infralittoral Shelf Sandy NortheastAtlanticSea	Sand identifies the bed. Mobility and vegetation remain open.
+MB53	3			Marine Benthic Infralittoral Shelf Sandy BalticSea	Sand identifies the bed. Mobility and vegetation remain open.
+MB54	3			Marine Benthic Infralittoral Shelf Sandy BlackSea	Sand identifies the bed. Mobility and vegetation remain open.
+MB55	3			Marine Benthic Infralittoral Shelf Sandy MediterraneanSea	Sand identifies the bed. Mobility and vegetation remain open.
+MB61	3			Marine Benthic Infralittoral Shelf Muddy ArcticSea	Mud alone gives no organic fraction or oxygen regime.
+MB62	3			Marine Benthic Infralittoral Shelf Muddy NortheastAtlanticSea	Mud alone gives no organic fraction or oxygen regime.
+MB63	3			Marine Benthic Infralittoral Shelf Muddy BalticSea	Mud alone gives no organic fraction or oxygen regime.
+MB64	3			Marine Benthic Infralittoral Shelf Muddy BlackSea	Mud alone gives no organic fraction or oxygen regime.
+MB65	3			Marine Benthic Infralittoral Shelf Muddy MediterraneanSea	Mud alone gives no organic fraction or oxygen regime.
+MC11	3			Marine Benthic Circalittoral Shelf Rocky ArcticSea	Rock identifies the bed. Exposure and assemblage remain open.
+MC12	3			Marine Benthic Circalittoral Shelf Rocky NortheastAtlanticSea	Rock identifies the bed. Exposure and assemblage remain open.
+MC13	3			Marine Benthic Circalittoral Shelf Rocky BalticSea	Source spelling ciralittoral interpreted by the MC zone and rock substrate.
+MC14	3			Marine Benthic Circalittoral Shelf Rocky BlackSea	Rock identifies the bed. Exposure and assemblage remain open.
+MC15	3			Marine Benthic Circalittoral Shelf Rocky MediterraneanSea	Rock identifies the bed. Exposure and assemblage remain open.
+MC21	3			Marine Benthic Circalittoral Shelf BiogenicSubstrate ArcticSea	Biogenic structure alone identifies neither reef nor builder.
+MC22	3			Marine Benthic Circalittoral Shelf BiogenicSubstrate NortheastAtlanticSea	Biogenic structure alone identifies neither reef nor builder.
+MC23	3			Marine Benthic Circalittoral Shelf BiogenicSubstrate BalticSea	Biogenic structure alone identifies neither reef nor builder.
+MC24	3			Marine Benthic Circalittoral Shelf BiogenicSubstrate BlackSea	Biogenic structure alone identifies neither reef nor builder.
+MC25	3			Marine Benthic Circalittoral Shelf BiogenicSubstrate MediterraneanSea	Biogenic structure alone identifies neither reef nor builder.
+MC31	3			Marine Benthic Circalittoral Shelf CoarseSediment ArcticSea	Coarse sediment gives no exact grain boundary.
+MC32	3			Marine Benthic Circalittoral Shelf CoarseSediment NortheastAtlanticSea	Coarse sediment gives no exact grain boundary.
+MC33	3			Marine Benthic Circalittoral Shelf CoarseSediment BalticSea	Coarse sediment gives no exact grain boundary.
+MC34	3			Marine Benthic Circalittoral Shelf CoarseSediment BlackSea	Coarse sediment gives no exact grain boundary.
+MC35	3			Marine Benthic Circalittoral Shelf CoarseSediment MediterraneanSea	Coarse sediment gives no exact grain boundary.
+MC41	3			Marine Benthic Circalittoral Shelf MixedSediment ArcticSea	The sediment mixture and fractions remain open.
+MC42	3			Marine Benthic Circalittoral Shelf MixedSediment NortheastAtlanticSea	The sediment mixture and fractions remain open.
+MC43	3			Marine Benthic Circalittoral Shelf MixedSediment BalticSea	The sediment mixture and fractions remain open.
+MC44	3			Marine Benthic Circalittoral Shelf MixedSediment BlackSea	The sediment mixture and fractions remain open.
+MC45	3			Marine Benthic Circalittoral Shelf MixedSediment MediterraneanSea	The sediment mixture and fractions remain open.
+MC51	3			Marine Benthic Circalittoral Shelf Sandy ArcticSea	Sand identifies the bed. Mobility and vegetation remain open.
+MC52	3			Marine Benthic Circalittoral Shelf Sandy NortheastAtlanticSea	Sand identifies the bed. Mobility and vegetation remain open.
+MC53	3			Marine Benthic Circalittoral Shelf Sandy BalticSea	Sand identifies the bed. Mobility and vegetation remain open.
+MC54	3			Marine Benthic Circalittoral Shelf Sandy BlackSea	Sand identifies the bed. Mobility and vegetation remain open.
+MC55	3			Marine Benthic Circalittoral Shelf Sandy MediterraneanSea	Sand identifies the bed. Mobility and vegetation remain open.
+MC61	3			Marine Benthic Circalittoral Shelf Muddy ArcticSea	Mud alone gives no organic fraction or oxygen regime.
+MC62	3			Marine Benthic Circalittoral Shelf Muddy NortheastAtlanticSea	Mud alone gives no organic fraction or oxygen regime.
+MC63	3			Marine Benthic Circalittoral Shelf Muddy BalticSea	Mud alone gives no organic fraction or oxygen regime.
+MC64	3			Marine Benthic Circalittoral Shelf Muddy BlackSea	Mud alone gives no organic fraction or oxygen regime.
+MC65	3			Marine Benthic Circalittoral Shelf Muddy MediterraneanSea	Mud alone gives no organic fraction or oxygen regime.
+MD11	3			Marine Benthic OffshoreCircalittoral Shelf Rocky ArcticSea	Offshore band retained separately from the MC band. No depth cutoff imposed.
+MD12	3			Marine Benthic OffshoreCircalittoral Shelf Rocky NortheastAtlanticSea	Offshore band retained separately from the MC band. No depth cutoff imposed.
+MD13	3			Marine Benthic OffshoreCircalittoral Shelf Rocky BalticSea	Offshore band retained separately from the MC band. No depth cutoff imposed.
+MD14	3			Marine Benthic OffshoreCircalittoral Shelf Rocky BlackSea	Offshore band retained separately from the MC band. No depth cutoff imposed.
+MD15	3			Marine Benthic OffshoreCircalittoral Shelf Rocky MediterraneanSea	Offshore band retained separately from the MC band. No depth cutoff imposed.
+MD21	3			Marine Benthic OffshoreCircalittoral Shelf BiogenicSubstrate ArcticSea	Biogenic structure alone identifies neither reef nor builder.
+MD22	3			Marine Benthic OffshoreCircalittoral Shelf BiogenicSubstrate NortheastAtlanticSea	Biogenic structure alone identifies neither reef nor builder.
+MD23	3			Marine Benthic OffshoreCircalittoral Shelf BiogenicSubstrate BalticSea	Biogenic structure alone identifies neither reef nor builder.
+MD24	3			Marine Benthic OffshoreCircalittoral Shelf BiogenicSubstrate BlackSea	Biogenic structure alone identifies neither reef nor builder.
+MD25	3			Marine Benthic OffshoreCircalittoral Shelf BiogenicSubstrate MediterraneanSea	Biogenic structure alone identifies neither reef nor builder.
+MD31	3			Marine Benthic OffshoreCircalittoral Shelf CoarseSediment ArcticSea	Coarse sediment gives no exact grain boundary.
+MD32	3			Marine Benthic OffshoreCircalittoral Shelf CoarseSediment NortheastAtlanticSea	Coarse sediment gives no exact grain boundary.
+MD33	3			Marine Benthic OffshoreCircalittoral Shelf CoarseSediment BalticSea	Coarse sediment gives no exact grain boundary.
+MD34	3			Marine Benthic OffshoreCircalittoral Shelf CoarseSediment BlackSea	Coarse sediment gives no exact grain boundary.
+MD35	3			Marine Benthic OffshoreCircalittoral Shelf CoarseSediment MediterraneanSea	Coarse sediment gives no exact grain boundary.
+MD41	3			Marine Benthic OffshoreCircalittoral Shelf MixedSediment ArcticSea	The sediment mixture and fractions remain open.
+MD42	3			Marine Benthic OffshoreCircalittoral Shelf MixedSediment NortheastAtlanticSea	The sediment mixture and fractions remain open.
+MD43	3			Marine Benthic OffshoreCircalittoral Shelf MixedSediment BalticSea	The sediment mixture and fractions remain open.
+MD44	3			Marine Benthic OffshoreCircalittoral Shelf MixedSediment BlackSea	The sediment mixture and fractions remain open.
+MD45	3			Marine Benthic OffshoreCircalittoral Shelf MixedSediment MediterraneanSea	The sediment mixture and fractions remain open.
+MD51	3			Marine Benthic OffshoreCircalittoral Shelf Sandy ArcticSea	Sand identifies the bed. Mobility and vegetation remain open.
+MD52	3			Marine Benthic OffshoreCircalittoral Shelf Sandy NortheastAtlanticSea	Sand identifies the bed. Mobility and vegetation remain open.
+MD53	3			Marine Benthic OffshoreCircalittoral Shelf Sandy BalticSea	Sand identifies the bed. Mobility and vegetation remain open.
+MD54	3			Marine Benthic OffshoreCircalittoral Shelf Sandy BlackSea	Sand identifies the bed. Mobility and vegetation remain open.
+MD55	3			Marine Benthic OffshoreCircalittoral Shelf Sandy MediterraneanSea	Sand identifies the bed. Mobility and vegetation remain open.
+MD61	3			Marine Benthic OffshoreCircalittoral Shelf Muddy ArcticSea	Mud alone gives no organic fraction or oxygen regime.
+MD62	3			Marine Benthic OffshoreCircalittoral Shelf Muddy NortheastAtlanticSea	Mud alone gives no organic fraction or oxygen regime.
+MD63	3			Marine Benthic OffshoreCircalittoral Shelf Muddy BalticSea	Mud alone gives no organic fraction or oxygen regime.
+MD64	3			Marine Benthic OffshoreCircalittoral Shelf Muddy BlackSea	Mud alone gives no organic fraction or oxygen regime.
+MD65	3			Marine Benthic OffshoreCircalittoral Shelf Muddy MediterraneanSea	Mud alone gives no organic fraction or oxygen regime.
+ME11	3			Marine Benthic UpperBathyal DeepSea Rocky ArcticSea	Rock identifies the bed. Exposure and assemblage remain open.
+ME12	3			Marine Benthic UpperBathyal DeepSea Rocky NortheastAtlanticSea	Rock identifies the bed. Exposure and assemblage remain open.
+ME14	3			Marine Benthic UpperBathyal DeepSea Rocky BlackSea	Rock identifies the bed. Exposure and assemblage remain open.
+ME15	3			Marine Benthic UpperBathyal DeepSea Rocky MediterraneanSea	Rock identifies the bed. Exposure and assemblage remain open.
+ME21	3			Marine Benthic UpperBathyal DeepSea BiogenicSubstrate ArcticSea	Biogenic structure alone identifies neither reef nor builder.
+ME22	3			Marine Benthic UpperBathyal DeepSea BiogenicSubstrate NortheastAtlanticSea	Biogenic structure alone identifies neither reef nor builder.
+ME24	3			Marine Benthic UpperBathyal DeepSea BiogenicSubstrate BlackSea	Biogenic structure alone identifies neither reef nor builder.
+ME25	3			Marine Benthic UpperBathyal DeepSea BiogenicSubstrate MediterraneanSea	Biogenic structure alone identifies neither reef nor builder.
+ME31	3			Marine Benthic UpperBathyal DeepSea CoarseSediment ArcticSea	Coarse sediment gives no exact grain boundary.
+ME32	3			Marine Benthic UpperBathyal DeepSea CoarseSediment NortheastAtlanticSea	Coarse sediment gives no exact grain boundary.
+ME34	3			Marine Benthic UpperBathyal DeepSea CoarseSediment BlackSea	Coarse sediment gives no exact grain boundary.
+ME35	3			Marine Benthic UpperBathyal DeepSea CoarseSediment MediterraneanSea	Coarse sediment gives no exact grain boundary.
+ME41	3			Marine Benthic UpperBathyal DeepSea MixedSediment ArcticSea	The sediment mixture and fractions remain open.
+ME42	3			Marine Benthic UpperBathyal DeepSea MixedSediment NortheastAtlanticSea	The sediment mixture and fractions remain open.
+ME44	3			Marine Benthic UpperBathyal DeepSea MixedSediment BlackSea	The sediment mixture and fractions remain open.
+ME45	3			Marine Benthic UpperBathyal DeepSea MixedSediment MediterraneanSea	The sediment mixture and fractions remain open.
+ME51	3			Marine Benthic UpperBathyal DeepSea Sandy ArcticSea	Sand identifies the bed. Mobility and vegetation remain open.
+ME52	3			Marine Benthic UpperBathyal DeepSea Sandy NortheastAtlanticSea	Sand identifies the bed. Mobility and vegetation remain open.
+ME54	3			Marine Benthic UpperBathyal DeepSea Sandy BlackSea	Sand identifies the bed. Mobility and vegetation remain open.
+ME55	3			Marine Benthic UpperBathyal DeepSea Sandy MediterraneanSea	Sand identifies the bed. Mobility and vegetation remain open.
+ME61	3			Marine Benthic UpperBathyal DeepSea Muddy ArcticSea	Mud alone gives no organic fraction or oxygen regime.
+ME62	3			Marine Benthic UpperBathyal DeepSea Muddy NortheastAtlanticSea	Mud alone gives no organic fraction or oxygen regime.
+ME64	3			Marine Benthic UpperBathyal DeepSea Muddy BlackSea	Mud alone gives no organic fraction or oxygen regime.
+ME65	3			Marine Benthic UpperBathyal DeepSea Muddy MediterraneanSea	Mud alone gives no organic fraction or oxygen regime.
+MF11	3			Marine Benthic LowerBathyal DeepSea Rocky ArcticSea	Rock identifies the bed. Exposure and assemblage remain open.
+MF12	3			Marine Benthic LowerBathyal DeepSea Rocky NortheastAtlanticSea	Rock identifies the bed. Exposure and assemblage remain open.
+MF14	3			Marine Benthic LowerBathyal DeepSea Rocky BlackSea	Rock identifies the bed. Exposure and assemblage remain open.
+MF15	3			Marine Benthic LowerBathyal DeepSea Rocky MediterraneanSea	Rock identifies the bed. Exposure and assemblage remain open.
+MF21	3			Marine Benthic LowerBathyal DeepSea BiogenicSubstrate ArcticSea	Biogenic structure alone identifies neither reef nor builder.
+MF22	3			Marine Benthic LowerBathyal DeepSea BiogenicSubstrate NortheastAtlanticSea	Biogenic structure alone identifies neither reef nor builder.
+MF24	3			Marine Benthic LowerBathyal DeepSea BiogenicSubstrate BlackSea	Biogenic structure alone identifies neither reef nor builder.
+MF25	3			Marine Benthic LowerBathyal DeepSea BiogenicSubstrate MediterraneanSea	Biogenic structure alone identifies neither reef nor builder.
+MF31	3			Marine Benthic LowerBathyal DeepSea CoarseSediment ArcticSea	Coarse sediment gives no exact grain boundary.
+MF32	3			Marine Benthic LowerBathyal DeepSea CoarseSediment NortheastAtlanticSea	Coarse sediment gives no exact grain boundary.
+MF34	3			Marine Benthic LowerBathyal DeepSea CoarseSediment BlackSea	Coarse sediment gives no exact grain boundary.
+MF35	3			Marine Benthic LowerBathyal DeepSea CoarseSediment MediterraneanSea	Coarse sediment gives no exact grain boundary.
+MF41	3			Marine Benthic LowerBathyal DeepSea MixedSediment ArcticSea	The sediment mixture and fractions remain open.
+MF42	3			Marine Benthic LowerBathyal DeepSea MixedSediment NortheastAtlanticSea	The sediment mixture and fractions remain open.
+MF44	3			Marine Benthic LowerBathyal DeepSea MixedSediment BlackSea	The sediment mixture and fractions remain open.
+MF45	3			Marine Benthic LowerBathyal DeepSea MixedSediment MediterraneanSea	The sediment mixture and fractions remain open.
+MF51	3			Marine Benthic LowerBathyal DeepSea Sandy ArcticSea	Sand identifies the bed. Mobility and vegetation remain open.
+MF52	3			Marine Benthic LowerBathyal DeepSea Sandy NortheastAtlanticSea	Sand identifies the bed. Mobility and vegetation remain open.
+MF54	3			Marine Benthic LowerBathyal DeepSea Sandy BlackSea	Sand identifies the bed. Mobility and vegetation remain open.
+MF55	3			Marine Benthic LowerBathyal DeepSea Sandy MediterraneanSea	Sand identifies the bed. Mobility and vegetation remain open.
+MF61	3			Marine Benthic LowerBathyal DeepSea Muddy ArcticSea	Mud alone gives no organic fraction or oxygen regime.
+MF62	3			Marine Benthic LowerBathyal DeepSea Muddy NortheastAtlanticSea	Mud alone gives no organic fraction or oxygen regime.
+MF64	3			Marine Benthic LowerBathyal DeepSea Muddy BlackSea	Mud alone gives no organic fraction or oxygen regime.
+MF65	3			Marine Benthic LowerBathyal DeepSea Muddy MediterraneanSea	Mud alone gives no organic fraction or oxygen regime.
+MG11	3			Marine Benthic Abyssal DeepSea Rocky ArcticSea	Rock identifies the bed. Exposure and assemblage remain open.
+MG12	3			Marine Benthic Abyssal DeepSea Rocky NortheastAtlanticSea	Rock identifies the bed. Exposure and assemblage remain open.
+MG14	3			Marine Benthic Abyssal DeepSea Rocky BlackSea	Rock identifies the bed. Exposure and assemblage remain open.
+MG15	3			Marine Benthic Abyssal DeepSea Rocky MediterraneanSea	Rock identifies the bed. Exposure and assemblage remain open.
+MG21	3			Marine Benthic Abyssal DeepSea BiogenicSubstrate ArcticSea	Biogenic structure alone identifies neither reef nor builder.
+MG22	3			Marine Benthic Abyssal DeepSea BiogenicSubstrate NortheastAtlanticSea	Biogenic structure alone identifies neither reef nor builder.
+MG24	3			Marine Benthic Abyssal DeepSea BiogenicSubstrate BlackSea	Biogenic structure alone identifies neither reef nor builder.
+MG25	3			Marine Benthic Abyssal DeepSea BiogenicSubstrate MediterraneanSea	Biogenic structure alone identifies neither reef nor builder.
+MG31	3			Marine Benthic Abyssal DeepSea CoarseSediment ArcticSea	Coarse sediment gives no exact grain boundary.
+MG32	3			Marine Benthic Abyssal DeepSea CoarseSediment NortheastAtlanticSea	Coarse sediment gives no exact grain boundary.
+MG34	3			Marine Benthic Abyssal DeepSea CoarseSediment BlackSea	Coarse sediment gives no exact grain boundary.
+MG35	3			Marine Benthic Abyssal DeepSea CoarseSediment MediterraneanSea	Coarse sediment gives no exact grain boundary.
+MG41	3			Marine Benthic Abyssal DeepSea MixedSediment ArcticSea	The sediment mixture and fractions remain open.
+MG42	3			Marine Benthic Abyssal DeepSea MixedSediment NortheastAtlanticSea	The sediment mixture and fractions remain open.
+MG44	3			Marine Benthic Abyssal DeepSea MixedSediment BlackSea	The sediment mixture and fractions remain open.
+MG45	3			Marine Benthic Abyssal DeepSea MixedSediment MediterraneanSea	The sediment mixture and fractions remain open.
+MG51	3			Marine Benthic Abyssal DeepSea Sandy ArcticSea	Sand identifies the bed. Mobility and vegetation remain open.
+MG52	3			Marine Benthic Abyssal DeepSea Sandy NortheastAtlanticSea	Sand identifies the bed. Mobility and vegetation remain open.
+MG54	3			Marine Benthic Abyssal DeepSea Sandy BlackSea	Sand identifies the bed. Mobility and vegetation remain open.
+MG55	3			Marine Benthic Abyssal DeepSea Sandy MediterraneanSea	Sand identifies the bed. Mobility and vegetation remain open.
+MG61	3			Marine Benthic Abyssal DeepSea Muddy ArcticSea	Mud alone gives no organic fraction or oxygen regime.
+MG62	3			Marine Benthic Abyssal DeepSea Muddy NortheastAtlanticSea	Mud alone gives no organic fraction or oxygen regime.
+MG64	3			Marine Benthic Abyssal DeepSea Muddy BlackSea	Mud alone gives no organic fraction or oxygen regime.
+MG65	3			Marine Benthic Abyssal DeepSea Muddy MediterraneanSea	Mud alone gives no organic fraction or oxygen regime.
+MH11	3			Marine Pelagic Neuston ArcticSea	The surface community supplies no whole-column regime.
+MH12	3			Marine Pelagic Neuston NortheastAtlanticSea	The surface community supplies no whole-column regime.
+MH13	3			Marine Pelagic Neuston BalticSea	The surface community supplies no whole-column regime.
+MH14	3			Marine Pelagic Neuston BlackSea	The surface community supplies no whole-column regime.
+MH15	3			Marine Pelagic Neuston MediterraneanSea	The surface community supplies no whole-column regime.
+MH21	3			Marine Pelagic WaterColumn FullyMixed ReducedSalinity ArcticSea	Whole-column mixing and reduced salinity. No residence time inferred.
+MH22	3			Marine Pelagic WaterColumn FullyMixed ReducedSalinity NortheastAtlanticSea	Whole-column mixing and reduced salinity. No residence time inferred.
+MH23	3			Marine Pelagic WaterColumn FullyMixed ReducedSalinity BalticSea	Whole-column mixing and reduced salinity. No residence time inferred.
+MH24	3			Marine Pelagic WaterColumn FullyMixed ReducedSalinity BlackSea	Whole-column mixing and reduced salinity. No residence time inferred.
+MH25	3			Marine Pelagic WaterColumn FullyMixed ReducedSalinity MediterraneanSea	Whole-column mixing and reduced salinity. No residence time inferred.
+MH31	3			Marine Pelagic WaterColumn FullyMixed FullSalinity ArcticSea	Whole-column mixing and full salinity. No residence time inferred.
+MH32	3			Marine Pelagic WaterColumn FullyMixed FullSalinity NortheastAtlanticSea	Whole-column mixing and full salinity. No residence time inferred.
+MH33	3			Marine Pelagic WaterColumn FullyMixed FullSalinity BalticSea	Whole-column mixing and full salinity. No residence time inferred.
+MH34	3			Marine Pelagic WaterColumn FullyMixed FullSalinity BlackSea	Whole-column mixing and full salinity. No residence time inferred.
+MH35	3			Marine Pelagic WaterColumn FullyMixed FullSalinity MediterraneanSea	Whole-column mixing and full salinity. No residence time inferred.
+MH41	3			Marine Pelagic WaterColumn PartiallyMixed ReducedSalinity MediumOrLongResidence ArcticSea	Residence time is a choice of two bands. No duration assigned.
+MH42	3			Marine Pelagic WaterColumn PartiallyMixed ReducedSalinity MediumOrLongResidence NortheastAtlanticSea	Residence time is a choice of two bands. No duration assigned.
+MH43	3			Marine Pelagic WaterColumn PartiallyMixed ReducedSalinity MediumOrLongResidence BalticSea	Residence time is a choice of two bands. No duration assigned.
+MH44	3			Marine Pelagic WaterColumn PartiallyMixed ReducedSalinity MediumOrLongResidence BlackSea	Residence time is a choice of two bands. No duration assigned.
+MH45	3			Marine Pelagic WaterColumn PartiallyMixed ReducedSalinity MediumOrLongResidence MediterraneanSea	Residence time is a choice of two bands. No duration assigned.
+MH51	3			Marine Pelagic WaterColumn Unstratified ReducedSalinity ArcticSea	The regime lacks stratification. Complete mixing needs separate evidence.
+MH52	3			Marine Pelagic WaterColumn Unstratified ReducedSalinity NortheastAtlanticSea	The regime lacks stratification. Complete mixing needs separate evidence.
+MH53	3			Marine Pelagic WaterColumn Unstratified ReducedSalinity BalticSea	The regime lacks stratification. Complete mixing needs separate evidence.
+MH54	3			Marine Pelagic WaterColumn Unstratified ReducedSalinity BlackSea	The regime lacks stratification. Complete mixing needs separate evidence.
+MH55	3			Marine Pelagic WaterColumn Unstratified ReducedSalinity MediterraneanSea	The regime lacks stratification. Complete mixing needs separate evidence.
+MH61	3			Marine Pelagic WaterColumn Stratified ReducedSalinity ArcticSea	Vertical structure carries no persistence or depth threshold.
+MH62	3			Marine Pelagic WaterColumn Stratified ReducedSalinity NortheastAtlanticSea	Vertical structure carries no persistence or depth threshold.
+MH63	3			Marine Pelagic WaterColumn Stratified ReducedSalinity BalticSea	Vertical structure carries no persistence or depth threshold.
+MH64	3			Marine Pelagic WaterColumn Stratified ReducedSalinity BlackSea	Vertical structure carries no persistence or depth threshold.
+MH65	3			Marine Pelagic WaterColumn Stratified ReducedSalinity MediterraneanSea	Vertical structure carries no persistence or depth threshold.
+MH71	3			Marine Pelagic WaterColumn OceanFront ReducedSalinity ArcticSea	A front supplies no column-wide mixing regime.
+MH72	3			Marine Pelagic WaterColumn OceanFront ReducedSalinity NortheastAtlanticSea	A front supplies no column-wide mixing regime.
+MH73	3			Marine Pelagic WaterColumn OceanFront ReducedSalinity BalticSea	A front supplies no column-wide mixing regime.
+MH74	3			Marine Pelagic WaterColumn OceanFront ReducedSalinity BlackSea	A front supplies no column-wide mixing regime.
+MH75	3			Marine Pelagic WaterColumn OceanFront ReducedSalinity MediterraneanSea	A front supplies no column-wide mixing regime.
+MH81	3			Marine Pelagic WaterColumn Unstratified FullSalinity ArcticSea	The regime lacks stratification. Complete mixing needs separate evidence.
+MH82	3			Marine Pelagic WaterColumn Unstratified FullSalinity NortheastAtlanticSea	The regime lacks stratification. Complete mixing needs separate evidence.
+MH83	3			Marine Pelagic WaterColumn Unstratified FullSalinity BalticSea	The regime lacks stratification. Complete mixing needs separate evidence.
+MH84	3			Marine Pelagic WaterColumn Unstratified FullSalinity BlackSea	The regime lacks stratification. Complete mixing needs separate evidence.
+MH85	3			Marine Pelagic WaterColumn Unstratified FullSalinity MediterraneanSea	The regime lacks stratification. Complete mixing needs separate evidence.
+MH91	3			Marine Pelagic WaterColumn Stratified FullSalinity ArcticSea	Vertical structure carries no persistence or depth threshold.
+MH92	3			Marine Pelagic WaterColumn Stratified FullSalinity NortheastAtlanticSea	Vertical structure carries no persistence or depth threshold.
+MH93	3			Marine Pelagic WaterColumn Stratified FullSalinity BalticSea	Vertical structure carries no persistence or depth threshold.
+MH94	3			Marine Pelagic WaterColumn Stratified FullSalinity BlackSea	Vertical structure carries no persistence or depth threshold.
+MH95	3			Marine Pelagic WaterColumn Stratified FullSalinity MediterraneanSea	Vertical structure carries no persistence or depth threshold.
+MHA1	3			Marine Pelagic WaterColumn OceanFront FullSalinity ArcticSea	A front supplies no column-wide mixing regime.
+MHA2	3			Marine Pelagic WaterColumn OceanFront FullSalinity NortheastAtlanticSea	A front supplies no column-wide mixing regime.
+MHA3	3			Marine Pelagic WaterColumn OceanFront FullSalinity BalticSea	A front supplies no column-wide mixing regime.
+MHA4	3			Marine Pelagic WaterColumn OceanFront FullSalinity BlackSea	A front supplies no column-wide mixing regime.
+MHA5	3			Marine Pelagic WaterColumn OceanFront FullSalinity MediterraneanSea	A front supplies no column-wide mixing regime.
+MJ11	3			Marine MarineIce SeaIce ArcticSea	Ice formed from seawater. Seasonal extent remains open.
+MJ12	3			Marine MarineIce SeaIce BalticSea	Ice formed from seawater. Seasonal extent remains open.
+MJ21	3			Marine MarineIce FreshwaterIce ArcticSea	Freshwater origin of ice within a marine setting. No inland-water inference.
+MJ31	3			Marine MarineIce BrineChannel ArcticSea	The habitat occupies channels in ice. No salinity threshold inferred.
+MJ32	3			Marine MarineIce BrineChannel BalticSea	The habitat occupies channels in ice. No salinity threshold inferred.
+MJ41	3			Marine MarineIce UnderIce ArcticSea	The habitat is beneath ice. Ice origin remains open.
+MJ42	3			Marine MarineIce UnderIce BalticSea	Provisional Baltic assignment follows the name and MJ12/MJ32. The source sea field says ARC.
+MA522	4	MA52		Seagrass SeagrassHabitat	Bed on the parent sand. Taxon and extent remain open.
+MA623	4	MA62		Seagrass SeagrassHabitat	Bed on the parent mud. Taxon and extent remain open.
+MB252	4	MB25		SeagrassHabitat	Posidonia lineage includes dead mattes in MB2523. Living shoots need separate evidence.
+MB522	4	MB52		Seagrass SeagrassHabitat	Bed on the parent sand. Taxon and extent remain open.

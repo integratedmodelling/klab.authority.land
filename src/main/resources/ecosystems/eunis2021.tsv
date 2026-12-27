@@ -1,0 +1,271 @@
+code	level	parent	label	facts	note
+N11	3			Transitional Coastal Shore Beach Sandy MarineLandInterface Littoral AtlanticAffinity|BalticAffinity|ArcticAffinity	Sand shores include Arctic, Baltic and Atlantic settings with differing tides and salinity.
+N12	3			Transitional Coastal Shore Beach Sandy MarineLandInterface Littoral Mediterranean|BlackSeaAffinity	Mediterranean and Black Sea beaches share sand. Wrack and plant cover vary locally.
+N13	3			Terrestrial Coastal Dune Sandy MobileSubstrate AtlanticAffinity|BalticAffinity	Shifting foredunes have moving sand on Atlantic and Baltic coasts.
+N14	3			Terrestrial Coastal Dune Sandy MobileSubstrate Mediterranean|Macaronesian|BlackSeaAffinity	Primary dunes span Mediterranean, Macaronesian and Black Sea settings.
+N15	3			Terrestrial Coastal Dune Sandy Grassland Herbaceous StableSubstrate AtlanticAffinity|BalticAffinity	Grey dunes in the Atlantic and Baltic sectors support grassland on fixed sand.
+N16	3			Terrestrial Coastal Dune Sandy Grassland Herbaceous StableSubstrate Mediterranean|Macaronesian	Fixed southern dune grassland extends beyond the Mediterranean proper.
+N17	3			Terrestrial Coastal Dune Sandy Grassland Herbaceous BlackSeaAffinity	Black Sea dune grasslands include partly fixed sands.
+N18	3			Terrestrial Coastal Dune Sandy Heathland Shrubland StableSubstrate CrowberryFormation AtlanticAffinity|BalticAffinity	Crowberry dominates heath on leached dune sands. Heather may co-occur.
+N19	3			Terrestrial Coastal Dune Sandy Heathland Shrubland StableSubstrate AtlanticAffinity	Atlantic dune heath includes heathers and gorses in varying proportions.
+N1A	3			Terrestrial Coastal Dune Sandy Shrubland AtlanticAffinity|BalticAffinity ScrubLayer	A substantial layer of low or tall scrub characterizes ridges and slacks. Heath species may occur.
+N1B	3			Terrestrial Coastal Dune Sandy Shrubland Dry StableSubstrate Mediterranean|BlackSeaAffinity	Mediterranean and Black Sea scrub occupies fixed dry sands.
+N1C	3			Terrestrial Coastal Dune Sandy Shrubland Macaronesian	Canarian coastal scrub can be sparse under dry island conditions.
+N1D	3			Terrestrial Coastal Dune Sandy Forest TreeDominated Broadleaved StableSubstrate AtlanticAffinity|BalticAffinity	Atlantic and Baltic broadleaved dune woodland spans several canopy densities.
+N1E	3			Terrestrial Coastal Dune Sandy Forest TreeDominated Broadleaved BlackSeaAffinity	Black Sea dune forest includes mixed tree and shrub stands.
+N1F	3			Terrestrial Coastal Dune Sandy Forest TreeDominated Coniferous PineFormation BalticAffinity	Scots pine characterizes the Baltic dune canopy.
+N1G	3			Terrestrial Coastal Dune Sandy Forest TreeDominated Coniferous PineFormation Mediterranean	Several pines form Mediterranean dune forests. Some stands are planted.
+N1H	3			Transitional Coastal Dune Sandy Wetland DuneSlack LandWaterInterface AtlanticAffinity|BalticAffinity	Moist depressions between Atlantic and Baltic dunes vary in surface water.
+N1J	3			Transitional Coastal Dune Sandy Wetland DuneSlack Freshwater LandWaterInterface Mediterranean|BlackSeaAffinity	Southern dune depressions include both temporary and lasting fresh water.
+N21	3			Transitional Coastal Shore Beach Gravelly MarineLandInterface Littoral CoarseSediment AtlanticAffinity|BalticAffinity|ArcticAffinity	Shingle accumulates on Atlantic, Baltic and Arctic beaches.
+N22	3			Transitional Coastal Shore Beach Gravelly MarineLandInterface Littoral CoarseSediment Mediterranean|BlackSeaAffinity	Southern shingle beaches include wave-deposited cobbles.
+N31	3			Transitional Coastal Rocky Cliff MarineLandInterface AtlanticAffinity|BalticAffinity	Atlantic and Baltic cliff systems include crevices, ledges and upper margins.
+N32	3			Transitional Coastal Rocky Cliff MarineLandInterface Mediterranean|BlackSeaAffinity	Southern rocky coasts include outlying Atlantic localities as well as Mediterranean and Black Sea shores.
+N33	3			Transitional Coastal Rocky Cliff Macaronesian Volcanic MarineLandInterface	Salt spray reaches basaltic island cliff vegetation.
+N34	3			Transitional Coastal Cliff SoftSubstrate MarineLandInterface AtlanticAffinity|BalticAffinity	Atlantic and Baltic soft cliffs include several easily eroded materials.
+N35	3			Transitional Coastal Cliff SoftSubstrate MarineLandInterface Mediterranean|BlackSeaAffinity	Mediterranean and Black Sea cliffs may consist of clay, shale or sand.
+R11	3			Terrestrial Grassland Herbaceous Steppe Sandy Continental Perennial	Perennial grasses dominate continental sand alongside annuals and cryptogams.
+R12	3			Terrestrial Grassland Herbaceous Rocky Siliceous EarlySuccession	Siliceous outcrops support a pioneer sward including annuals and succulents.
+R13	3			Terrestrial Grassland Herbaceous Rocky EarlySuccession Calcareous|Ultramafic	Calcareous and ultramafic outcrops are alternatives. A secondary exposure can support the community.
+R14	3			Terrestrial Grassland Herbaceous Perennial Rocky BaseRich ItalianPeninsulaAffinity	Base-rich rocky swards of the Italian Peninsula and Sicily include both grasses and mat-formers.
+R15	3			Terrestrial Steppe Dry Rocky Calcareous BaseRich	Chalk outcrops carry either dwarf scrub or steppe grassland.
+R16	3			Terrestrial Grassland Herbaceous Perennial Rocky CentralEuropeanAffinity|SoutheasternEuropeanAffinity ShallowSoil Oligotrophic Calcareous|Siliceous	Central and southeastern rocky swards occupy thin, infertile soils over limestone or siliceous rock.
+R17	3			Terrestrial Grassland Herbaceous Dry MetalRich Ultramafic Oligotrophic	Balkan, Euboean and Cypriot metallophytes grow on dry, infertile ultramafic ground.
+R18	3			Terrestrial Grassland Herbaceous Perennial Rocky Calcareous BaseRich WesternEuropeanAffinity ShallowSoil Oligotrophic	Western European perennial mats and grasses occupy thin, infertile soils over limestone.
+R19	3			Terrestrial Grassland Herbaceous Steppe Pasture Dry BaseRich	Adriatic pastures occupy freely draining steppic terrain.
+R1A	3			Terrestrial Grassland Herbaceous Steppe Perennial BaseRich Calcareous GrassLayer Oligotrophic	Meadow steppe includes less drought-prone sites on nutrient-poor limestone soils.
+R1B	3			Terrestrial Grassland Herbaceous Steppe Dry Continental GrassLayer Xerophytic SeasonalDrought	Long summer drought selects adapted plants across the continental steppe, including rocky and sodic variants.
+R1C	3			Terrestrial Grassland Herbaceous Steppe Dry Continental Temperate GrassLayer Xerophytic	Drought-adapted grasses and subshrubs share the transition from steppe to semi-desert.
+R1D	3			Terrestrial Grassland Herbaceous Pasture Dry Mediterranean Grazed GrassLayer	Heavy grazing favours low-growing Mediterranean swards.
+R1E	3			Terrestrial Grassland Herbaceous Dry Mediterranean Perennial TallHerbs Calcareous BaseRich	Tall perennial grassland spans different calcareous rocks.
+R1F	3			Terrestrial Grassland Herbaceous Dry Mediterranean Annual	Annual plants are abundant alongside other possible life histories.
+R1G	3			Terrestrial Grassland Herbaceous Dry Mediterranean Montane HighMountain Siliceous IberianAffinity	Iberian summits support grassland on base-poor silicate rocks.
+R1H	3			Terrestrial Grassland Herbaceous Dry Mediterranean Montane HighMountain BaseRich Calcareous	High western mountains support base-rich calcareous swards.
+R1J	3			Terrestrial Grassland Herbaceous Dry Mediterranean Montane HighMountain Siliceous CorsicanSardinianAffinity	Corsican and Sardinian summits support siliceous swards.
+R1K	3			Terrestrial Grassland Herbaceous Dry Mediterranean Montane HighMountain Acidic	Acidic soils support grassland above the Balkan and Anatolian tree line.
+R1L	3			Terrestrial Grassland Herbaceous Montane HighMountain Siliceous Volcanic Macaronesian	The label says dry but the vegetation account describes moist Madeiran ledges. Moisture remains open.
+R1M	3			Terrestrial Grassland Herbaceous Acidic Oligotrophic	Nardus is frequent on these poor soils. Moisture and elevation span several classes.
+R1N	3			Terrestrial Grassland Herbaceous Dry Oligotrophic IberianAffinity ShallowSoil Siliceous|Ultramafic	Western Iberian swards occupy thin, infertile soils over siliceous or ultramafic rock.
+R1P	3			Terrestrial Grassland Herbaceous Dry Sandy Inland Oligotrophic	Nutrient-poor inland sands support grassland with variable acidity and annual abundance.
+R1Q	3			Terrestrial Grassland Herbaceous Sandy Inland Siliceous Acidic	Acid sand supports grassland among inland drifts and dunes.
+R1R	3			Terrestrial Grassland Herbaceous Dry Annual Oligotrophic	Small annuals characterize nutrient-poor patches, including neutral soils and outlying continental occurrences.
+R1S	3			Terrestrial Grassland Herbaceous MetalRich WesternEuropeanAffinity|CentralEuropeanAffinity LowStature	Short metallophyte swards occur on natural exposures and mine spoil in western and central Europe.
+R1T	3			Terrestrial Grassland Herbaceous Dry Macaronesian Oligotrophic	Low nutrient supply characterizes exposed Azorean grasslands on acid to neutral ground.
+R21	3			Terrestrial Grassland Herbaceous Mesic Managed Pasture Temperate GrassLayer	Long-term grazing maintains mesic pasture across elevations.
+R22	3			Terrestrial Grassland Herbaceous Mesic Managed HayMeadow Temperate GrassLayer	Low to middle elevation meadows are managed for hay.
+R23	3			Terrestrial Grassland Herbaceous Mesic Managed HayMeadow Montane GrassLayer	Hay cutting characterizes mesic mountain swards.
+R24	3			Terrestrial Grassland Herbaceous Managed Pasture GrassLayer IberianAffinity	Iberian vallicares provide summer grazing and may also be mown.
+R31	3			Terrestrial Grassland Herbaceous Moist TallHerbs Inland Mediterranean GrassLayer	Seasonal saturation supports tall grasses and rushes inland.
+R32	3			Terrestrial Grassland Herbaceous Moist LowHerbs Lowland Mediterranean GrassLayer	Short lowland swards develop on moist Mediterranean clay soils.
+R33	3			Terrestrial Grassland Herbaceous Moist LowHerbs Montane Mediterranean GrassLayer	High Mediterranean grassland remains green into summer.
+R34	3			Terrestrial Grassland Herbaceous Moist GrassLayer Submediterranean Mesotrophic|Eutrophic	Submediterranean moist meadows have moderate to high soil fertility. Mowing, grazing and flooding vary.
+R35	3			Terrestrial Grassland Herbaceous Moist Managed HayMeadow GrassLayer Mesotrophic|Eutrophic	Moist to wet hay meadows occupy soils of moderate to high fertility.
+R36	3			Terrestrial Grassland Herbaceous Moist Managed Pasture GrassLayer Mesotrophic|Eutrophic	Moist to wet pastures of moderate to high fertility can flood in winter and spring.
+R37	3			Terrestrial Grassland Herbaceous Moist Oligotrophic TemperateOrBoreal GrassLayer	Poor moist grasslands include both northern meadows and pastures.
+R41	3			Terrestrial SnowBed Herbaceous|CryptogamDominated !DwarfWillowDominated	Herbs, graminoids or cryptogams characterize late snow beds. The plot key excludes dominant dwarf willows but allows scattered plants.
+R42	3			Terrestrial Grassland Herbaceous Montane HighMountain Alpine Cryogenic GrassLayer Boreal|Arctic	Northern alpine swards favour acidic conditions.
+R43	3			Terrestrial Grassland Montane HighMountain Alpine Temperate Cryogenic GrassLayer	Temperate alpine grassland includes mixtures with dwarf woody plants.
+R44	3			Terrestrial Grassland Herbaceous Calcareous BaseRich GrassLayer Arctic|HighMountain	The release includes Arctic vegetation. The account describes alpine and subalpine swards on carbonate rock.
+R45	3			Terrestrial Grassland Herbaceous Montane Calcareous BaseRich GrassLayer	Balkan and Apennine mountain swards include secondary stands below the tree line.
+R51	3			Terrestrial Herbaceous ForestEdge Thermophilous NonAcidic	The account includes neutral soils. Requiring a high base status everywhere would omit those sites.
+R52	3			Terrestrial Herbaceous ForestEdge Acidic Oligotrophic	Acidic nutrient-poor forest margins support shade-tolerant vegetation.
+R53	3			Terrestrial Herbaceous ForestEdge Thermophilous Macaronesian	Warm island fringe communities include laurel forest gaps.
+R54	3			Terrestrial Herbaceous FernFormation SpeciesPoor	Dense bracken stands occur in diverse landscape settings.
+R55	3			Terrestrial Herbaceous Moist TallHerbs Eutrophic LowlandFloraAffinity	The lowland tall-herb and fern flora extends upslope on nutrient-rich ground and can colonize abandoned meadows.
+R56	3			Terrestrial Herbaceous Moist TallHerbs Montane|Arctic Mesotrophic|Eutrophic MontaneFloraAffinity	A montane tall-herb and fern flora occupies moist, fertile ground, including Arctic lowlands in Scandinavia.
+R57	3			Terrestrial Herbaceous ForestClearing	Clearings support successive herb and fern communities of variable height.
+R61	3			Terrestrial Steppe SalineSoil SaltTolerant Mediterranean Inland	Salt-tolerant vegetation occupies inland saline flats and depressions.
+R62	3			Terrestrial Steppe SalineSoil SaltTolerant Continental Inland	Continental sites alternate spring saturation with dry saline soil.
+R63	3			Transitional Wetland Marsh SaltMarsh Inland SalineSoil SaltTolerant Temperate SalineOrBrackish LandWaterInterface	Inland salt deposits or relict salinity support salt marsh and meadow.
+R64	3			Terrestrial SalineSoil SaltTolerant Mosaic Dryland	Semi-desert pans contain both scrub and grassland patches.
+R65	3			Terrestrial Grassland Herbaceous Perennial Alluvial Continental	Alluvial sites include slightly saline pastures and meadows.
+R71	3			Terrestrial Grassland Mosaic WoodPasture Temperate GrassLayer	Temperate trees and herbaceous patches form grazed or mown mosaics.
+R72	3			Terrestrial Grassland Mosaic WoodPasture GrassLayer Hemiboreal|Boreal	Northern wooded meadows and pastures span hemiboreal and boreal conditions. The mosaic is a landscape feature.
+R73	3			Terrestrial Grassland Mosaic WoodPasture Mediterranean GrassLayer	Mediterranean wooded mosaics include meadows as well as pasture.
+S11	3			Terrestrial Tundra Shrubland DwarfShrubs Cryogenic	Woody tundra includes low shrubs above an herb and cryptogam layer.
+S12	3			Terrestrial Tundra Arctic Permafrost CryptogamDominated Cryogenic	Mosses and lichens constitute the diagnostic cover on frozen ground.
+S21	3			Terrestrial Shrubland DwarfShrubs WillowFormation SnowBed SalicaceousFormation DwarfWillowDominated	Dwarf willows dominate the snow-bed scrub even where bryophytes or lichens are abundant.
+S22	3			Terrestrial Shrubland DwarfShrubs Heathland Montane HighMountain	High mountain heath is dominated by ericoid and other low shrubs.
+S23	3			Terrestrial Shrubland JuniperFormation Montane	Mountain juniper scrub spans the upper forest belt and higher sites.
+S24	3			Terrestrial Shrubland BroomFormation Montane	Adriatic broom scrub extends below the tree line in human-created openings.
+S25	3			Terrestrial Shrubland Deciduous	Deciduous scrub spans mountain and far northern sites.
+S26	3			Terrestrial Shrubland Coniferous PineFormation Krummholz Montane Subalpine MineralSoil MountainPineDominated	Dwarf mountain pine dominates this krummholz on mineral ground. Other woody associates can occur.
+S27	3			Terrestrial Shrubland Coniferous Krummholz MineralSoil !MountainPineDominated	Conifers such as Scots pine and Norway spruce form krummholz on mineral ground. Only mountain pine dominance is excluded.
+S31	3			Terrestrial Shrubland JuniperFormation Oligotrophic Temperate|Submediterranean	Common juniper occupies nutrient-poor temperate and submediterranean sites, including foothills and montane sites.
+S32	3			Terrestrial Shrubland Temperate BrambleFormation	Brambles include deciduous and evergreen forms in temperate successions.
+S33	3			Terrestrial Shrubland BroomFormation LowStature	Woody legumes dominate low scrub across temperate and submediterranean belts.
+S34	3			Terrestrial Shrubland BroomFormation OpenCanopy	Open Balkan and Anatolian broom scrub spans rocky slopes and disturbed forest.
+S35	3			Terrestrial Shrubland ThornScrub Mesic	Thorny shrubs and saplings form mixed scrub on mesic soils.
+S36	3			Terrestrial Shrubland Steppe	Low steppe scrub can occupy relatively moist sheltered patches.
+S37	3			Terrestrial Shrubland HazelFormation	Hazel dominates across diverse landscape contexts.
+S38	3			Terrestrial Shrubland ForestClearing Temperate	Scrub follows both natural openings and human clearance.
+S41	3			Transitional Shrubland Heathland Acidic Moist Oligotrophic LandWaterInterface	Wet heath spans shallow peat and peaty mineral soils.
+S42	3			Terrestrial Shrubland Heathland Acidic Dry Oligotrophic	Free drainage and low nutrients favour dry acidic heath.
+S43	3			Terrestrial Shrubland Heathland Macaronesian ShallowSoil	Island heath occupies thin soils on outcrops, lava or landslips. Low heath shrubs distinguish the vegetation in the plot key.
+S51	3			Terrestrial Shrubland Mediterranean Evergreen ClosedCanopy	Dense evergreen scrub may include emergent short trees.
+S52	3			Terrestrial Shrubland Rocky Submediterranean ShallowSoil MixedLeafPersistence|BoxDominated	Submediterranean scrub mixes deciduous and evergreen woody plants on thin, rocky soils. The plot key also accepts stands dominated by common box.
+S53	3			Terrestrial Shrubland BroomFormation Mediterranean SecondaryVegetation	Spanish broom forms secondary stands on varied sunny sites.
+S54	3			Terrestrial Shrubland Mediterranean Arid Dry	Aridity and dry soils constrain thermomediterranean scrub.
+S61	3			Terrestrial Shrubland Mediterranean Garrigue BaseRich WesternMediterraneanAffinity	Western low scrub occupies thin base-rich soils.
+S62	3			Terrestrial Shrubland Mediterranean Garrigue Acidic WesternMediterraneanAffinity	Western low scrub occupies acidic rock or sand.
+S63	3			Terrestrial Shrubland Mediterranean Garrigue EasternMediterraneanAffinity	Eastern low scrub develops across a range of substrates.
+S64	3			Terrestrial Shrubland Macaronesian Garrigue OpenCanopy	Low open scrub extends across several Atlantic archipelagos.
+S65	3			Terrestrial Shrubland Mediterranean OpenCanopy Gypsum	Gypsum supports open Mediterranean scrub with a lichen crust.
+S66	3			Terrestrial Shrubland Mediterranean Coastal SaltTolerant	Salt and nitrogen tolerant plants occur on coastal ground with varying disturbance.
+S67	3			Terrestrial Shrubland Dryland AraloCaspianAffinity Loamy	Aralo-Caspian zonal scrub grows on loam and sandy loam. Salinity varies.
+S68	3			Terrestrial Shrubland SaltTolerant Dune Sandy OpenCanopy Dryland AraloCaspianAffinity	Caspian semi-desert scrub occupies windblown sands including both shifting and fixed dunes.
+S71	3			Terrestrial Shrubland Heathland Mediterranean Coastal Rocky WindExposed ShallowSoil	Western spiny heath occupies exposed sea cliff tops on shallow soil.
+S72	3			Terrestrial Shrubland Heathland Mediterranean ThornScrub	Eastern phrygana includes thorny low shrubs on substrates of variable acidity.
+S73	3			Terrestrial Shrubland Heathland Mediterranean Montane CushionShrubs WesternMediterraneanAffinity	Western mountain heaths include cushion forms on different soils.
+S74	3			Terrestrial Shrubland Heathland Mediterranean Montane CushionShrubs CentralMediterraneanAffinity	Central mountain heath occupies exposed sunny slopes.
+S75	3			Terrestrial Shrubland Heathland Mediterranean Montane CushionShrubs EasternMediterraneanAffinity	Eastern mountain heath extends across dry uplands.
+S76	3			Terrestrial Shrubland Heathland Macaronesian Montane CushionShrubs Volcanic CanarianAffinity	Low cushion scrub occupies volcanic summit screes on Tenerife and La Palma.
+S81	3			Terrestrial Shrubland Macaronesian OpenCanopy Xerophytic CanarianAffinity	Canarian xerophytic scrub spans arid rocky lowlands and moister foothills with deeper soils.
+S82	3			Terrestrial Shrubland Macaronesian Xerophytic MadeiranAffinity Arid Lowland	Madeiran scrub includes woody and succulent growth on outcrops, cliffs and abandoned fields of the arid lowlands.
+S91	3			Transitional Shrubland Riparian Temperate LandWaterInterface	Temperate channel margins support scrub on mineral deposits.
+S92	3			Transitional Shrubland Wetland Fen WillowFormation GroundwaterFed Wet LandWaterInterface Minerotrophic SalicaceousFormation	High groundwater sustains willow scrub on peat or mineral soil.
+S93	3			Transitional Shrubland Riparian Mediterranean LandWaterInterface	Mediterranean banks carry scrub along seasonally dry channels.
+S94	3			Transitional Shrubland Riparian Arid LandWaterInterface Dryland	Seasonally high groundwater supports scrub in semi-desert corridors.
+T11	3			Transitional Forest TreeDominated Broadleaved Deciduous Riparian Temperate Floodplain LandWaterInterface SalicaceousFormation Alluvial Lowland	Willows and poplars dominate periodically flooded lowland river deposits.
+T12	3			Terrestrial Forest TreeDominated Broadleaved Deciduous BlackAlderFormation|GreyAlderFormation|AshFormation !ItalianAlderDominated	Black alder, grey alder or ash dominate these stands, including non-riparian sites. Italian alder may occur without being the dominant.
+T13	3			Transitional Forest TreeDominated Broadleaved Deciduous Riparian Temperate Floodplain LandWaterInterface MineralSoil	Mixed hardwoods occupy relatively well-aerated parts of the floodplain.
+T14	3			Transitional Forest TreeDominated Broadleaved Deciduous Riparian LandWaterInterface Mediterranean|Macaronesian	Southern and island river forests include poplar, willow and plane stands.
+T15	3			Transitional Forest TreeDominated Broadleaved Deciduous Wetland Peatland Swamp NonAcidic LandWaterInterface Palustrine	Swamp forest grows on non-acid peat with varied broadleaved trees.
+T16	3			Transitional Forest TreeDominated Broadleaved Deciduous Wetland Peatland Mire Acidic LandWaterInterface Palustrine	Acidic mire woodland includes mixed stands with a deciduous broadleaved component.
+T17	3			Terrestrial Forest TreeDominated Broadleaved Deciduous BeechFormation NonAcidic	Beech dominates on neutral to base-rich sites.
+T18	3			Terrestrial Forest TreeDominated Broadleaved Deciduous BeechFormation Acidic Oligotrophic	Beech dominates on poor acidic mineral soils.
+T19	3			Terrestrial Forest TreeDominated Broadleaved Deciduous Thermophilous Temperate|Submediterranean	Warm deciduous forests span temperate and submediterranean settings with winter frost.
+T1A	3			Terrestrial Forest TreeDominated Broadleaved Deciduous Thermophilous Mediterranean	Warm Mediterranean woods often include oaks among several possible dominants.
+T1B	3			Terrestrial Forest TreeDominated Broadleaved Deciduous OakFormation Acidic	Several regional oak species dominate acidic sites.
+T1C	3			Terrestrial Forest TreeDominated Broadleaved Deciduous OpenCanopy MineralSoil TemperateOrBoreal	Northern birch or aspen forest also occurs in eastern lowlands according to the vegetation account.
+T1D	3			Terrestrial Forest TreeDominated Broadleaved Deciduous Montane MineralSoil	Southern mountain birch and aspen stands span different successional settings.
+T1E	3			Terrestrial Forest TreeDominated Broadleaved Deciduous Mesic	Hornbeam and oak woods share mesic conditions across soil chemistries.
+T1F	3			Terrestrial Forest TreeDominated Broadleaved Deciduous SteepSlope	Fertile steep slopes support deciduous woods in ravines and related settings.
+T1G	3			Terrestrial Forest TreeDominated Broadleaved Deciduous AlderFormation Temperate ItalianAlderDominated	Italian alder dominates these temperate woods away from marshes and river banks.
+T1H	3			Terrestrial Forest TreeDominated Broadleaved Deciduous Plantation Planted Managed Introduced Anthropogenic WoodyPerennial	Planted deciduous trees originate outside the native community of the site.
+T1J	3			Terrestrial Forest TreeDominated Broadleaved Deciduous Spontaneous Introduced	Introduced deciduous trees regenerate by themselves.
+T1K	3			Terrestrial Forest TreeDominated Broadleaved Deciduous Plantation Planted Managed SiteNative Anthropogenic WoodyPerennial	Planting history distinguishes this woodland from spontaneous stands of the same trees.
+T21	3			Terrestrial Forest TreeDominated Broadleaved Evergreen OakFormation Mediterranean	Evergreen oaks characterize this Mediterranean canopy.
+T22	3			Terrestrial ForestOrThicket Broadleaved Evergreen Laurophyll Oceanic Humid IberianAffinity|CorsicanSardinianAffinity|CentralMediterraneanAffinity !Macaronesian	Oceanic laurel refugia of Iberia, Sardinia, southern Italy and Sicily lie outside Macaronesia. The distinction concerns actual occurrence, not floristic affinity.
+T23	3			Terrestrial Forest TreeDominated Broadleaved Evergreen Laurophyll Macaronesian Humid	Cloud moisture sustains island laurel forest.
+T24	3			Terrestrial Forest Broadleaved Evergreen ClosedCanopy	Olive, carob and mastic stands occur in both the Mediterranean and Macaronesia.
+T25	3			Transitional Woodland Evergreen PalmFormation Mediterranean OpenCanopy FloodProne LandWaterInterface	Open eastern Mediterranean palm groves occupy river margins and occasionally flooded valleys.
+T26	3			Terrestrial Woodland Evergreen PalmFormation Macaronesian OpenCanopy	Canary Island palms occur in open groves.
+T27	3			Terrestrial Forest TreeDominated Broadleaved Evergreen HollyFormation	Holly patches occur within several forest landscapes.
+T28	3			Terrestrial Woodland Broadleaved Evergreen Macaronesian	Heathy island woods include tall scrub and small trees.
+T29	3			Terrestrial Forest TreeDominated Broadleaved Evergreen Plantation Planted Managed Introduced Anthropogenic WoodyPerennial	Introduced evergreen broadleaves form planted stands for wood production.
+T2A	3			Terrestrial Forest TreeDominated Broadleaved Evergreen Plantation Planted Managed SiteNative Anthropogenic WoodyPerennial	The evergreen broadleaved planting uses species native to the site.
+T31	3			Terrestrial Forest TreeDominated Coniferous Evergreen Montane Temperate SpruceFormation	Spruces dominate mountain forest in the temperate zone.
+T32	3			Terrestrial Forest TreeDominated Coniferous Evergreen Montane Temperate FirFormation	Temperate fir woods can also contain beech.
+T33	3			Terrestrial Forest TreeDominated Coniferous Evergreen Montane Mediterranean FirFormation PinaceaeLed	Firs dominate shaded or foggy Mediterranean mountain stands.
+T34	3			Terrestrial Forest TreeDominated Coniferous Montane Temperate Subalpine	Subalpine stands include both deciduous larch and evergreen pines.
+T35	3			Terrestrial Forest TreeDominated Coniferous Evergreen Temperate Continental PineFormation	Scots pine characterizes continental stands with variable broadleaved admixture.
+T36	3			Terrestrial Forest TreeDominated Coniferous Evergreen Montane PineFormation Temperate|Submediterranean	Scots and black pine stands occur in temperate and submediterranean mountains.
+T37	3			Terrestrial Forest TreeDominated Coniferous Evergreen Montane Mediterranean PineFormation PinaceaeLed	Black pine dominates Mediterranean mountain sites, sometimes with Scots pine.
+T38	3			Terrestrial Forest TreeDominated Coniferous Evergreen Montane Mediterranean CedarFormation PinaceaeLed	Cedars dominate mountain forests across Mediterranean regions. Junipers can occur in the same stand.
+T39	3			Terrestrial Forest TreeDominated Coniferous Evergreen Montane Subalpine PineFormation	Balkan and southern Italian pines occupy the timberline.
+T3A	3			Terrestrial Forest TreeDominated Coniferous Evergreen Mediterranean PineFormation Thermophilous PinaceaeLed	Thermophilous pines dominate forest from lowlands to foothills.
+T3B	3			Terrestrial Forest TreeDominated Coniferous Evergreen Macaronesian PineFormation	Canarian pine characterizes island woods across elevations.
+T3C	3			Terrestrial Forest TreeDominated Coniferous Evergreen YewFormation	Yew predominates despite local admixture of other woody species.
+T3D	3			Terrestrial ForestOrThicket Coniferous Evergreen Mediterranean CupressaceaeFormation Dry Rocky !PinaceaeLed	Cypresses, junipers or Tetraclinis form the principal woody layer of forest or tall scrub on dry rocky sites. Pine family trees can occur as associates.
+T3E	3			Terrestrial Forest TreeDominated Coniferous Evergreen Macaronesian JuniperFormation	Island junipers dominate in several environmental settings.
+T3F	3			Terrestrial Forest TreeDominated Coniferous Evergreen Boreal SpruceFormation|FirFormation|SiberianPineFormation !ScotsPineDominated PinaceaeLed	Spruce, Siberian fir or Siberian pine dominate dark taiga. Scots pine may be subordinate.
+T3G	3			Terrestrial Forest TreeDominated Coniferous Evergreen Boreal PineFormation ScotsPineDominated	Scots pine dominates light taiga, often with birch.
+T3H	3			Terrestrial Forest TreeDominated Coniferous Deciduous Boreal LarchFormation	Boreal larch loses its needles seasonally.
+T3J	3			Transitional Forest TreeDominated Coniferous Wetland Mire Peatland OpenCanopy Acidic LandWaterInterface Palustrine PineFormation|LarchFormation	Open pine or larch mire forest spans two leaf habits.
+T3K	3			Transitional Forest TreeDominated Coniferous Evergreen Wetland Mire Peatland OpenCanopy SpruceFormation Acidic LandWaterInterface Palustrine	Spruce forms open stands on acidic mire peat.
+T3L	3			Terrestrial Forest TreeDominated Coniferous Spontaneous Introduced	Conifers from outside the site community regenerate spontaneously.
+T3M	3			Terrestrial Forest TreeDominated Coniferous Plantation Planted Managed Introduced Anthropogenic WoodyPerennial	Introduced conifers form managed production stands.
+T3N	3			Terrestrial Forest TreeDominated Coniferous Plantation Planted Managed SiteNative Anthropogenic WoodyPerennial	Conifers native to the site have a planting history here.
+T41	3			Terrestrial EarlySuccession ForestDevelopment	Natural or semi-natural regeneration can precede a tree canopy.
+T42	3			Terrestrial Managed ForestDevelopment	Coppicing and young plantations share silvicultural intervention.
+T43	3			Terrestrial ForestDevelopment Felled	Recent clearance records tree removal. The present cover can vary.
+U11	3			Subterranean Cave	The natural cavity can host terrestrial or aquatic communities.
+U12	3			Subterranean Artificial Abandoned	Disused excavations include mines and transport tunnels.
+U21	3			Terrestrial Rocky RockDebris Siliceous Boreal|Arctic	Cold-region talus and block fields share siliceous debris.
+U22	3			Terrestrial Rocky RockDebris Siliceous Temperate Montane HighMountain	High temperate sites include moraines and screes.
+U23	3			Terrestrial Rocky RockDebris Siliceous Temperate LowlandToMontane !HighMountain	The lower temperate belts include warm slopes and lowland debris below the regional high mountain zone.
+U24	3			Terrestrial Rocky RockDebris Siliceous Mediterranean	Different siliceous parent rocks supply Mediterranean scree.
+U25	3			Terrestrial Rocky RockDebris BaseRich Calcareous Boreal|Arctic	Boreal and Arctic block fields and talus share base-rich material.
+U26	3			Terrestrial Rocky RockDebris BaseRich Temperate Montane HighMountain	High temperate screes and moraines have base-rich debris.
+U27	3			Terrestrial Rocky RockDebris BaseRich Temperate LowlandToMontane !HighMountain	Base-rich screes span low terrain and foothills through the montane belt below the regional high mountain zone.
+U28	3			Terrestrial Rocky RockDebris BaseRich Mediterranean WesternMediterraneanAffinity	Western sites include carbonate and ultrabasic parent material.
+U29	3			Terrestrial Rocky RockDebris BaseRich Mediterranean EasternMediterraneanAffinity	Eastern sites include talus and exposed river gravels.
+U2A	3			Terrestrial Rocky RockDebris BaseRich CrimeanAffinity	The release and opening account identify Crimean base-rich scree. The conflicting cliff paragraph is omitted.
+U31	3			Terrestrial Rocky Cliff Inland Siliceous Boreal|Arctic	Northern inland cliff on siliceous rock. The vegetation archive lacks plot evidence.
+U32	3			Terrestrial Rocky Cliff Inland Siliceous Temperate Montane HighMountain	High temperate siliceous walls host crevice plants.
+U33	3			Terrestrial Rocky Cliff Inland Siliceous Temperate LowlandToMontane !HighMountain	Temperate siliceous walls extend from lowland to montane sites. The account excludes high mountains.
+U34	3			Terrestrial Rocky Cliff Inland Siliceous Mediterranean	Mediterranean siliceous faces occur across elevations.
+U35	3			Terrestrial Rocky Cliff Inland BaseRich Boreal|Arctic	Northern base-rich rock faces occur away from marine spray.
+U36	3			Terrestrial Rocky Cliff Inland BaseRich Temperate Montane HighMountain	High temperate faces include limestone and other base-rich rocks.
+U37	3			Terrestrial Rocky Cliff Inland BaseRich Temperate LowlandToMontane !HighMountain	Base-rich temperate rock faces extend from lowlands through montane belts below the regional high mountain zone.
+U38	3			Terrestrial Rocky Cliff Inland BaseRich Mediterranean	Mediterranean walls include conglomerates and other base-rich rocks.
+U39	3			Terrestrial Rocky Cliff Inland Ultramafic Boreal	Boreal ultramafic rock face. The vegetation archive lacks plot evidence.
+U3A	3			Terrestrial Rocky Cliff Inland Ultramafic Temperate	Temperate ultramafic faces span several elevation belts.
+U3B	3			Terrestrial Rocky Cliff Inland Ultramafic Mediterranean	Scattered Mediterranean ultramafic cliffs carry specialized plants.
+U3C	3			Terrestrial Rocky Cliff Inland Macaronesian	Island cliff vegetation occurs away from coastal salt spray.
+U3D	3			Terrestrial Rocky Cliff Inland Wet	Continual wetting defines this cliff across climatic regions.
+U3E	3			Terrestrial Rocky Calcareous Mosaic	Limestone slabs and fissures form a small-scale mosaic.
+U41	3			Terrestrial SnowCover Cryogenic	Snow accumulation is diagnostic. The inventory leaves its duration open.
+U42	3			Terrestrial Glacial PerennialSnowOrIce Cryogenic	Glacier ice persists in ice caps and flowing glaciers.
+U43	3			Terrestrial Glacial RockDebris Cryogenic	Rock glaciers and ice-rich moraines combine rock and ice in different proportions.
+U51	3			Terrestrial WindExposed Montane	Wind-exposed summits occur across Arctic and boreal settings.
+U52	3			Terrestrial Polar Desert Cryogenic	Cold and low precipitation limit growth in polar deserts.
+U53	3			Terrestrial Glacial RockDebris LowCover	A glacial debris landform can persist after ice retreats.
+U61	3			Terrestrial Volcanic LowCover Subarctic	Subarctic volcanic surfaces include recent lava and older deposits.
+U62	3			Terrestrial Volcanic LowCover Mediterranean|Macaronesian|Temperate	The release includes temperate volcanic fields alongside Mediterranean and Macaronesian examples.
+U71	3			Transitional Gravelly LowCover Montane LandWaterInterface CoarseSediment	Bars of largely bare gravel extend through mountain and alpine settings.
+U72	3			Transitional Gravelly LowCover Mediterranean LandWaterInterface CoarseSediment	Mediterranean gravel bars can be bare or thinly colonized.
+V11	3			Terrestrial Cultivated Cropland Managed Intensive SingleCrop Anthropogenic	Large fields support one non-woody crop. Cereals are examples.
+V12	3			Terrestrial Cultivated Cropland Managed Intensive MixedCrops Anthropogenic	Intensive horticulture combines several crops, sometimes in alternating strips.
+V13	3			Terrestrial Cultivated Cropland Managed LowInput SingleCrop Anthropogenic	Lower input single-crop fields can retain specialized weeds.
+V14	3			Terrestrial Cultivated Cropland Managed FloodProne Anthropogenic	Inundation is possible during cultivation. Rice is one of several crops.
+V15	3			Terrestrial ArableLand Anthropogenic	Tilled, resting and recently abandoned fields have different current cover and management.
+V21	3			Terrestrial Garden Managed Ornamental Anthropogenic	Large gardens and ornamental grounds need management across different settings.
+V22	3			Terrestrial Garden Managed SmallPatch Anthropogenic	Small plots include kitchen gardens and ornamental beds.
+V23	3			Terrestrial Garden Abandoned Anthropogenic	Recent cessation of gardening permits spontaneous colonization.
+V31	3			Terrestrial Grassland Herbaceous Managed ImprovedGrassland Anthropogenic	Improved swards include lawns and playing surfaces as well as agricultural fields.
+V32	3			Terrestrial Grassland Herbaceous Annual Mediterranean Enriched Anthropogenic	Moderate nitrogen enrichment favours annual Mediterranean herbs and grasses.
+V33	3			Terrestrial Herbaceous Dry Mediterranean Anthropogenic	Unpalatable herbs share dry ground with shrubs.
+V34	3			Terrestrial Grassland Herbaceous Annual Trampled Dry Anthropogenic	Trampling favours low annuals on warm dry ground.
+V35	3			Terrestrial Grassland Herbaceous Annual Trampled Mesic Anthropogenic	Trampled mesic swards support low annuals.
+V36	3			Terrestrial Grassland Herbaceous Montane HighMountain Enriched Anthropogenic	Nutrient enrichment occurs in alpine and subalpine swards.
+V37	3			Terrestrial Herbaceous Annual Anthropogenic RuderalFlora	A ruderal annual assemblage colonizes abandoned, reclaimed, transport or waste sites. Disturbance alone is insufficient.
+V38	3			Terrestrial Herbaceous Perennial Anthropogenic Dry	Perennial herbs occupy dry human-disturbed sites.
+V39	3			Terrestrial Herbaceous Perennial Anthropogenic Mesic|Moist	Perennial herbs span mesic to slightly wet disturbed ground.
+V41	3			Terrestrial Hedgerow Linear Introduced Anthropogenic	Hedge origin is distinguished by non-native species.
+V42	3			Terrestrial Hedgerow Linear SiteNative Planted Managed Intensive Anthropogenic	Regular clipping maintains planted native hedges.
+V43	3			Terrestrial Hedgerow Linear SiteNative SpeciesRich Anthropogenic	Woody richness is evaluated over a defined hedge length.
+V44	3			Terrestrial Hedgerow Linear SiteNative SpeciesPoor Anthropogenic	Few woody species characterize this native hedge.
+V51	3			Terrestrial Plantation Planted Cultivated Managed ShrubCrop WholePlantHarvest Anthropogenic WoodyPerennial	The intended harvest removes whole shrubs.
+V52	3			Terrestrial Plantation Planted Cultivated Managed ShrubCrop Anthropogenic WoodyPerennial LeafHarvest|ShootHarvest	Harvest targets leaves or woody shoots, as in tea plantations and osier beds.
+V53	3			Terrestrial Plantation Planted Cultivated Managed Anthropogenic WoodyPerennial Ornamental|FruitProduction !Vineyard	Fruit and ornamental plantings include shrubs, trained trees and woody climbers. Vineyards are excluded.
+V54	3			Terrestrial Plantation Planted Cultivated Managed Vineyard Cropland Anthropogenic WoodyPerennial	Grapevines form a perennial cultivated crop.
+V61	3			Terrestrial Cultivated Managed Orchard Broadleaved Anthropogenic WoodyPerennial Deciduous	The release sets the fruit and nut scope. The account distinguishes deciduous orchards from evergreen groves.
+V62	3			Terrestrial Cultivated Managed Orchard Broadleaved Evergreen Anthropogenic WoodyPerennial	Olive and citrus exemplify evergreen fruit groves.
+V63	3			Terrestrial Planted Linear Anthropogenic TreeStaturePotential !LowClipping !Hedgerow	The classified line is a row of trees, distinct from a hedge. The trees can reach five metres and are not regularly cut below that height. Current canopy cover is unspecified.
+V64	3			Terrestrial Woodland Planted Managed TreeDominated SmallPatch Broadleaved Deciduous Anthropogenic	Small deciduous plantings can contain a minority of other tree types.
+V65	3			Terrestrial Woodland Planted Managed TreeDominated SmallPatch Broadleaved Evergreen Anthropogenic	Small evergreen broadleaved plantings can include other trees.
+V66	3			Terrestrial Woodland Planted Managed TreeDominated SmallPatch Coniferous Anthropogenic	Small conifer stands can include broadleaved trees.
+Q11	3			Transitional Wetland Mire Peatland Bog RainFed Acidic Oligotrophic RaisedPeat LandWaterInterface Palustrine Waterlogged	Raised acid peat drains outward from the rain-fed centre.
+Q12	3			Transitional Wetland Mire Peatland Bog RainFed BlanketPeat LandWaterInterface Palustrine Waterlogged	Blanket peat spreads over poorly drained ground under high rainfall.
+Q13	3			Transitional Wetland Mire Peatland RainFed LandWaterInterface Palustrine Waterlogged PeatPercolation	Rain supplies water that percolates through peat. The inventory leaves mire shape open.
+Q21	3			Transitional Wetland Mire Peatland LandWaterInterface Palustrine Oceanic	Oceanic conditions and drainage into a valley sustain the mire. A mosaic or a particular source of groundwater is optional.
+Q22	3			Transitional Wetland Mire Peatland Fen Acidic Oligotrophic GroundwaterFed LandWaterInterface Minerotrophic Palustrine	Nutrient-poor acidic groundwater sustains these fens across different landforms.
+Q23	3			Transitional Wetland Mire Mediterranean Montane LandWaterInterface Palustrine	High southern mountain mires include streamside and lake-edge stands.
+Q24	3			Transitional Wetland Mire Peatland GroundwaterFed Acidic LandWaterInterface Palustrine Minerotrophic DiffuseSeepage	Weakly acidic spring water reaches the peat by diffuse seepage from the upper catchment.
+Q25	3			Transitional Wetland Mire Peatland QuakingPeat LandWaterInterface Palustrine !Calcareous	A non-calcareous quaking mat may include locally raised patches. Rooting acidity can vary.
+Q31	3			Transitional Wetland Mire Peatland Permafrost LandWaterInterface Palustrine	Palsa peat mounds have local frozen cores. Conditions vary across the mire.
+Q41	3			Transitional Wetland Fen Calcareous BaseRich Oligotrophic SedgeFormation LandWaterInterface Minerotrophic Palustrine	Short sedges grow in mineral-rich water with little available nutrient.
+Q42	3			Transitional Wetland Fen BaseRich SedgeFormation LandWaterInterface Minerotrophic Palustrine !CarbonatePrecipitation	Base-rich moss and sedge vegetation lacks carbonate precipitation. Dissolved calcium can be abundant.
+Q43	3			Transitional Wetland Fen BaseRich Oligotrophic SedgeFormation TallHerbs LandWaterInterface Minerotrophic Palustrine GroundwaterFed	Tall sedges occur with other graminoids and herbs on nutrient-poor sites.
+Q44	3			Transitional Wetland Mire Peatland QuakingPeat GroundwaterFed Calcareous BaseRich Oligotrophic LandWaterInterface Palustrine Minerotrophic	Groundwater rich in carbonate supports a quaking mire surface.
+Q45	3			Transitional Wetland Fen BaseRich LandWaterInterface Minerotrophic Palustrine FreezeThaw	Cold turbulent flushing and freeze-thaw prevent peat accumulation in this mineral fen.
+Q46	3			Transitional Wetland Fen GroundwaterFed Spring Calcareous BaseRich SedgeFormation SaltTolerant LandWaterInterface Minerotrophic Palustrine CarbonatePrecipitation	Active travertine springs precipitate carbonate. Salt-tolerant plants occur in the short sedge layer.
+Q51	3			Transitional Wetland Herbaceous HelophyteBed TallHerbs LandWaterInterface	Tall emergents border different water bodies including slightly brackish ones.
+Q52	3			Transitional Wetland Herbaceous HelophyteBed LowHerbs Freshwater LandWaterInterface	Low emergents and amphibious plants occupy shallow fresh water.
+Q53	3			Transitional Wetland Herbaceous Freshwater SedgeFormation TallHerbs LandWaterInterface	Sedge beds extend above the mean waterline at fresh standing and slow-flowing waters.
+Q54	3			Transitional Wetland Herbaceous HelophyteBed SalineOrBrackish Inland LandWaterInterface	Salinity ranges from brackish to saline in both still and moving inland water.
+Q61	3			Transitional Shore PeriodicExposure StableSubstrate Eutrophic LandWaterInterface EarlySuccession	Nutrient-rich exposed sediment carries pioneer or short-lived vegetation.
+Q62	3			Transitional Shore PeriodicExposure StableSubstrate Mesotrophic LandWaterInterface EarlySuccession	Exposed sediment of intermediate nutrient status carries pioneer or short-lived vegetation.
+Q63	3			Transitional Shore PeriodicExposure SalineSoil LandWaterInterface EarlySuccession	Saline shores support pioneer or short-lived vegetation. Sediment stability is open.

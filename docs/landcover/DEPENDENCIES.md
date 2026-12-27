@@ -4,6 +4,8 @@ A model can request `land.dependencies:DominantTrees` without choosing a map leg
 
 The [catalog](../../src/main/resources/catalogs/land_dependencies_v1.yaml) defines 48 model requests in the local `imod` LAND binding. Its only inputs are executable LAND patterns and the existing worldview vocabulary. A request can have several parents. The legend codes in this guide are measured outcomes for one aligned patch, time window and edition. The provider never consults these tables to admit a class.
 
+The [current five-catalog review](PILOT_REVIEW.md) recorded 239 matches and zero unresolved native peer directions. The original measurements below are historical. The revised matcher also admits IGBP 11 for Vegetation. The updated US legend adds ten matches across 21, 22 and 23.
+
 ## Choosing the question
 
 ```mermaid
@@ -56,7 +58,15 @@ codelists: {
 }
 ```
 
-For a k.IM dependency, the relevant part of a model declaration is
+The Stage 9 Services candidate can find a general LAND producer for a shared dependency and select matching source identities. To use `imp.data.land.eu`'s CORINE accounting model, keep the same unqualified form as the source.
+
+```kim
+observing type of land.dependencies:DominantTrees named cover
+```
+
+This accepts CLC 311, 312 and 313. The result retains each original CLC identity and has no data at other cells. A request can have no matching pixels in the study area or no supplier at all in the selected legend. The [Stage 8 discovery check](PILOT_REVIEW.md#model-discovery-has-a-separate-constraint) describes the earlier behavior and a fallback for older services.
+
+If the source explicitly declares the bearer, use the matching qualified form.
 
 ```kim
 observing type of land.dependencies:DominantTrees of earth:Location named cover
@@ -64,11 +74,11 @@ observing type of land.dependencies:DominantTrees of earth:Location named cover
 
 A model declaration and a class value have different roles. For a value test, LAND uses `semanticDistance(binding, requested, candidate)`. A matching class can contribute to more than one request, including every proved ancestor. Do not sum those overlapping memberships or interpret the hierarchy as a raster legend.
 
-**Model selection is directional.** The current [resolver contract](MEDIATION_PLAN.md#candidate-replay-and-resolver-boundary) calls `semanticDistance(model, request)` inside `Reasoner.resolves(request, model, context)`. A general model can be eligible for a more specific request. A WorldCover 10 value meeting the tree request does not, by itself, make a WC 10 model eligible to produce a generic tree observation. Check the actual classified values through LAND. Reversing the rule comparison would corrupt the parent relation.
+**Direct semantic comparison is directional.** The current [resolver contract](MEDIATION_PLAN.md#candidate-replay-and-resolver-boundary) calls `semanticDistance(model, request)` inside `Reasoner.resolves(request, model, context)`. A general model can be eligible for a more specific request. A WorldCover 10 value meeting the tree request does not, by itself, make a WC 10 model eligible to produce a generic tree observation. Check the actual classified values through LAND. Reversing the rule comparison would corrupt the parent relation.
 
-For the 187 forward value matches in the original three-legend Stage 6 study, a model for the shared class was eligible for the native request in each case. The opposite model order failed in all 187 cases. A different pair did work in that order. A model for WC 10 can resolve a request for `DenseTallTrees`, even though a WC 10 value alone does not establish density and height. The independent NLCD study tested class values only. Do not rely on model selection to filter values.
+For the 187 forward value matches in the original three-legend Stage 6 study, the direct matcher accepted a model for the shared class for the native request in each case. The test did not require prior discovery by the model index. The opposite model order failed in all 187 cases. A different pair did work in that order. A model for WC 10 can resolve a request for `DenseTallTrees`, even though a WC 10 value alone does not establish density and height. The independent NLCD study tested class values only. Do not rely on model selection to filter values.
 
-Adding the seed alone does not publish aliases. A repository-backed binding needs the matching codelist with the same stable entry IDs and definitions. The generated pair under `target/` is for private validation. Do not replace a shared provider or codelist without reviewing the companion changes and freezing the resulting snapshot.
+Repository-backed aliases require the same stable entry IDs. A missing definition uses the installed rule. See [repository compatibility](PILOT_REVIEW.md#repository-compatibility) before adding explicit overrides.
 
 ## Coverage by request
 

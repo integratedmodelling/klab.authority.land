@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-@SCRIPT_HASH@'; style-src 'sha256-@STYLE_HASH@'; base-uri 'none'; form-action 'none'">
+<title>ECOSYSTEM · Dependency coverage</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--green:#146249;--forest:#103e35;--muted:#526a63;--line:#dce4df;--paper:#f5f7f3;--ink:#172e29}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.5 "Segoe UI",Inter,-apple-system,BlinkMacSystemFont,Arial,sans-serif;font-variant-numeric:tabular-nums}
+header{background:var(--forest);color:white}
+main,.wrap{width:min(92%,1330px);margin:auto}
+.brand,.row,nav,.top,.choice{display:flex;align-items:center;gap:12px}
+.brand b{letter-spacing:.06em;font-size:19px}
+.top{min-height:68px;justify-content:space-between;border-bottom:1px solid #ffffff36}
+.brand span,.top small{color:#d4e4dc}
+header svg{width:34px;height:34px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(26px,3vw,37px);letter-spacing:-.03em;line-height:1.15;padding:24px 0 8px}
+header p{padding-bottom:26px;color:#e3efe8;max-width:76ch}
+nav{flex-wrap:wrap;gap:6px;padding:18px 0}
+button,select,input{font:inherit;color:inherit;min-width:0}
+button{border:0;cursor:pointer;background:transparent;padding:0;text-align:left}
+button:hover{color:var(--green);text-decoration:underline}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #176ccc;outline-offset:2px}
+nav button{font-weight:600;font-size:15px;padding:9px 16px;border-radius:7px}
+nav button[aria-pressed=true]{background:var(--forest);color:white}
+nav span{margin-left:7px;font-size:13px;font-weight:400}
+.layout{display:grid;grid-template-columns: minmax(250px,29%) minmax(0,1fr);background:#fff;border:1px solid var(--line);border-radius:14px}
+aside{min-width:0;border-right:1px solid var(--line)}
+.filter{padding:18px 18px 12px}
+label,h3,.small,small{font-size:14px}
+label,h3{font-weight:620}
+input,select{width:100%;padding:9px 10px;border:1px solid #aebfb7;border-radius:7px;margin:6px 0;background:white;min-height:43px}
+.choice{padding:11px 18px;justify-content:space-between;width:100%;border-top:1px solid #edf1ed;font-size:15px}
+.choice[aria-current=true]{background:#e2f0e5;color:#104b39;font-weight:650}
+.choice:hover{background:#edf5ee}
+.choice small{display:block;color:var(--muted);font-size:13px;font-weight:400}
+.choice span{overflow-wrap:anywhere}
+#choices{overflow-y:auto;max-height:min(65vh,720px);scrollbar-width:thin;padding:0 0 10px}
+article{min-width:0;padding:24px 28px;overflow-wrap:anywhere}
+h2{font-size:25px;line-height:1.25;letter-spacing:-.02em}
+h3{margin:16px 0 6px}
+article p{max-width:76ch;margin:9px 0;color:#354e46}
+small,.small,.muted{color:var(--muted)}
+code{font:14px/1.55 Consolas,monospace;overflow-wrap:anywhere}
+.link{color:var(--green);text-decoration:underline;text-underline-offset:3px;font-weight:600}
+.terms{display:flex;gap:6px 17px;flex-wrap:wrap;margin:4px 0 10px;font-size:15px}
+.row{flex-wrap:wrap;justify-content:space-between;margin:22px 0 5px}
+.row b{font-size:18px}
+select{max-width:220px;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:15px;text-align:left}
+th,td{padding:12px 10px;vertical-align:top;border-bottom:1px solid var(--line)}
+th{font-size:13px;background:#f1f5f1;color:#405950;font-weight:620}
+td:first-child{width:29%}
+td:last-child,th:last-child{text-align:right;white-space:nowrap}
+details{margin-top:18px;color:var(--muted);font-size:14px}
+summary{cursor:pointer;color:var(--green);font-weight:600}
+.note{padding:15px 0}
+footer{padding:20px 0 36px;color:var(--muted);font-size:14px}
+footer details{margin:0 0 10px}
+.empty{padding:20px}
+@media(max-width:780px){
+.layout{display:block}
+aside{border:0;border-bottom:1px solid var(--line)}
+#choices{max-height:180px}
+article{padding:19px}
+.brand span{display:none}
+nav button{padding:9px 10px;font-size:14px}
+nav{gap:4px}
+.choice{min-height:45px;padding:9px 16px}
+}
+@media(max-width:520px){
+header .top small{font-size:12px}
+.brand b{font-size:15px}
+.brand{gap:6px}
+.brand svg{width:27px}
+nav{display:grid;grid-template-columns:1fr 1fr}
+nav span{margin-left:4px}
+th,td{padding:10px 5px;font-size:13px}
+td code{font-size:13px}
+article{padding:16px}
+h2{font-size:22px}
+header p{font-size:15px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="top"><div class="brand"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><path fill="#59b498" d="M1 26 20 36 39 26 39 30 20 40 1 30Z"/><path fill="#bae6b5" d="M1 19 20 29 39 19 39 23 20 33 1 23Z"/><path fill="#d5efac" d="M1 12 20 2 39 12 20 22Z"/><path fill="#6fbf91" d="M1 12 13 6 22 17 20 22Z"/><path fill="#e2bb67" d="M13 6 20 2 33 9 23 14Z"/><path d="M9 8C16 9 10 14 21 12S24 16 31 16" stroke="#fff" stroke-width="2" fill="none"/></svg><b>ECOSYSTEM</b><span>k.LAB mediation</span></div><small>IMOD · Local review</small></div>
+<h1>Dependency coverage</h1>
+<p id="summary"></p></div></header>
+<main>
+<nav id="modes" aria-label="View"></nav>
+<div class="layout">
+<aside>
+<div class="filter"><label for="query" id="searchLabel">Search</label><input id="query" type="search" autocomplete="off"><div class="small" role="status" id="count"></div></div>
+<div id="choices"></div>
+</aside>
+<article id="detail" aria-live="polite"></article>
+</div>
+<footer><details><summary>How to read the results</summary>
+<p>Each match means the candidate supplies the evidence required by a shared request. A distance of zero means the projected requirements coincide. A positive distance indicates a refinement. A source identity remains specific to its edition.</p>
+<p>The audit compares GET 2.1 levels 1–3, EUNIS 2021_1 terrestrial and 2012 inland waters at level 3, plus EUNIS 2022 marine level 3 and four selected level 4 examples. Regional affinity can include outlying occurrences. Missing evidence remains unknown. Counts include ancestors.</p>
+</details>Research draft · The shared interpretation does not assign a site to a native class.</footer>
+</main>
+<script id="data" type="application/json">@JSON@</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const {deps,sources,overlaps,cases,editions}=JSON.parse($('data').textContent);
+const names=Object.keys(deps), codes=Object.keys(sources);
+const cmp=(a,b)=>a.localeCompare(b,'en',{numeric:true});
+names.sort((a,b)=>cmp(deps[a].label,deps[b].label));
+codes.sort((a,b)=>cmp(a,b));
+const modes=['Dependencies','Source classes','Overlaps','Review pairs'];
+const lists=[names,codes,overlaps.map((_,i)=>i),cases.map((_,i)=>i)];
+const matches=n=>codes.filter(k=>n in sources[k].hits);
+const sum=codes.reduce((s,k)=>s+Object.keys(sources[k].hits).length,0);
+$('summary').textContent=sum.toLocaleString('en')+' matches across '+codes.length+' source entries. Choose a dependency to see which GET and EUNIS classes can supply it.';
+function el(tag,txt='',cls=''){
+ const e=document.createElement(tag);e.className=cls;e.textContent=txt;return e;
+}
+function btn(label,fn,cls='link'){
+ const b=el('button',label,cls);b.type='button';b.onclick=fn;return b;
+}
+const detail=$('detail');
+const add=(...nodes)=>detail.append(...nodes);
+const title=txt=>el('h2',txt);
+const para=txt=>el('p',txt);
+const sourceName=k=>sources[k].code+' · '+sources[k].label;
+let mode=0,key='MarineSeagrass',edition='';
+const jump=(i,k)=>{mode=i;key=k;edition='';$('query').value='';draw();const picked=$('choices').querySelector('[aria-current=true]');if(picked)$('choices').scrollTop=Math.max(0,picked.offsetTop-$('choices').offsetTop-80);};
+const nav=(i,k)=>()=>{jump(i,k);const h=detail.querySelector('h2');h.tabIndex=-1;h.focus({preventScroll:true});if(innerWidth<781)h.scrollIntoView({block:'center'});};
+function links(caption,ids){
+ if(!ids.length)return;
+ const items=el('div','','terms');for(const id of ids)items.append(btn(deps[id].label,nav(0,id)));
+ add(el('h3',caption),items);
+}
+function displaySource(k){
+ const source=sources[k];
+ add(el('h3',editions[source.catalog]+' · Level '+source.level),btn(sourceName(k),nav(1,k)),para(source.note));
+}
+function draw(){
+ $('modes').replaceChildren(...modes.map((m,i)=>{
+  const b=btn(m,()=>jump(i,lists[i][0]),'');b.append(el('span',String(lists[i].length)));
+  b.setAttribute('aria-pressed',String(i===mode));return b;
+ }));
+ $('searchLabel').textContent=['Find a dependency','Find a native class','Find an overlap','Find a review pair'][mode];
+ $('query').placeholder=mode===0?'Name or alias':'Code or class name';
+ list();show();
+}
+function list(){
+ const q=$('query').value.trim().toLowerCase();
+ $('choices').scrollTop=0;
+ const found=[];
+ for(const k of lists[mode]){
+  let label,sub='',count='',extra='';
+  if(mode===0){label=deps[k].label;count=String(matches(k).length);extra=k;}
+  if(mode===1){label=sourceName(k);sub=editions[sources[k].catalog];extra=sources[k].alias;}
+  if(mode>=2){
+   const [a,b,id]=mode===2?overlaps[k]:cases[k];
+   label=sources[a].code+' / '+sources[b].code;
+   sub=mode===2?sources[a].label:id+' · '+sources[b].label;
+   extra=sourceName(a)+' '+sourceName(b);
+  }
+  if(!(label+' '+sub+' '+extra).toLowerCase().includes(q))continue;
+  const b=btn('',()=>{key=k;edition='';for(const c of $('choices').children)c.setAttribute('aria-current',String(c===b));show();if(innerWidth<781)detail.scrollIntoView({block:'start'});},'choice');
+  const name=el('span',label);if(sub)name.append(el('small',sub));b.append(name);if(count)b.append(el('small',count));
+  b.setAttribute('aria-current',String(k===key));found.push(b);
+ }
+ $('count').textContent=found.length+' of '+lists[mode].length+(mode===0?' · counts show matches':'');
+ $('choices').replaceChildren(...(found.length?found:[el('p',mode===2&&!overlaps.length?'No unresolved comparisons.':'No results. Try a shorter name or clear the search.','empty')]));
+}
+function show(){
+ detail.replaceChildren();
+ if(mode===2&&!overlaps.length){
+  add(title('No peer containments'),para('Within each classification, no class supplies all the recorded evidence of an unrelated peer. Two habitats can still share features or occur together. Only contradictory evidence establishes incompatibility.'));
+  return;
+ }
+ if(mode===0){
+  const d=deps[key], all=matches(key);
+  add(title(d.label),el('code','ecosystems.dependencies:'+key),para(d.note));
+  links('Broader requests',d.parents);
+  links('More specific requests',names.filter(k=>deps[k].parents.includes(key)));
+  const row=el('div','','row'), select=el('select');
+  select.setAttribute('aria-label','Filter matching classes by catalog');
+  select.add(new Option('All classifications',''));
+  for(const [id,n] of Object.entries(editions)){
+   const size=all.filter(k=>sources[k].catalog===id).length;
+   if(size)select.add(new Option(n+' ('+size+')',id));
+  }
+  select.value=edition;select.onchange=()=>{edition=select.value;show();detail.querySelector('select').focus();};
+  const shown=all.filter(k=>!edition||sources[k].catalog===edition);
+  row.append(el('b',shown.length+(shown.length===1?' matching class':' matching classes')),select);
+  const table=el('table'),header=table.createTHead().insertRow();
+  for(const h of ['Classification','Native class','Distance'])header.append(el('th',h));
+  const body=table.createTBody();
+  for(const k of shown){
+   const r=body.insertRow(),s=sources[k];
+   r.insertCell().textContent=editions[s.catalog];r.insertCell().append(btn(sourceName(k),nav(1,k)));
+   r.insertCell().textContent=s.hits[key];
+  }
+  add(row,table);
+  if(['MarineSeagrass','Seagrass','SeagrassHabitat'].includes(key)){
+   const k=codes.find(c=>sources[c].code==='MB252');
+   if(k){const note=el('p','','note');note.append(btn('MB252',nav(1,k)),' includes dead Posidonia mats. It can supply the broader seagrass habitat request without establishing living shoots.');add(note);}
+  }
+ }else if(mode===1){
+  const s=sources[key];
+  add(title(sourceName(key)),el('p',editions[s.catalog]+' · Level '+s.level,'small'),el('code',s.alias),para(s.note));
+  links('Most specific matches',s.specific);
+  links('Also supplies',Object.keys(s.hits).filter(n=>!s.specific.includes(n)));
+  const exp=el('details');exp.append(el('summary','Required evidence'),para(s.facts));add(exp);
+  const pairs=overlaps.map((pair,i)=>pair.includes(key)?i:-1).filter(i=>i>=0);
+  if(pairs.length){add(el('h3','Unresolved comparisons'));const box=el('div','','terms');for(const i of pairs)box.append(btn(overlaps[i].map(k=>sources[k].code).join(' / '),nav(2,i)));add(box);}
+ }else{
+  const [a,b,id,missing]=mode===2?overlaps[key]:cases[key];
+  add(title((id?id+' · ':'')+sources[a].code+' / '+sources[b].code));
+  add(para(mode===2?'The second class supplies every modeled condition of the first. Their native definitions remain separate. The audit found insufficient evidence to prove disjointness.':'These classes share evidence. Review their source diagnoses and geographic scope before assigning a native class.'));
+  displaySource(a);displaySource(b);
+  const shared=names.filter(k=>k in sources[a].hits&&k in sources[b].hits);
+  links('Common dependencies',shared);
+  if(missing)add(el('h3','Evidence to review'),para(missing));
+  else add(el('h3','Additional findings in '+sources[b].code),para(sources[b].facts.split(' · ').filter(k=>!sources[a].facts.split(' · ').includes(k)).join(' · ')||'The cover configuration or an alternative distinguishes the interpretation.'));
+ }
+}
+$('query').oninput=list;
+jump(0,names.includes(key)?key:names[0]);
+</script>
+</body>
+</html>

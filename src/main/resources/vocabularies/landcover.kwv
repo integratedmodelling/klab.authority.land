@@ -1,6 +1,6 @@
 ontology land
     "Prototype land-cover components, arrangements and patch measurements."
-    version 1.0.0 using imod in domain imod:Knowledge;
+    version 1.0.0 using imod, earth in domain imod:Knowledge;
 
 thing CoverPatch "The one spatial footprint on which the cover rule is tested." is imod:Subject;
 identity LandCover "Root for the prototype LAND binding.";
@@ -12,6 +12,7 @@ configuration HorizontalArrangement
     has children
         (ArealCoverage
             "Each argument occurs somewhere on the classified footprint. Multiple materials can overlap in projection. Argument positions are stable and carry no ranking."
+            is earth:ArealCoverage
             has children
             (ParcelCoverage
                 "The argument occupies one or more delineated parcels on the footprint. Purpose, management and regular spacing are separate."
@@ -102,6 +103,7 @@ configuration TemporalArrangement
 // Identities of materials, functional groups and land uses
 identity SurfaceComponent
     "A constituent or occupied land surface on the patch."
+    is earth:FootprintComponent
     has children
         (ArtificialSurface
             "Surface modified by construction, stabilization or paving. The extent of ground sealing is unspecified."
@@ -177,8 +179,11 @@ identity SurfaceComponent
                                         )
                                 )
                         ),
+                        ScrubVegetation
+                            "Shrubs and trees of scrub growth form, including young and environmentally stunted trees. A low measurement alone does not establish that form.",
                         (Shrub
                             "Woody perennial of shrub growth form."
+                            is land:ScrubVegetation
                             has children
                                 (NaturalShrub
                                     "Shrub cover of natural or seminatural origin. Several persistent stems are typical, not defining."
@@ -193,6 +198,8 @@ identity SurfaceComponent
                 (Herb
                     "Plant without persistent above-ground woody stems."
                     has children
+                        PlantedHerb
+                            "Herbaceous cover deliberately established by planting or sowing. Grazing and management intensity are separate findings.",
                         AnnualHerb
                             "Herb completing its life cycle within a growing year.",
                         (NaturalHerb
@@ -399,7 +406,8 @@ attribute InlandSetting
     applies to land:CoverPatch;
 attribute Waterlogged
     "Soil remains substantially saturated across the annual cycle."
-    applies to land:CoverPatch;
+    applies to land:CoverPatch
+    metadata { "land:diagnosticFinding": "true" };
 attribute FloodProne
     "Ground is liable to recurrent inundation."
     applies to land:CoverPatch;
@@ -435,6 +443,17 @@ deniable attribute PermanentlyInundated
     "Inundation persists through the annual cycle."
     implies land:SurfaceWater
     applies to land:CoverPatch;
+deniable attribute DwarfShrubDominance
+    "Dwarf shrubs prevail in the diagnostic stratum. Scattered dwarf shrubs or a low understorey alone do not qualify."
+    implies land:DwarfShrub
+    applies to land:CoverPatch;
+
+deniable attribute SedgeForbDominance
+    "The combined sedge and forb group prevails in herbaceous cover. Wetness, management and the shares of individual species remain independent."
+    implies land:Herb
+    applies to land:CoverPatch
+    metadata { "land:diagnosticFinding": "true" };
+
 attribute MangroveStand
     "The patch supports a salt-tolerant mangrove community."
     implies land:SaltTolerantVegetation
@@ -452,18 +471,21 @@ deniable attribute RegularlyFlooded
         (TidalInundation
             "Tides repeatedly inundate the patch. A water-level response alone does not establish flooding."
             is land:TidalInfluence
-        );
+        )
+    metadata { "land:diagnosticFinding": "true" };
 attribute ShelteredTropicalCoast
     "Patch lies on a sheltered tropical shore, island margin or estuary."
     applies to land:CoverPatch;
 attribute MossCover
     "Moss forms a diagnostic part of the surface cover."
     implies land:Cryptogam
-    applies to land:CoverPatch;
+    applies to land:CoverPatch
+    metadata { "land:diagnosticFinding": "true" };
 attribute LichenCover
     "Lichen forms a diagnostic part of the surface cover."
     implies land:Cryptogam
-    applies to land:CoverPatch;
+    applies to land:CoverPatch
+    metadata { "land:diagnosticFinding": "true" };
 
 // Numeric observables on the classified patch
 quantity ImperviousFraction
@@ -606,6 +628,18 @@ quantity EvergreenCrownShare
     is imod:Proportion of land:CoverPatch
     describes land:CoverPatch
     metadata { "odo:unit": "1" };
+quantity DeciduousSpeciesShare
+    "Distinct deciduous tree species divided by all distinct tree species on the same patch in the same census. Assign each species to at most one retention group. Unclassified species remain in the denominator."
+    is imod:Proportion of land:CoverPatch
+    describes land:CoverPatch
+    metadata { "odo:unit": "1" };
+
+quantity EvergreenSpeciesShare
+    "Distinct evergreen tree species divided by all distinct tree species on the same patch in the same census. Assign each species to at most one retention group. Unclassified species remain in the denominator."
+    is imod:Proportion of land:CoverPatch
+    describes land:CoverPatch
+    metadata { "odo:unit": "1" };
+
 quantity DeciduousCrownShare
     "Deciduous crown area as a share of all tree-covered area."
     is imod:Proportion of land:CoverPatch

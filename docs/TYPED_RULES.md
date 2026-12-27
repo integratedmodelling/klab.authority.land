@@ -326,14 +326,28 @@ Only the first proves disjointness of the conditions themselves.
 * For two flat areal presence lists of different lengths, an absent required
   material can establish a directional miss. Each requested slot is checked
   against all offered materials, with no ranking or positional binding.
-  Finding all materials in a longer list leaves ordinary entailment to the
-  ordered comparison. The check never grants a match by dropping a slot.
+  A complete typed rule with a longer list can supply a single material
+  request on the same patch and time window. Both roots must have the same
+  unranked presence contract. Each direct component must be a surface
+  component. Only one concrete patch binding, no slot bindings, no profiles
+  and no abundance marks are allowed. A required component, subtype or
+  same-patch implication supplies presence. The target's own criteria still
+  apply. The projection costs one coverage step. It never grants a rank,
+  fraction, arrangement, or a request for multiple components.
 * A required patch characteristic can anchor a shared coverage window when
   the rule also measures something on a separate clock in the same footprint.
   All mandatory patch findings must agree on that window. This allows a
   WorldCover annual crop to be compared structurally in the reference year,
   while its sowing-to-harvest interval retains crop-cycle support. This
   does not align the measurements or extend implication to a different time.
+* A required positive patch attribute marked with
+  `"land:diagnosticFinding": "true"` needs evidence on the same mapped
+  patch under exhaustive LAND comparison. The declaration is opt-in. If all
+  routes fail, the candidate cannot deliver that request. One possible
+  alternative or a support mismatch keeps the result open. This test never
+  creates a negated predicate or a field finding. The revised worldview marks
+  recurrent flooding, saturation, lichen cover, moss cover and sedge/forb
+  dominance. See the [five-catalog evidence](landcover/PILOT_REVIEW.md).
 * In COMPLETE mode a positive site use with the explicit declaration
   `"land:diagnosticUse": "true"` must be supplied when the target requires it.
   The host must confirm a deniable attribute. The same safeguards as for an

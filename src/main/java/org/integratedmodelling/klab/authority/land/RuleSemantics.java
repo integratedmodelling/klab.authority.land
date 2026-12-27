@@ -24,6 +24,14 @@ public interface RuleSemantics extends PatternSemantics {
     return false;
   }
 
+  /** A required patch finding whose omission prevents delivery by a complete map.
+   * This is a directional evidence requirement, independent of logical negation. */
+  String DIAGNOSTIC_FINDING = "land:diagnosticFinding";
+
+  default boolean isDiagnosticFinding(String predicate) {
+    return isDiagnosticUse(predicate);
+  }
+
   /** Validate all required attributions together with the participant's composition identity. */
   default boolean validateAttribution(String bearer, java.util.List<String> predicates) {
     return false;
@@ -37,3 +45,7 @@ public interface RuleSemantics extends PatternSemantics {
     return false;
   }
 }
+
+/** An immutable, local declaration snapshot. Catalog proofs are valid for its entire lifetime.
+ * Never implement this on an adapter to a mutable or revision-guarded service. */
+interface FixedRuleSemantics extends RuleSemantics {}

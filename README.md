@@ -6,9 +6,11 @@ LAND defines two standard forms of a rule. A **composition pattern** describes w
 
 For a model that can use more than one map legend, the [shared LAND catalog](docs/landcover/DEPENDENCIES.md) provides 48 optional requests such as `land.dependencies:DominantTrees`. Its coverage guide identifies the supplying classes, counterexamples and exact binding.
 
-The Reasoner dashboard includes a [LAND audit explorer](docs/landcover/AUDIT.md) under **Authorities → LAND → Audit**. Compare catalogs in either direction, inspect coverage and failed peer checks, or measure changes against the frozen Stage 6 and NLCD results.
+Open **Authorities → LAND → Audit** or **Authorities → ECOSYSTEM → Audit** in the Reasoner dashboard. The [LAND explorer](docs/landcover/AUDIT.md) and [ECOSYSTEM explorer](docs/ecosystems/AUDIT.md) show which inventories can satisfy shared dependencies. Compare catalogs in either direction, inspect gaps and export decisions. For GET and EUNIS you can also compare the evidence for two habitats independently of native membership.
 
-The local `imod` configuration selects all five rule catalogs. The [legacy US NLCD pilot](docs/landcover/NLCD.md) has 20 entries under `land.nlcd.us`. Its three uncovered classes and 23 peer failures remain under review. The common requests use `land.dependencies`. Both namespaces require the matching repository codelists for alias resolution.
+Select **Edit & test rule** in Coverage to [try a change](docs/RULE_EDITING.md) against every selected catalog before publishing. The same controls are available for both sides of a comparison. The [terrestrial review](docs/ecosystems/EUNIS_REVIEW_QUEUE.md) documents which EUNIS distinctions have enough evidence for an explicit exclusion.
+
+The local `imod` configuration selects all five rule catalogs. The [legacy US NLCD pilot](docs/landcover/NLCD.md) has 20 entries under `land.nlcd.us`. The [five-catalog review](docs/landcover/PILOT_REVIEW.md) covers all 92 source entries and resolves all 23 NLCD peer gaps. The original measurements remain in the frozen view. The common requests use `land.dependencies`. Both namespaces require the matching repository codelists for alias resolution.
 
 ## Pattern language
 
@@ -268,10 +270,11 @@ identity root and explicitly reviewed interpretations, and rejects a catalog fro
 Draft or absent interpretations do not block source-entry annotations. Catalog IDs are immutable
 within a provider instance; revisions should use new IDs, such as `corine_2018_translation_v1`.
 Sources identify provenance; this API does not attest that a submitted translation is official.
-The no-argument constructor registers the three land-cover rule catalogs, the original CORINE/IGBP
-drafts, the CORINE hierarchy example and the five ecosystem pilots. Select them through
-`catalogs`. See the [ecosystem assessments](docs/ECOSYSTEM_INTEROPERABILITY.md)
-for their source inventory and vocabulary proposal.
+The provider registers the land-cover catalogs, the original entry pilots, the separate typed
+fixtures and the shared ECOSYSTEM dependencies. In ECOSYSTEM `RULES` mode the four pilot IDs
+select full typed inventories. `getEcosystemRuleCatalogs()` returns this view. The
+[ECOSYSTEM dependency guide](docs/ecosystems/README.md) covers scope, source identity,
+the evidence required for each direction and the audit commands.
 `PatternCatalogYaml` loads schema-versioned YAML from a stream or the classpath and rejects unknown
 fields, duplicate keys/codes/primary aliases and malformed types. Schemas 1/2 retain expression syntax
 checks; schema 3 permits annotation-only entries and unparsed draft definitions. Loading is bounded
@@ -579,10 +582,11 @@ is not a release configuration.
 
 The tests cover parser bounds, validation against the proposed vocabulary, source-code identities, all 72 rule-valued aliases, threshold endpoints, policy isolation and directional mediation. The live runner loads the packaged component into a Reasoner, checks its dashboard contribution, and exercises catalog search, resolution and distance over HTTP. [Live verification and replay instructions](docs/landcover/LIVE_REASONER.md)
 
-The ecosystem fixtures check complete source inventories (110 GET, 270 revised-terrestrial EUNIS,
+The legacy ecosystem fixtures check complete source inventories (110 GET, 270 revised-terrestrial EUNIS,
 249 marine EUNIS and 21 legacy inland-water level-3 records), all 69 selected ecosystem aliases,
 separate editions, declared source levels, the 16 review-case references and temporal order/marks.
-The class assessments record the scope and review status of the ecosystem examples.
+The [typed ecosystem tests](docs/ecosystems/README.md) also check 690 native entries,
+151 shared dependencies, explicit native hierarchy links and the directional evidence matrix.
 The exploratory team workbook was read-only; its digest and selected review leads are documented
 in the [WEED assessment](docs/ECOSYSTEM_INTEROPERABILITY.md).
 

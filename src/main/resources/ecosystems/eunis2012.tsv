@@ -1,0 +1,22 @@
+code	level	parent	label	facts	note
+C1.1	3			InlandWater StandingWater Permanent Freshwater Oligotrophic	The oligotrophic class spans lakes, ponds and pools of different sizes.
+C1.2	3			InlandWater StandingWater Permanent Freshwater Mesotrophic	Intermediate nutrient status distinguishes this class across the size range.
+C1.3	3			InlandWater StandingWater Permanent Freshwater Eutrophic	High nutrient status can occur in natural and enriched standing waters.
+C1.4	3			InlandWater StandingWater Permanent Freshwater Dystrophic	Humus-rich water defines this category independently of a simple nutrient gradient.
+C1.5	3			InlandWater StandingWater Permanent SalineOrBrackish	The source groups inland brackish and saline waters without requiring marine influence.
+C1.6	3			InlandWater StandingWater Intermittent	The wet phase covers both regular and irregular temporary basins.
+C1.7	3			InlandWater StandingWater Lake LakeIce	Persistent lake ice may retreat locally. Its persistence describes the ice cover.
+C2.1	3			InlandWater FlowingWater Spring GroundwaterFed	The spring system includes the emergence zone, spring brooks and geysers. Heating is optional.
+C2.2	3			InlandWater FlowingWater Permanent NonTidal FastFlow	Turbulent fast flow is diagnostic across channel sizes and elevations.
+C2.3	3			InlandWater FlowingWater Permanent NonTidal SmoothFlow	Smoother flow is diagnostic without a quantitative current threshold.
+C2.4	3			InlandWater FlowingWater Tidal	Tides reach upstream of the estuary. Salinity and channel dimensions remain open.
+C2.5	3			InlandWater FlowingWater Intermittent	Running water ceases periodically or irregularly.
+C2.6	3			InlandWater FlowingWater Rocky WaterFilm	The habitat is a thin flow over marginal rock beside the channel.
+C3.1	3			InlandWater Wetland Herbaceous HelophyteBed SpeciesRich Transitional LandWaterInterface	Diverse emergent communities may contain more than one height stratum.
+C3.2	3			InlandWater Wetland Herbaceous HelophyteBed SpeciesPoor TallHerbs Transitional LandWaterInterface !CaneFormation	Tall emergents include reeds. The source places cane stands separately.
+C3.3	3			InlandWater Wetland Herbaceous HelophyteBed SpeciesPoor TallHerbs CaneFormation Transitional LandWaterInterface	The tall emergent layer is dominated by canes.
+C3.4	3			InlandWater Wetland Herbaceous SpeciesPoor LowHerbs Transitional LandWaterInterface	Low marginal beds include amphibious vegetation as well as emergents.
+C3.5	3			InlandWater Shore PeriodicExposure Transitional LandWaterInterface EarlySuccession	Repeated exposure permits early colonization. This phase can recur without progressive vegetation change.
+C3.6	3			InlandWater Shore LowCover PeriodicExposure Transitional LandWaterInterface SoftSubstrate|MobileSubstrate	Bare and thinly vegetated shores are both included. Softness and mobility are alternatives.
+C3.7	3			InlandWater Shore LowCover StableSubstrate PeriodicExposure Transitional LandWaterInterface	Stable surfaces may be bare or thinly vegetated. Their lithology is open.
+C3.8	3			InlandWater Humid SprayDependent	The wet microclimate may come from spray or steam. Waterfalls and geothermal sources both qualify.

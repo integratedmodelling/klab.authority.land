@@ -1,0 +1,152 @@
+alias	label	parents	facts	note
+Terrestrial	Terrestrial		Terrestrial	Land is the primary environmental setting of the ecosystem.
+InlandWater	Inland water		InlandWater	Inland surface water, including inland saline water, is the main ecological medium.
+Marine	Marine		Marine	The habitat belongs to a sea or ocean system including its associated shore and ice environments.
+Subterranean	Subterranean		Subterranean	Rock or underground spaces provide a habitat sheltered from sunlight.
+Atmospheric	Atmospheric		Atmospheric	Air above land and water forms the primary ecological medium.
+Transitional	Transitional		Transitional	Processes from more than one major environmental realm jointly shape the habitat.
+LandWaterInterface	Land water interface	Transitional	Transitional LandWaterInterface	Processes from more than one major environmental realm jointly shape the habitat. Terrestrial and inland water processes jointly shape the habitat.
+MarineLandInterface	Marine land interface	Transitional Coastal	Transitional MarineLandInterface Coastal	Processes from more than one major environmental realm jointly shape the habitat. Marine and terrestrial processes jointly shape the coastal habitat. The habitat is situated along the coast and influenced by proximity to the sea.
+InlandMarineInterface	Inland marine interface	Transitional Coastal	Transitional InlandMarineInterface Coastal	Processes from more than one major environmental realm jointly shape the habitat. Inland water and seawater interact in a coastal water body. The habitat is situated along the coast and influenced by proximity to the sea.
+BrackishShoreInterface	Brackish shore interface	Transitional Coastal	Transitional BrackishShoreInterface Coastal	Processes from more than one major environmental realm jointly shape the habitat. Land, inland water and marine processes jointly shape the coastal habitat. The habitat is situated along the coast and influenced by proximity to the sea.
+SubterraneanMarineInterface	Subterranean marine interface	Transitional	Transitional SubterraneanMarineInterface	Processes from more than one major environmental realm jointly shape the habitat. Subsurface passages or cavities interact with the marine environment.
+SubterraneanWaterInterface	Subterranean water interface	Transitional	Transitional SubterraneanWaterInterface	Processes from more than one major environmental realm jointly shape the habitat. Inland waters occupy subsurface passages, cavities or permeable material.
+Cave	Cave		Cave	A cavern in rock provides habitat.
+SubterraneanCave	Subterranean cave	Subterranean Cave	Subterranean Cave	Rock or underground spaces provide a habitat sheltered from sunlight. A cavern in rock provides habitat.
+Coastal	Coastal		Coastal	The habitat is situated along the coast and influenced by proximity to the sea.
+Shore	Shore		Shore	The habitat occupies land or sediment at the edge of a water body.
+CoastalShore	Coastal shore	Coastal Shore	Coastal Shore	The habitat is situated along the coast and influenced by proximity to the sea. The habitat occupies land or sediment at the edge of a water body.
+Beach	Beach	Coastal	Coastal Beach	The habitat is situated along the coast and influenced by proximity to the sea. The shore bears material deposited or reworked by waves.
+Dune	Dune	Coastal	Coastal Dune	The habitat is situated along the coast and influenced by proximity to the sea. Wind deposition forms a mound or ridge of sand.
+CoastalCliff	Coastal cliff	Coastal	Coastal Cliff	The habitat is situated along the coast and influenced by proximity to the sea. A steep exposed face forms the habitat.
+Freshwater	Freshwater		Freshwater	Low concentrations of dissolved salts characterise the water.
+SurfaceFlow	Surface flow	InlandWater	InlandWater FlowingWater	Inland surface water, including inland saline water, is the main ecological medium. Directed flow defines the water regime during wet periods.
+PermanentFlow	Permanent flow	SurfaceFlow	InlandWater FlowingWater Permanent	Inland surface water, including inland saline water, is the main ecological medium. Directed flow defines the water regime during wet periods. The characteristic presence or flow of water persists throughout the year.
+IntermittentFlow	Intermittent flow	SurfaceFlow	InlandWater FlowingWater Intermittent	Inland surface water, including inland saline water, is the main ecological medium. Directed flow defines the water regime during wet periods. Wet and dry phases alternate in the habitat.
+StillInlandWater	Still inland water	InlandWater	InlandWater StandingWater	Inland surface water, including inland saline water, is the main ecological medium. A body of water with little directional flow characterises wet periods.
+PermanentStillWater	Permanent still water	StillInlandWater	InlandWater StandingWater Permanent	Inland surface water, including inland saline water, is the main ecological medium. A body of water with little directional flow characterises wet periods. The characteristic presence or flow of water persists throughout the year.
+StillFreshwater	Still freshwater	Freshwater StillInlandWater	InlandWater StandingWater Freshwater	Inland surface water, including inland saline water, is the main ecological medium. A body of water with little directional flow characterises wet periods. Low concentrations of dissolved salts characterise the water.
+PermanentStillFreshwater	Permanent still freshwater	PermanentStillWater StillFreshwater	InlandWater StandingWater Permanent Freshwater	Inland surface water, including inland saline water, is the main ecological medium. A body of water with little directional flow characterises wet periods. The characteristic presence or flow of water persists throughout the year. Low concentrations of dissolved salts characterise the water.
+IntermittentStillWater	Intermittent still water	StillInlandWater	InlandWater StandingWater Intermittent	Inland surface water, including inland saline water, is the main ecological medium. A body of water with little directional flow characterises wet periods. Wet and dry phases alternate in the habitat.
+SalineInlandWater	Saline inland water	InlandWater	InlandWater SalineOrBrackish	Inland surface water, including inland saline water, is the main ecological medium. The water has brackish or saline concentrations of dissolved salts.
+SalineStillWater	Saline still water	StillInlandWater SalineInlandWater	InlandWater StandingWater SalineOrBrackish	Inland surface water, including inland saline water, is the main ecological medium. A body of water with little directional flow characterises wet periods. The water has brackish or saline concentrations of dissolved salts.
+GroundwaterFed	Groundwater fed		GroundwaterFed	Subsurface discharge supplies the habitat with water.
+Spring	Spring		Spring	Groundwater emerges at the surface and sustains a wet habitat.
+Wetland	Wetland		Wetland	Inundation or substrate saturation strongly influences the ecological community.
+PalustrineWetland	Palustrine wetland	Wetland	Wetland Palustrine	Inundation or substrate saturation strongly influences the ecological community. Marshes, swamps, mires or wet floodplains occupy the transition between land and inland water.
+Marsh	Marsh	Wetland	Marsh	Emergent or low vegetation characterises shallow wet or periodically inundated ground.
+Fen	Fen	Wetland	Fen	Mineral-bearing water sustains a characteristic wetland community of sedges, mosses or related vegetation.
+Bog	Bog	Wetland	Bog	Acid peat accumulates in a mire fed predominantly by precipitation.
+Mire	Mire	Wetland	Mire	Saturation supports a mire community associated with peat formation.
+Peatland	Peatland		Peatland	An accumulated layer of peat characterises the substrate.
+PeatMire	Peat mire	Mire Peatland	Peatland Mire	An accumulated layer of peat characterises the substrate. Saturation supports a mire community associated with peat formation.
+PeatFen	Peat fen	Fen Peatland	Peatland Fen	An accumulated layer of peat characterises the substrate. Mineral-bearing water sustains a characteristic wetland community of sedges, mosses or related vegetation.
+Floodplain	Floodplain		Floodplain	Floodwaters spread across land adjacent to a drainage channel.
+HelophyteBed	Helophyte bed	Herbaceous	HelophyteBed	Rooted emergent plants growing in inundated substrates form extensive stands.
+EmergentWetland	Emergent wetland	Wetland HelophyteBed	Wetland HelophyteBed	Inundation or substrate saturation strongly influences the ecological community. Rooted emergent plants growing in inundated substrates form extensive stands.
+WetlandForest	Wetland forest	Wetland Forest	Wetland Forest	Inundation or substrate saturation strongly influences the ecological community. Trees form a characteristic forest stand.
+WoodedWetland	Wooded wetland	Wetland TreeDominated	Wetland TreeDominated	Inundation or substrate saturation strongly influences the ecological community. Trees dominate the structure of the vegetation.
+MarineBenthic	Marine benthic	Marine	Marine Benthic	The habitat belongs to a sea or ocean system including its associated shore and ice environments. The habitat is associated with the bed of a water body.
+MarinePelagic	Marine pelagic	Marine	Marine Pelagic	The habitat belongs to a sea or ocean system including its associated shore and ice environments. The habitat occupies open water or its surface.
+MarineWaterColumn	Marine water column	Marine	Marine WaterColumn	The habitat belongs to a sea or ocean system including its associated shore and ice environments. The habitat is defined by conditions within the water column.
+MarineShelf	Marine shelf	Marine	Marine Shelf	The habitat belongs to a sea or ocean system including its associated shore and ice environments. The habitat belongs to the shallow marine ecological zone extending from the coast to the shelf break.
+ShelfBed	Shelf bed	MarineBenthic MarineShelf	Marine Benthic Shelf	The habitat belongs to a sea or ocean system including its associated shore and ice environments. The habitat is associated with the bed of a water body. The habitat belongs to the shallow marine ecological zone extending from the coast to the shelf break.
+DeepMarine	Deep marine	Marine	Marine DeepSea	The habitat belongs to a sea or ocean system including its associated shore and ice environments. The habitat belongs to the deep marine environment beyond the shelf zone.
+DeepSeabed	Deep seabed	MarineBenthic DeepMarine	Marine DeepSea Benthic	The habitat belongs to a sea or ocean system including its associated shore and ice environments. The habitat belongs to the deep marine environment beyond the shelf zone. The habitat is associated with the bed of a water body.
+MarineLittoral	Marine littoral	Marine Littoral	Marine Littoral	The habitat belongs to a sea or ocean system including its associated shore and ice environments. The habitat occupies the shore zone at the margin of a water body.
+LittoralBed	Littoral bed	MarineBenthic MarineLittoral	Marine Littoral Benthic	The habitat belongs to a sea or ocean system including its associated shore and ice environments. The habitat occupies the shore zone at the margin of a water body. The habitat is associated with the bed of a water body.
+MarineIce	Marine ice	Marine	Marine MarineIce	The habitat belongs to a sea or ocean system including its associated shore and ice environments. The habitat is associated with ice in a marine environment.
+RockyBed	Rocky bed	MarineBenthic Rocky	Marine Benthic Rocky	The habitat belongs to a sea or ocean system including its associated shore and ice environments. The habitat is associated with the bed of a water body. Rock is the characteristic substrate of the habitat.
+SandyBed	Sandy bed	MarineBenthic Sandy	Marine Benthic Sandy	The habitat belongs to a sea or ocean system including its associated shore and ice environments. The habitat is associated with the bed of a water body. Sand is the characteristic substrate of the habitat.
+MuddyBed	Muddy bed	MarineBenthic	Marine Benthic Muddy	The habitat belongs to a sea or ocean system including its associated shore and ice environments. The habitat is associated with the bed of a water body. Mud is the characteristic substrate of the habitat.
+CoarseBed	Coarse bed	MarineBenthic	Marine Benthic CoarseSediment	The habitat belongs to a sea or ocean system including its associated shore and ice environments. The habitat is associated with the bed of a water body. The dominant substrate consists of coarse sediment such as gravel or pebbles.
+BiogenicBed	Biogenic bed	MarineBenthic BiogenicSubstrate	Marine Benthic BiogenicSubstrate	The habitat belongs to a sea or ocean system including its associated shore and ice environments. The habitat is associated with the bed of a water body. Organisms or their accumulated remains form the habitat substrate.
+SeagrassHabitat	Seagrass habitat		SeagrassHabitat	The habitat is defined by seagrass beds or their persistent biogenic structures.
+Seagrass	Seagrass	SeagrassHabitat	Seagrass	Living seagrasses characterise the habitat.
+MarineSeagrass	Marine seagrass	MarineBenthic Seagrass	Marine Benthic Seagrass	The habitat belongs to a sea or ocean system including its associated shore and ice environments. The habitat is associated with the bed of a water body. Living seagrasses characterise the habitat.
+Cryogenic	Cryogenic		Cryogenic	Extreme cold at high elevation or latitude controls ecosystem processes.
+PerennialSnowOrIce	Perennial snow or ice		PerennialSnowOrIce	Snow or ice persists over the surface across successive years.
+Dryland	Dryland		Dryland	A persistent climatic water deficit gives rise to arid or semi-arid conditions.
+HighMountain	High mountain		HighMountain	The habitat occupies high elevations in a mountain system.
+TerrestrialDryland	Terrestrial dryland	Terrestrial Dryland	Terrestrial Dryland	Land is the primary environmental setting of the ecosystem. A persistent climatic water deficit gives rise to arid or semi-arid conditions.
+WoodyPerennial	Woody perennial		WoodyPerennial	Long-lived woody plants characterise the vegetation.
+TreeDominated	Tree dominated	WoodyPerennial	TreeDominated	Trees dominate the structure of the vegetation.
+ForestOrThicket	Forest or thicket	WoodyPerennial	ForestOrThicket	Trees or dense shrubs form the principal woody vegetation.
+Forest	Forest	ForestOrThicket	Forest	Trees form a characteristic forest stand.
+Woodland	Woodland	WoodyPerennial	Woodland	A stand or grove of trees constitutes the habitat.
+TreeForest	Tree forest	TreeDominated Forest	TreeDominated Forest	Trees dominate the structure of the vegetation. Trees form a characteristic forest stand.
+TerrestrialForest	Terrestrial forest	Terrestrial Forest	Terrestrial Forest	Land is the primary environmental setting of the ecosystem. Trees form a characteristic forest stand.
+ClosedForest	Closed forest	Forest ClosedCanopy	Forest ClosedCanopy	Trees form a characteristic forest stand. The upper vegetation layer forms a substantially continuous canopy.
+TemperateForest	Temperate forest	TemperateOrBorealForest	Forest Temperate	Trees form a characteristic forest stand. The habitat occupies a temperate climatic setting.
+TemperateOrBorealForest	Temperate or boreal forest	Forest	Forest TemperateOrBoreal	Trees form a characteristic forest stand. Climate lies within the temperate or boreal range, including their transition zones.
+BroadleavedForest	Broadleaved forest	Forest	Forest Broadleaved	Trees form a characteristic forest stand. Broad leaves predominate in the woody canopy.
+DeciduousForest	Deciduous forest	Forest	Forest Deciduous	Trees form a characteristic forest stand. Seasonal leaf shedding predominates in the woody canopy.
+EvergreenForest	Evergreen forest	Forest	Forest Evergreen	Trees form a characteristic forest stand. The woody canopy retains a substantial leaf cover year round.
+ConiferForest	Conifer forest	Forest	Forest Coniferous	Trees form a characteristic forest stand. Conifers characterize the woody vegetation.
+BroadleavedDeciduousForest	Broadleaved deciduous forest	BroadleavedForest DeciduousForest	Forest Broadleaved Deciduous	Trees form a characteristic forest stand. Broad leaves predominate in the woody canopy. Seasonal leaf shedding predominates in the woody canopy.
+Shrubland	Shrubland	WoodyPerennial	Shrubland	Shrubs dominate the vegetation.
+Heathland	Heathland		Heathland	Low ericoid or similar shrubs form a heath.
+TerrestrialShrubland	Terrestrial shrubland	Terrestrial Shrubland	Terrestrial Shrubland	Land is the primary environmental setting of the ecosystem. Shrubs dominate the vegetation.
+Herbaceous	Herbaceous		Herbaceous	Herbs or graminoids predominate in the vegetation.
+GrassLayer	Grass layer		GrassLayer	A substantial grass stratum structures the ground vegetation.
+Grassland	Grassland	Herbaceous	Grassland	A grassland community forms the main vegetation or the defining open component of a mosaic.
+Steppe	Steppe		Steppe	Low grass or shrub vegetation forms an open steppe in a dry climate.
+TerrestrialGrassland	Terrestrial grassland	Terrestrial Grassland	Terrestrial Grassland	Land is the primary environmental setting of the ecosystem. A grassland community forms the main vegetation or the defining open component of a mosaic.
+CryptogamDominated	Cryptogam dominated		CryptogamDominated	Lichens, bryophytes or other cryptogams dominate the vegetation.
+Anthropogenic	Anthropogenic		Anthropogenic	Human transformation of land or water is a defining ecological influence.
+Artificial	Artificial	Anthropogenic	Artificial	Human construction or enclosure creates the physical habitat.
+Managed	Managed		Managed	Active human intervention maintains ecosystem conditions or production.
+Cultivated	Cultivated		Cultivated	People establish or tend plants for an intended use.
+Cropland	Cropland	Cultivated	Cropland	The land is cultivated for crop production.
+ManagedCropland	Managed cropland	Managed Cropland	Managed Cropland	Active human intervention maintains ecosystem conditions or production. The land is cultivated for crop production.
+TerrestrialCropland	Terrestrial cropland	Terrestrial Cropland	Terrestrial Cropland	Land is the primary environmental setting of the ecosystem. The land is cultivated for crop production.
+Planted	Planted		Planted	People deliberately establish the vegetation by planting or seeding.
+Plantation	Plantation	Planted	Plantation	A deliberately established stand of perennial woody plants serves a human use.
+ManagedPlantation	Managed plantation	Managed Plantation	Managed Plantation	Active human intervention maintains ecosystem conditions or production. A deliberately established stand of perennial woody plants serves a human use.
+TreePlantation	Tree plantation	TreeDominated Plantation	Plantation TreeDominated	A deliberately established stand of perennial woody plants serves a human use. Trees dominate the structure of the vegetation.
+BuiltEnvironment	Built environment		BuiltEnvironment	Buildings and infrastructure determine the layout and functioning of the habitat.
+SecondaryVegetation	Secondary vegetation		SecondaryVegetation	Vegetation develops following transformation of a previous community.
+FireDependent	Fire dependent		FireDependent	Recurring fire maintains characteristic vegetation structure or composition.
+Tidal	Tidal		Tidal	Tidal processes influence the habitat.
+Rocky	Rocky		Rocky	Rock is the characteristic substrate of the habitat.
+Sandy	Sandy		Sandy	Sand is the characteristic substrate of the habitat.
+BiogenicSubstrate	Biogenic substrate		BiogenicSubstrate	Organisms or their accumulated remains form the habitat substrate.
+Waterlogged	Waterlogged		Waterlogged	Water saturates the substrate for sustained periods.
+SaltTolerant	Salt tolerant		SaltTolerant	Organisms adapted to high salt concentrations characterise the community.
+NaturalOrigin	Natural origin		NaturalOrigin	Natural processes formed the defining habitat feature, even where people have since modified it.
+TropicalOrSubtropical	Tropical or subtropical		TropicalOrSubtropical	Climate lies within the tropical or subtropical range, including their transition zones.
+SeasonalDrought	Seasonal drought		SeasonalDrought	A recurring dry season limits plant water supply.
+Cold	Cold		Cold	Sustained low temperatures constrain the growing season.
+Groundwater	Groundwater		Groundwater	Water held in saturated rock or sediment provides habitat.
+SubmergedStructure	Submerged structure		SubmergedStructure	A built or deposited structure provides habitat below the water surface.
+ArtificialWetland	Artificial wetland	Wetland Artificial	Artificial Wetland	Human construction or enclosure creates the physical habitat. Inundation or substrate saturation strongly influences the ecological community.
+ArtificialMarine	Artificial marine	Marine Artificial	Marine Artificial	The habitat belongs to a sea or ocean system including its associated shore and ice environments. Human construction or enclosure creates the physical habitat.
+ArtificialSubterranean	Artificial subterranean	Subterranean Artificial	Subterranean Artificial	Rock or underground spaces provide a habitat sheltered from sunlight. Human construction or enclosure creates the physical habitat.
+Savanna	Savanna		Savanna	A grass matrix and variable woody cover form a savanna system.
+Aquaculture	Aquaculture		Aquaculture	People cultivate aquatic organisms in the habitat.
+SeagrassOnSand	Seagrass on sand	SandyBed MarineSeagrass	Marine Benthic Seagrass Sandy	The habitat belongs to a sea or ocean system including its associated shore and ice environments. The habitat is associated with the bed of a water body. Living seagrasses characterise the habitat. Sand is the characteristic substrate of the habitat.
+Littoral	Littoral		Littoral	The habitat occupies the shore zone at the margin of a water body.
+CoastalLittoral	Coastal littoral	Coastal Littoral	Littoral Coastal	The habitat occupies the shore zone at the margin of a water body. The habitat is situated along the coast and influenced by proximity to the sea.
+PeriodicExposure	Periodic exposure		PeriodicExposure	Changes in water level repeatedly expose the shore or sediment to air.
+Montane	Montane		Montane	The habitat occurs in mountainous terrain.
+OpenCanopy	Open canopy		OpenCanopy	Substantial gaps separate crowns in the upper vegetation layer.
+Acidic	Acidic		Acidic	Acidic conditions characterise the soil or water.
+Minerotrophic	Minerotrophic		Minerotrophic	Water in contact with mineral soil or rock supplies dissolved nutrients.
+SeaIce	Sea ice		SeaIce	The habitat is associated with ice formed by freezing seawater.
+Abyssal	Abyssal		Abyssal	The habitat occupies the abyssal depth range of the ocean.
+AbyssalBed	Abyssal bed	Abyssal	Benthic Abyssal	The habitat is associated with the bed of a water body. The habitat occupies the abyssal depth range of the ocean.
+Lake	Lake		Lake	A basin holds standing water as a lake or pond when filled.
+Laurophyll	Laurophyll		Laurophyll	Laurel-like foliage characterises the woody canopy.
+LowStature	Low stature		LowStature	A low vegetation profile characterises the plant community.
+NutrientLimited	Nutrient limited		NutrientLimited	Low nutrient supply strongly restricts biological production.
+Humid	Humid		Humid	A humid climate supplies moisture for sustained plant growth.
+LowCover	Low cover		LowCover	Bare ground or sparse vegetation characterises the surface.
+ForestDevelopment	Forest development		ForestDevelopment	The site represents a stage of forest establishment, management or recovery.
+SnowBed	Snow bed		SnowBed	Long-lying snow and late melt shape the local growing season.
+WindExposed	Wind exposed		WindExposed	Strong wind exposure shapes the habitat.
+Volcanic	Volcanic		Volcanic	Lava or other volcanic material characterizes the terrain.
+Intertidal	Intertidal	Tidal PeriodicExposure	Intertidal	Tidal changes in water level cause alternating immersion and exposure.
+ClosedCanopy	Closed canopy		ClosedCanopy	The upper vegetation layer forms a substantially continuous canopy.
+EarlySuccession	Early succession		EarlySuccession	The community is in an early stage of establishment or recovery.
+FloodProne	Flood prone		FloodProne	The site is susceptible to inundation.
+GroundwaterWetland	Groundwater wetland	GroundwaterFed Wetland	GroundwaterFed Wetland	Subsurface discharge supplies the habitat with water. Inundation or substrate saturation strongly influences the ecological community.

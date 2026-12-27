@@ -10,15 +10,18 @@ const dashboard = resolve(root, process.env.KLAB_DASHBOARD_UI || "../klab-servic
 const host = createRequire(resolve(dashboard, "package.json"));
 const { parse, compileScript, compileStyle } = host("@vue/compiler-sfc");
 const { rolldown } = await import(pathToFileURL(host.resolve("rolldown")).href);
-const filename = "LandAudit.vue";
-const input = resolve(root,"src/main/webui",filename);
-const id = "data-v-land-audit";
+const components = new Map(["LandAudit","RuleEditor","RuleCondition"].map(name=>
+  [resolve(root,"src/main/webui",name+".vue"),name]));
+const input = resolve(root,"src/main/webui/LandAudit.vue");
 const bundle = await rolldown({
   input, external:["vue"], cwd:root,
   plugins:[{
     name:"land-audit",
     load(path) {
-      if (resolve(path) !== input) return;
+      const name = components.get(resolve(path));
+      if(!name) return;
+      const filename = name+".vue";
+      const id = "data-v-"+name.replace(/([a-z])([A-Z])/g,"$1-$2").toLowerCase();
       const source = readFileSync(path,"utf8").replaceAll("\r\n","\n");
       const {descriptor,errors} = parse(source,{filename});
       if(errors.length) throw Error(errors.join("\n"));

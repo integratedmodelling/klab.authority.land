@@ -1,0 +1,8 @@
+private namespace example.land.membership version 1.0;
+
+private model type of land.dependencies:Trees named shared_cover
+    observing type of land:LandCover named cover
+    lookup (cover, ?) into
+    ===
+        land.dependencies:Trees | land.dependencies:Trees
+    ===;
