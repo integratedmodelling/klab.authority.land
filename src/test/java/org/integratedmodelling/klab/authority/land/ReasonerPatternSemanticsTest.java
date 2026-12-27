@@ -66,9 +66,10 @@ class ReasonerPatternSemanticsTest {
     assertEquals(4, checks.get());
   }
 
-  @Test void comparisonViewReusesOnlySealedCatalogPairsOnTheHabitatBearer() {
+  @Test void comparisonViewSeparatesAdmittedBearersAndNeverMemoizesUnknownReferences() {
     var comparisons = new AtomicLong();
     var implications = new AtomicLong();
+    var distances = new AtomicLong();
     var host = proxy(Reasoner.class, (object, method, args) -> switch (method.getName()) {
       case "resolveConcept" -> concept((String) args[0], SemanticType.IDENTITY);
       case "satisfiable" -> true;
@@ -78,8 +79,9 @@ class ReasonerPatternSemanticsTest {
       }
       case "entailsAttributedPredicate" -> {
         implications.incrementAndGet();
-        yield false;
+        yield ((Concept) args[2]).getUrn().equals("land:CoverPatch");
       }
+      case "assertedDistance" -> { distances.incrementAndGet(); yield 3; }
       default -> throw new UnsupportedOperationException(method.getName());
     });
     var actor = new ReasonerPatternSemantics(host, "imod");
@@ -87,23 +89,28 @@ class ReasonerPatternSemanticsTest {
     actor.validate(tree, PatternSemantics.Role.IDENTITY);
     actor.validate(cover, PatternSemantics.Role.IDENTITY);
     actor.isConcreteBearer(habitat);
+    actor.isConcreteBearer("land:CoverPatch");
     actor.isConcreteBearer("earth:Region");
     assertSame(actor, actor.comparisonView());
     actor.sealCatalog();
     var view = actor.comparisonView();
     for (int i = 0; i < 2; i++) {
       assertEquals(PatternSemantics.Relation.NARROWER, view.relate(tree, cover));
+      assertEquals(PatternSemantics.Relation.BROADER, view.relate(cover, tree));
+      assertEquals(3, view.refinementDistance(tree, cover));
       assertFalse(view.impliesAttributedPredicate(tree, cover, habitat));
+      assertTrue(view.impliesAttributedPredicate(tree, cover, "land:CoverPatch"));
     }
     assertEquals(2, comparisons.get()); // is(a,b), is(b,a)
-    assertEquals(1, implications.get());
+    assertEquals(2, implications.get());
+    assertEquals(1, distances.get());
     for (int i = 0; i < 2; i++) {
       view.relate(tree, "land:Other");
       view.impliesAttributedPredicate(tree, "land:Other", habitat);
       view.impliesAttributedPredicate(tree, cover, "earth:Region");
     }
     assertEquals(6, comparisons.get());
-    assertEquals(5, implications.get());
+    assertEquals(6, implications.get());
   }
 
   @Test void validatesRolesAndCanonicalizesAliasesThroughReasoner() {
@@ -148,7 +155,7 @@ class ReasonerPatternSemanticsTest {
     assertNull(semantics.negatedAttribute("test:Cover"));
   }
 
-  @Test void candidateMustReplayEveryJointEvenWhenTheActorCanPredeclareIt() {
+  private static List<Class<?>> candidateInterfaces() {
     var types = new ArrayList<Class<?>>();
     types.add(Reasoner.class);
     try {
@@ -156,6 +163,81 @@ class ReasonerPatternSemanticsTest {
     } catch (ClassNotFoundException legacy) {
       // The released API has only the eager builder. Exercise the same admission on both.
     }
+    return types;
+  }
+
+  @Test void onlyNamedPositiveSingletonsAreStagedAndBothChecksStillRun() {
+    var types = candidateInterfaces();
+    boolean batching = types.size() == 2;
+    var patch = "land:CoverPatch";
+    var trait = concept("land:Wooded", SemanticType.ATTRIBUTE);
+    for (int staged : List.of(0, 1)) {
+      var events = new ArrayList<String>();
+      var built = proxy(Observable.class, (o, m, args) -> false);
+      var builder = proxy(Observable.Builder.class, (o, m, args) -> switch (m.getName()) {
+        case "withTrait" -> {
+          assertSame(trait, ((List<?>) args[0]).getFirst());
+          yield o;
+        }
+        case "buildObservable" -> { events.add("build"); yield built; }
+        default -> throw new UnsupportedOperationException(m.getName());
+      });
+      var base = proxy(Observable.class, (o, m, args) -> switch (m.getName()) {
+        case "builder" -> builder;
+        default -> throw new UnsupportedOperationException(m.getName());
+      });
+      var host = (Reasoner) Proxy.newProxyInstance(Reasoner.class.getClassLoader(),
+          types.toArray(Class<?>[]::new), (o, m, args) -> switch (m.getName()) {
+        case "resolveConcept" -> switch ((String) args[0]) {
+          case "land:CoverPatch" -> concept(patch, SemanticType.SUBJECT);
+          case "land:Use" -> concept("land:Use", SemanticType.ROLE);
+          default -> trait;
+        };
+        case "serviceScope" -> null;
+        case "resolveObservable" -> {
+          var text = (String) args[0];
+          if (patch.equals(text)) yield base;
+          events.add(text);
+          // A staged builder cannot rescue a rejected textual interpretation.
+          yield staged == 1 && text.startsWith("land:Wooded ") ? null : built;
+        }
+        case "predeclareAttributions" -> {
+          var hints = (List<?>) args[0];
+          assertEquals(1, hints.size());
+          assertSame(builder, hints.getFirst());
+          events.add("stage");
+          yield staged;
+        }
+        case "directTraits" -> { assertSame(built, args[0]); yield List.of(trait); }
+        case "satisfiable" -> true;
+        default -> throw new UnsupportedOperationException(m.getName());
+      });
+      var actor = new ReasonerPatternSemantics(host, "imod");
+      actor.beginJointChecks();
+      actor.validateTyped("land:Wooded", "ATTRIBUTE");
+      actor.validateTyped("land:Use", "ROLE");
+      actor.validateAttribution(patch, List.of("land:Use"));
+      actor.validateAttribution(patch, List.of("not land:Wooded"));
+      assertEquals(List.of("land:Use " + patch, "not land:Wooded " + patch), events);
+      events.clear();
+      Runnable validate = () -> {
+        for (int i = 0; i < 2; i++) actor.validateAttribution(patch, List.of("land:Wooded"));
+        actor.finishJointChecks();
+      };
+      if (staged == 0) {
+        validate.run();
+        actor.sealCatalog();
+      } else {
+        assertThrows(IllegalArgumentException.class, validate::run);
+        if (batching) assertThrows(IllegalStateException.class, actor::sealCatalog);
+      }
+      assertEquals(batching ? List.of("stage", "build", "land:Wooded " + patch)
+          : List.of("land:Wooded " + patch), events);
+    }
+  }
+
+  @Test void candidateMustReplayEveryJointEvenWhenTheActorCanPredeclareIt() {
+    var types = candidateInterfaces();
     boolean batching = types.size() == 2;
     var events = new ArrayList<String>();
     var joints = new java.util.IdentityHashMap<Observable, List<Concept>>();
@@ -299,6 +381,57 @@ class ReasonerPatternSemanticsTest {
     revision.incrementAndGet();
     assertThrows(IllegalStateException.class,
         () -> semantics.isAreaFractionSubset("land:RockFraction", "land:BarrenFraction"));
+  }
+
+  @Test void comparisonChecksTheAdmittedQualityConceptAndDiagnosticOppositeOncePerView() {
+    var qualityCalls = new AtomicLong();
+    var negations = new AtomicLong();
+    var host = proxy(Reasoner.class, (o, m, args) -> switch (m.getName()) {
+      case "resolveObservable" -> proxy(Observable.class, (value, method, parameters) -> switch (method.getName()) {
+        case "getUrn" -> args[0];
+        case "is" -> parameters[0] == SemanticType.QUALITY;
+        case "getArtifactType" -> org.integratedmodelling.klab.api.knowledge.Artifact.Type.NUMBER;
+        default -> throw new UnsupportedOperationException(method.getName());
+      });
+      case "resolveConcept" -> {
+        String name = (String) args[0];
+        boolean use = name.equals("land:Industrial");
+        if (!use) qualityCalls.incrementAndGet();
+        yield proxy(Concept.class, (c, method, parameters) -> switch (method.getName()) {
+          case "getUrn" -> name;
+          case "is" -> use ? parameters[0] == SemanticType.ATTRIBUTE || parameters[0] == SemanticType.DENIABLE
+              : parameters[0] == SemanticType.QUALITY;
+          case "getMetadata" -> use ? Metadata.create(RuleSemantics.DIAGNOSTIC_USE, "true")
+              : Metadata.create(PatternSemantics.AREA_FRACTION_SUBSET_OF, "land:Total", "odo:unit", "1");
+          default -> throw new UnsupportedOperationException(method.getName());
+        });
+      }
+      case "satisfiable" -> true;
+      case "negated" -> {
+        negations.incrementAndGet();
+        yield concept("land:OtherUse", SemanticType.ATTRIBUTE);
+      }
+      default -> throw new UnsupportedOperationException(m.getName());
+    });
+    var actor = new ReasonerPatternSemantics(host, "imod");
+    actor.validateTyped("land:Industrial", "ATTRIBUTE");
+    actor.validateObservable("land:Partial");
+    actor.validateObservable("land:Total");
+    actor.sealCatalog();
+    var view = actor.comparisonView();
+    for (int i = 0; i < 2; i++) {
+      assertTrue(view.isAreaFractionSubset("land:Partial", "land:Total"));
+      assertTrue(view.isDiagnosticFinding("land:Industrial"));
+    }
+    assertEquals(2, qualityCalls.get());
+    assertEquals(1, negations.get());
+    // Unadmitted expressions and validating an actual denial must still be checked every time.
+    for (int i = 0; i < 2; i++) {
+      assertTrue(view.isAreaFractionSubset("land:Unadmitted", "land:Total"));
+      assertNotNull(view.negatedAttribute("land:Industrial"));
+    }
+    assertEquals(4, qualityCalls.get());
+    assertEquals(3, negations.get());
   }
 
   @Test void contextualAttributionUsesResolvedConceptsAndRejectsAbstractOrStaleBearers() {

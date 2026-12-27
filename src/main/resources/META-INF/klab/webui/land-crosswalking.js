@@ -1,4 +1,4 @@
-// Generated from LandCrosswalking.vue · SHA-256 a9522b6a281c682ab5568759b3e49ac6719772abc7b9262abcc32618c5e06347
+// Generated from LandCrosswalking.vue · SHA-256 680c1f806848abbbc6fde02a810c43863b2328d8060ffb049deeccf69986b1db
 import { createElementVNode as _createElementVNode, Teleport as _Teleport, openBlock as _openBlock, createBlock as _createBlock, createElementBlock as _createElementBlock, createCommentVNode as _createCommentVNode, renderList as _renderList, Fragment as _Fragment, toDisplayString as _toDisplayString, createTextVNode as _createTextVNode, vModelSelect as _vModelSelect, withDirectives as _withDirectives, vModelCheckbox as _vModelCheckbox, vModelText as _vModelText, normalizeClass as _normalizeClass } from "vue"
 
 const _hoisted_1 = { class: "lcw" }
@@ -92,55 +92,60 @@ const _hoisted_48 = {
   role: "status"
 }
 const _hoisted_49 = {
-  class: "legend",
-  "aria-label": "Match legend"
-}
-const _hoisted_50 = {
   key: 2,
   role: "status"
 }
+const _hoisted_50 = { key: 3 }
 const _hoisted_51 = {
-  key: 3,
-  role: "status"
+  class: "legend",
+  "aria-label": "Match legend"
 }
 const _hoisted_52 = {
   key: 4,
+  role: "status"
+}
+const _hoisted_53 = {
+  key: 5,
+  role: "status"
+}
+const _hoisted_54 = {
+  key: 6,
   class: "grid-scroll",
   tabindex: "0",
   role: "region",
   "aria-label": "Crosswalk comparison matrix"
 }
-const _hoisted_53 = { scope: "row" }
-const _hoisted_54 = ["title", "aria-label", "onClick"]
-const _hoisted_55 = { class: "pagers" }
-const _hoisted_56 = ["aria-label"]
-const _hoisted_57 = ["disabled", "aria-label", "onClick"]
-const _hoisted_58 = ["disabled", "aria-label", "onClick"]
-const _hoisted_59 = { class: "heading" }
-const _hoisted_60 = {
+const _hoisted_55 = { scope: "row" }
+const _hoisted_56 = ["title", "aria-label", "onClick"]
+const _hoisted_57 = { class: "pagers" }
+const _hoisted_58 = ["aria-label"]
+const _hoisted_59 = ["disabled", "aria-label", "onClick"]
+const _hoisted_60 = ["disabled", "aria-label", "onClick"]
+const _hoisted_61 = { class: "heading" }
+const _hoisted_62 = {
   key: 0,
   role: "alert"
 }
-const _hoisted_61 = {
+const _hoisted_63 = {
   key: 1,
   role: "status"
 }
-const _hoisted_62 = { key: 0 }
-const _hoisted_63 = { key: 0 }
-const _hoisted_64 = { key: 1 }
-const _hoisted_65 = { key: 2 }
-const _hoisted_66 = { class: "directions" }
-const _hoisted_67 = { key: 1 }
-const _hoisted_68 = { key: 2 }
-const _hoisted_69 = { key: 0 }
-const _hoisted_70 = { key: 3 }
-const _hoisted_71 = { key: 4 }
-const _hoisted_72 = { class: "rule-text" }
-const _hoisted_73 = { class: "rule-text" }
-const _hoisted_74 = { key: 2 }
-const _hoisted_75 = ["href"]
+const _hoisted_64 = { key: 0 }
+const _hoisted_65 = { key: 0 }
+const _hoisted_66 = { key: 1 }
+const _hoisted_67 = { key: 2 }
+const _hoisted_68 = { class: "directions" }
+const _hoisted_69 = { key: 1 }
+const _hoisted_70 = { key: 2 }
+const _hoisted_71 = { key: 0 }
+const _hoisted_72 = { key: 3 }
+const _hoisted_73 = { key: 4 }
+const _hoisted_74 = { class: "rule-text" }
+const _hoisted_75 = { class: "rule-text" }
+const _hoisted_76 = { key: 2 }
+const _hoisted_77 = ["href"]
 
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from "vue";
 
 
 const Crosswalking = {
@@ -151,7 +156,7 @@ const Crosswalking = {
 const props = __props;
 const info = ref(null), draft = ref(null), matrix = ref(null), detail = ref(null), selected = ref(null);
 const appliedPolicy = ref(null), pendingPolicy = ref(null), policyError = ref("");
-const summary = ref(null), summaryError = ref(false);
+const summary = ref(null), summaryError = ref(false), counting = ref(false);
 const sourceId = ref(""), targetId = ref(""), basis = ref("binding"), profileId = ref("");
 const sourceFilter = ref(""), targetFilter = ref(""), rowStart = ref(0), columnStart = ref(0);
 const hideUnknown = ref(false), assumeCommonEvidence = ref(false);
@@ -159,6 +164,7 @@ const error = ref(""), detailError = ref(""), loading = ref(false), describing =
 const full = ref(false), fullDialog = ref(null), expandButton = ref(null), detailDialog = ref(null);
 let sequence = 0, descriptorRequest, matrixRequest, detailRequest, timer, refreshTimer, channel, disposed = false;
 let summaryRequest, summaryKey;
+let active = true;
 const clone = value => JSON.parse(JSON.stringify(value));
 const providerId = catalog => catalog.providerId ?? catalog.id;
 const catalog = id => info.value?.catalogs.find(c => providerId(c) === id);
@@ -267,6 +273,7 @@ function clearSummary() {
   summaryRequest?.abort();
   summaryKey = undefined;
   summary.value = null;
+  counting.value = false;
   summaryError.value = false;
 }
 async function loadSummary() {
@@ -275,6 +282,7 @@ async function loadSummary() {
   if (key === summaryKey && !summaryError.value) return;
   clearSummary();
   summaryKey = key;
+  counting.value = true;
   const expectedFingerprint = matrix.value.policyFingerprint;
   const request = summaryRequest = new AbortController();
   try {
@@ -292,9 +300,12 @@ async function loadSummary() {
       clearSummary();
       queueRefresh();
     } else summaryError.value = true;
+  } finally {
+    if (request === summaryRequest) counting.value = false;
   }
 }
 function schedule() {
+  if (!active) return;
   clearMatrix();
   if (disposed || describing.value || !info.value) return;
   error.value = "";
@@ -315,7 +326,15 @@ function schedule() {
       }
       matrix.value = result;
       remember();
-      void loadSummary();
+      // Counting other pages can take longer than the matrix itself. Only do that
+      // when requested. A complete single page already contains both decisions.
+      const total = result.source.total * result.target.total;
+      const cells = result.cells.flat();
+      if (cells.length === total) {
+        summaryKey = JSON.stringify(summaryQuery(appliedPolicy.value));
+        summary.value = { pairCount: total, nonUnknownCount: cells.filter(cell =>
+          cell.forward.status !== "UNKNOWN" || cell.reverse.status !== "UNKNOWN").length };
+      }
     } catch (e) {
       if (current !== sequence || disposed) return;
       if (String(e.message).startsWith("409")) { queueRefresh(); return; }
@@ -351,7 +370,7 @@ function resetPolicy() {
   else remember();
 }
 async function refresh() {
-  if (disposed || !props.binding) return;
+  if (disposed || !active || !props.binding) return;
   descriptorRequest?.abort();
   const request = descriptorRequest = new AbortController();
   describing.value = true;
@@ -383,7 +402,7 @@ async function refresh() {
   }
 }
 function queueRefresh() {
-  if (disposed || document.hidden) return;
+  if (disposed || !active || document.hidden) return;
   describing.value = true;
   clearMatrix();
   descriptorRequest?.abort();
@@ -404,6 +423,20 @@ onMounted(() => {
     channel = new BroadcastChannel("klab-authority-definitions");
     channel.onmessage = event => changed(event.data);
   } catch { /* Reopening or focusing the page also checks for published edits. */ }
+});
+// KeepAlive removes the panel without unmounting it. Do not compare thousands
+// of hidden pairs on every focus event while the user is in Search or Audit.
+onDeactivated(() => {
+  active = false;
+  clearTimeout(refreshTimer);
+  descriptorRequest?.abort();
+  clearMatrix();
+  clearSummary();
+});
+onActivated(() => {
+  if (active) return;
+  active = true;
+  void refresh();
 });
 onBeforeUnmount(() => {
   disposed = true;
@@ -853,8 +886,18 @@ return (_ctx, _cache) => {
                       onClick: loadSummary
                     }, "Retry count")
                   ]))
-                : (_openBlock(), _createElementBlock("p", _hoisted_48, _toDisplayString(summary.value ? `${summary.value.nonUnknownCount.toLocaleString()} of ${summary.value.pairCount.toLocaleString()} pairs with a non-UNKNOWN result across all pages.` : 'Counting comparisons across all pages…'), 1 /* TEXT */)),
-              _createElementVNode("div", _hoisted_49, [
+                : (summary.value)
+                  ? (_openBlock(), _createElementBlock("p", _hoisted_48, _toDisplayString(summary.value.nonUnknownCount.toLocaleString()) + " of " + _toDisplayString(summary.value.pairCount.toLocaleString()) + " pairs with a non-UNKNOWN result across all pages.", 1 /* TEXT */))
+                  : (counting.value)
+                    ? (_openBlock(), _createElementBlock("p", _hoisted_49, "Counting comparisons across all pages…"))
+                    : (_openBlock(), _createElementBlock("p", _hoisted_50, [
+                        _createTextVNode(_toDisplayString((matrix.value.source.total * matrix.value.target.total).toLocaleString()) + " pairs across all pages. ", 1 /* TEXT */),
+                        _createElementVNode("button", {
+                          type: "button",
+                          onClick: loadSummary
+                        }, "Count results across all pages")
+                      ])),
+              _createElementVNode("div", _hoisted_51, [
                 (_openBlock(), _createElementBlock(_Fragment, null, _renderList(symbols, ([symbol,label], key) => {
                   return _createElementVNode("span", { key: key }, [
                     _createElementVNode("b", {
@@ -865,10 +908,10 @@ return (_ctx, _cache) => {
                 }), 64 /* STABLE_FRAGMENT */))
               ]),
               (!matrix.value.source.total || !matrix.value.target.total)
-                ? (_openBlock(), _createElementBlock("p", _hoisted_50, "No classes match the selected filters."))
+                ? (_openBlock(), _createElementBlock("p", _hoisted_52, "No classes match the selected filters."))
                 : (!visibleMatrix.value.rows.length)
-                  ? (_openBlock(), _createElementBlock("p", _hoisted_51, "All comparisons on this page are unknown in both directions."))
-                  : (_openBlock(), _createElementBlock("div", _hoisted_52, [
+                  ? (_openBlock(), _createElementBlock("p", _hoisted_53, "All comparisons on this page are unknown in both directions."))
+                  : (_openBlock(), _createElementBlock("div", _hoisted_54, [
                       _createElementVNode("table", null, [
                         _cache[44] || (_cache[44] = _createElementVNode("caption", { class: "sr" }, "Rows are source classes. Columns are target classes. Select a comparison for its evidence in both directions.", -1 /* CACHED */)),
                         _createElementVNode("thead", null, [
@@ -894,7 +937,7 @@ return (_ctx, _cache) => {
                             return (_openBlock(), _createElementBlock("tr", {
                               key: s.code
                             }, [
-                              _createElementVNode("th", _hoisted_53, [
+                              _createElementVNode("th", _hoisted_55, [
                                 _createElementVNode("code", null, _toDisplayString(s.code), 1 /* TEXT */),
                                 _createTextVNode(_toDisplayString(s.label), 1 /* TEXT */)
                               ]),
@@ -910,7 +953,7 @@ return (_ctx, _cache) => {
                                         title: cellLabel(s,t,verdict),
                                         "aria-label": cellLabel(s,t,verdict),
                                         onClick: $event => (inspect(s,t))
-                                      }, _toDisplayString(symbols[kind][0]), 11 /* TEXT, CLASS, PROPS */, _hoisted_54))
+                                      }, _toDisplayString(symbols[kind][0]), 11 /* TEXT, CLASS, PROPS */, _hoisted_56))
                                     : _createCommentVNode("v-if", true)
                                 ]))
                               }), 128 /* KEYED_FRAGMENT */))
@@ -919,7 +962,7 @@ return (_ctx, _cache) => {
                         ])
                       ])
                     ])),
-              _createElementVNode("div", _hoisted_55, [
+              _createElementVNode("div", _hoisted_57, [
                 (_openBlock(), _createElementBlock(_Fragment, null, _renderList(['source','target'], (axis) => {
                   return _createElementVNode("nav", {
                     key: axis,
@@ -930,13 +973,13 @@ return (_ctx, _cache) => {
                       disabled: !matrix.value[axis].offset,
                       "aria-label": 'Previous '+axis+' classes',
                       onClick: $event => (move(axis,-1))
-                    }, "‹", 8 /* PROPS */, _hoisted_57),
+                    }, "‹", 8 /* PROPS */, _hoisted_59),
                     _createElementVNode("button", {
                       disabled: matrix.value[axis].offset+matrix.value[axis].limit >= matrix.value[axis].total,
                       "aria-label": 'Next '+axis+' classes',
                       onClick: $event => (move(axis,1))
-                    }, "›", 8 /* PROPS */, _hoisted_58)
-                  ], 8 /* PROPS */, _hoisted_56)
+                    }, "›", 8 /* PROPS */, _hoisted_60)
+                  ], 8 /* PROPS */, _hoisted_58)
                 }), 64 /* STABLE_FRAGMENT */))
               ])
             ], 64 /* STABLE_FRAGMENT */))
@@ -950,7 +993,7 @@ return (_ctx, _cache) => {
         }, [
           (selected.value)
             ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [
-                _createElementVNode("header", _hoisted_59, [
+                _createElementVNode("header", _hoisted_61, [
                   _createElementVNode("h3", null, _toDisplayString(selected.value.source.label) + " / " + _toDisplayString(selected.value.target.label), 1 /* TEXT */),
                   _createElementVNode("button", {
                     type: "button",
@@ -959,22 +1002,22 @@ return (_ctx, _cache) => {
                   }, "Close")
                 ]),
                 (detailError.value)
-                  ? (_openBlock(), _createElementBlock("p", _hoisted_60, _toDisplayString(detailError.value), 1 /* TEXT */))
+                  ? (_openBlock(), _createElementBlock("p", _hoisted_62, _toDisplayString(detailError.value), 1 /* TEXT */))
                   : (!detail.value)
-                    ? (_openBlock(), _createElementBlock("p", _hoisted_61, "Reading comparison evidence…"))
+                    ? (_openBlock(), _createElementBlock("p", _hoisted_63, "Reading comparison evidence…"))
                     : (_openBlock(), _createElementBlock(_Fragment, { key: 2 }, [
                         (detail.value.basis === 'harmonized')
-                          ? (_openBlock(), _createElementBlock("section", _hoisted_62, [
+                          ? (_openBlock(), _createElementBlock("section", _hoisted_64, [
                               _createElementVNode("h4", null, "Harmonized meaning · " + _toDisplayString(detail.value.harmonizedProfile?.label), 1 /* TEXT */),
                               (detail.value.harmonizedProfile)
-                                ? (_openBlock(), _createElementBlock("p", _hoisted_63, "Profile " + _toDisplayString(detail.value.harmonizedProfile.id) + " · " + _toDisplayString(detail.value.harmonizedProfile.revision), 1 /* TEXT */))
+                                ? (_openBlock(), _createElementBlock("p", _hoisted_65, "Profile " + _toDisplayString(detail.value.harmonizedProfile.id) + " · " + _toDisplayString(detail.value.harmonizedProfile.revision), 1 /* TEXT */))
                                 : _createCommentVNode("v-if", true),
                               _createElementVNode("p", null, _toDisplayString(detail.value.assumeCommonEvidence ? 'Illustration with shared evidence assumed. No observations were checked.' : 'Common evidence is not established.'), 1 /* TEXT */),
                               (detail.value.nativeExact)
-                                ? (_openBlock(), _createElementBlock("p", _hoisted_64, "Native exact comparison: " + _toDisplayString(detail.value.nativeExact.status) + ".", 1 /* TEXT */))
+                                ? (_openBlock(), _createElementBlock("p", _hoisted_66, "Native exact comparison: " + _toDisplayString(detail.value.nativeExact.status) + ".", 1 /* TEXT */))
                                 : _createCommentVNode("v-if", true),
                               (detail.value.sourceProjection || detail.value.targetProjection)
-                                ? (_openBlock(), _createElementBlock("details", _hoisted_65, [
+                                ? (_openBlock(), _createElementBlock("details", _hoisted_67, [
                                     _cache[45] || (_cache[45] = _createElementVNode("summary", null, "Projection pins and native conditions retained", -1 /* CACHED */)),
                                     (_openBlock(), _createElementBlock(_Fragment, null, _renderList(['source','target'], (axis) => {
                                       return _createElementVNode("section", { key: axis }, [
@@ -995,7 +1038,7 @@ return (_ctx, _cache) => {
                                 : _createCommentVNode("v-if", true)
                             ]))
                           : _createCommentVNode("v-if", true),
-                        _createElementVNode("div", _hoisted_66, [
+                        _createElementVNode("div", _hoisted_68, [
                           (_openBlock(), _createElementBlock(_Fragment, null, _renderList(['forward','reverse'], (key) => {
                             return _createElementVNode("section", { key: key }, [
                               _createElementVNode("h4", null, _toDisplayString(key === 'forward' ? 'Source → target' : 'Target → source'), 1 /* TEXT */),
@@ -1034,16 +1077,16 @@ return (_ctx, _cache) => {
                           }), 64 /* STABLE_FRAGMENT */))
                         ]),
                         (extraEvidence.value.length || detail.value.quantitativeStatus)
-                          ? (_openBlock(), _createElementBlock("h4", _hoisted_67, "Comparison evidence"))
+                          ? (_openBlock(), _createElementBlock("h4", _hoisted_69, "Comparison evidence"))
                           : _createCommentVNode("v-if", true),
                         (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(extraEvidence.value, (text) => {
                           return (_openBlock(), _createElementBlock("p", { key: text }, _toDisplayString(text), 1 /* TEXT */))
                         }), 128 /* KEYED_FRAGMENT */)),
                         (detail.value.sourceAdvisory?.length || detail.value.targetAdvisory?.length)
-                          ? (_openBlock(), _createElementBlock("details", _hoisted_68, [
+                          ? (_openBlock(), _createElementBlock("details", _hoisted_70, [
                               _cache[47] || (_cache[47] = _createElementVNode("summary", null, "Worldview advisory quantities", -1 /* CACHED */)),
                               (detail.value.nativeExact)
-                                ? (_openBlock(), _createElementBlock("p", _hoisted_69, "Native exact comparison: " + _toDisplayString(detail.value.nativeExact.status) + ".", 1 /* TEXT */))
+                                ? (_openBlock(), _createElementBlock("p", _hoisted_71, "Native exact comparison: " + _toDisplayString(detail.value.nativeExact.status) + ".", 1 /* TEXT */))
                                 : _createCommentVNode("v-if", true),
                               _createElementVNode("ul", null, [
                                 (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(detail.value.sourceAdvisory, (reason) => {
@@ -1060,7 +1103,7 @@ return (_ctx, _cache) => {
                             ]))
                           : _createCommentVNode("v-if", true),
                         (detail.value.quantitativeStatus)
-                          ? (_openBlock(), _createElementBlock("p", _hoisted_70, "Quantitative overlap · " + _toDisplayString(bounds(detail.value.overlap)) + " (" + _toDisplayString(detail.value.overlapDecision) + ")", 1 /* TEXT */))
+                          ? (_openBlock(), _createElementBlock("p", _hoisted_72, "Quantitative overlap · " + _toDisplayString(bounds(detail.value.overlap)) + " (" + _toDisplayString(detail.value.overlapDecision) + ")", 1 /* TEXT */))
                           : _createCommentVNode("v-if", true),
                         (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(detail.value.thresholds, (t) => {
                           return (_openBlock(), _createElementBlock("p", {
@@ -1073,7 +1116,7 @@ return (_ctx, _cache) => {
                           }, _toDisplayString(s.context.interpretation) + " · " + _toDisplayString(s.context.measure) + " · overlap " + _toDisplayString(bounds(s.overlap)), 1 /* TEXT */))
                         }), 128 /* KEYED_FRAGMENT */)),
                         (detail.value.quantitativeReasons?.length)
-                          ? (_openBlock(), _createElementBlock("details", _hoisted_71, [
+                          ? (_openBlock(), _createElementBlock("details", _hoisted_73, [
                               _cache[48] || (_cache[48] = _createElementVNode("summary", null, "Quantitative method", -1 /* CACHED */)),
                               _createElementVNode("ul", null, [
                                 (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(detail.value.quantitativeReasons, (reason) => {
@@ -1091,7 +1134,7 @@ return (_ctx, _cache) => {
                                   _cache[49] || (_cache[49] = _createElementVNode("p", { class: "rule-label" }, [
                                     _createElementVNode("strong", null, "Cover pattern")
                                   ], -1 /* CACHED */)),
-                                  _createElementVNode("pre", _hoisted_72, [
+                                  _createElementVNode("pre", _hoisted_74, [
                                     _createElementVNode("code", null, _toDisplayString(detail.value[axis].formattedComposition ?? detail.value[axis].composition), 1 /* TEXT */)
                                   ])
                                 ], 64 /* STABLE_FRAGMENT */))
@@ -1101,13 +1144,13 @@ return (_ctx, _cache) => {
                                   _cache[50] || (_cache[50] = _createElementVNode("p", { class: "rule-label" }, [
                                     _createElementVNode("strong", null, "Criteria")
                                   ], -1 /* CACHED */)),
-                                  _createElementVNode("pre", _hoisted_73, [
+                                  _createElementVNode("pre", _hoisted_75, [
                                     _createElementVNode("code", null, _toDisplayString(detail.value[axis].criteria), 1 /* TEXT */)
                                   ])
                                 ], 64 /* STABLE_FRAGMENT */))
                               : _createCommentVNode("v-if", true),
                             (detail.value[axis].rationale)
-                              ? (_openBlock(), _createElementBlock("p", _hoisted_74, [
+                              ? (_openBlock(), _createElementBlock("p", _hoisted_76, [
                                   _cache[51] || (_cache[51] = _createElementVNode("strong", null, "Why this rule:", -1 /* CACHED */)),
                                   _createTextVNode(" " + _toDisplayString(detail.value[axis].rationale), 1 /* TEXT */)
                                 ]))
@@ -1118,7 +1161,7 @@ return (_ctx, _cache) => {
                                   href: detail.value[axis].source,
                                   target: "_blank",
                                   rel: "noopener noreferrer"
-                                }, "Catalog source", 8 /* PROPS */, _hoisted_75))
+                                }, "Catalog source", 8 /* PROPS */, _hoisted_77))
                               : _createCommentVNode("v-if", true)
                           ])
                         }), 64 /* STABLE_FRAGMENT */))

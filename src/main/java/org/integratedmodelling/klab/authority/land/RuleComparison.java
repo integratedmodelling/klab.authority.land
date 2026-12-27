@@ -33,6 +33,11 @@ public final class RuleComparison {
       PatternRule left, PatternRule right, PatternSemantics semantics, boolean closeExclusions) {
     var a = PatternRuleYaml.decode(PatternRuleYaml.canonical(left));
     var b = PatternRuleYaml.decode(PatternRuleYaml.canonical(right));
+    return compareCanonicalComplete(a, b, semantics, closeExclusions);
+  }
+
+  static PatternComparison compareCanonicalComplete(
+      PatternRule a, PatternRule b, PatternSemantics semantics, boolean closeExclusions) {
     var refusal = contradictoryRules(a, b, semantics);
     if (refusal != null) return refusal;
     if (!a.participants().equals(b.participants()) || !a.profiles().equals(b.profiles()))
@@ -300,6 +305,39 @@ public final class RuleComparison {
     return byReference == 0 ? a.type().compareTo(b.type()) : byReference;
   }
 
+  /** Immutable syntax only. One habitat patch with purely positive findings has no
+   * intervals, defaults, or contradictory requirements for the exclusion pass to inspect. */
+  record Prepared(PatternRule rule, boolean positive) {
+    static Prepared decode(String id) {
+      var rule = PatternRuleYaml.decode(id);
+      return new Prepared(rule, positiveFindings(rule.criteria()));
+    }
+
+    private static boolean positiveFindings(Clause clause) {
+      return clause instanceof Qualification q && q.present()
+          || clause instanceof Group g && g.operator() == Logic.ALL
+              && g.children().stream().allMatch(Prepared::positiveFindings);
+    }
+  }
+
+  static PatternComparison compareOpen(Prepared left, Prepared right, PatternSemantics semantics) {
+    var a = left.rule();
+    var b = right.rule();
+    if (!left.positive() || !right.positive())
+      return compareCanonical(a, b, semantics, (x, y) -> false, false);
+    if (!a.participants().equals(b.participants()) || !a.profiles().equals(b.profiles()))
+      return unknown();
+    var composition = a.composition().equals(b.composition())
+        ? new Composition(PatternComparison.Status.EQUIVALENT, null, null)
+        : compareComposition(a, b, semantics, true, false);
+    // Without exclusions or fractions, prove() can only succeed through entails().
+    var bearers = a.explicitBearers();
+    boolean ab = composition.suppliesRight() && entails(a.criteria(), b.criteria(), semantics, bearers, (x, y) -> false, 0);
+    boolean ba = composition.suppliesLeft() && entails(b.criteria(), a.criteria(), semantics, bearers, (x, y) -> false, 0);
+    if (!ab && !ba) return unknown();
+    return entailed(composition, ab ? Proof.EXPLICIT : Proof.UNKNOWN, ba ? Proof.EXPLICIT : Proof.UNKNOWN);
+  }
+
   /** Bounds of aligned mandatory pairs are checked separately by the fuzzy engine. */
   static PatternComparison compareCanonical(
       PatternRule a,
@@ -328,7 +366,6 @@ public final class RuleComparison {
       BiPredicate<Constraint, Constraint> aligned,
       boolean closeExclusions,
       Composition composition) {
-    var explanations = new ArrayList<String>();
     var forward = composition.suppliesRight()
         ? prove(a, b.criteria(), semantics, aligned, closeExclusions) : Proof.UNKNOWN;
     var reverse = composition.suppliesLeft()
@@ -378,6 +415,12 @@ public final class RuleComparison {
       }
       return unknown();
     }
+    return entailed(composition, forward, reverse);
+  }
+
+  private static PatternComparison entailed(Composition composition, Proof forward, Proof reverse) {
+    var explanations = new ArrayList<String>();
+    boolean ab = forward.proven(), ba = reverse.proven();
     if (ab && composition.forward() != null) explanations.add(composition.forward().explanation());
     if (ba && composition.reverse() != null) explanations.add(composition.reverse().explanation());
     forward.explain("left", explanations);

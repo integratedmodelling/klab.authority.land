@@ -1,10 +1,10 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from "vue";
 
 const props = defineProps(["context", "provider", "binding"]);
 const info = ref(null), draft = ref(null), matrix = ref(null), detail = ref(null), selected = ref(null);
 const appliedPolicy = ref(null), pendingPolicy = ref(null), policyError = ref("");
-const summary = ref(null), summaryError = ref(false);
+const summary = ref(null), summaryError = ref(false), counting = ref(false);
 const sourceId = ref(""), targetId = ref(""), basis = ref("binding"), profileId = ref("");
 const sourceFilter = ref(""), targetFilter = ref(""), rowStart = ref(0), columnStart = ref(0);
 const hideUnknown = ref(false), assumeCommonEvidence = ref(false);
@@ -12,6 +12,7 @@ const error = ref(""), detailError = ref(""), loading = ref(false), describing =
 const full = ref(false), fullDialog = ref(null), expandButton = ref(null), detailDialog = ref(null);
 let sequence = 0, descriptorRequest, matrixRequest, detailRequest, timer, refreshTimer, channel, disposed = false;
 let summaryRequest, summaryKey;
+let active = true;
 const clone = value => JSON.parse(JSON.stringify(value));
 const providerId = catalog => catalog.providerId ?? catalog.id;
 const catalog = id => info.value?.catalogs.find(c => providerId(c) === id);
@@ -120,6 +121,7 @@ function clearSummary() {
   summaryRequest?.abort();
   summaryKey = undefined;
   summary.value = null;
+  counting.value = false;
   summaryError.value = false;
 }
 async function loadSummary() {
@@ -128,6 +130,7 @@ async function loadSummary() {
   if (key === summaryKey && !summaryError.value) return;
   clearSummary();
   summaryKey = key;
+  counting.value = true;
   const expectedFingerprint = matrix.value.policyFingerprint;
   const request = summaryRequest = new AbortController();
   try {
@@ -145,9 +148,12 @@ async function loadSummary() {
       clearSummary();
       queueRefresh();
     } else summaryError.value = true;
+  } finally {
+    if (request === summaryRequest) counting.value = false;
   }
 }
 function schedule() {
+  if (!active) return;
   clearMatrix();
   if (disposed || describing.value || !info.value) return;
   error.value = "";
@@ -168,7 +174,15 @@ function schedule() {
       }
       matrix.value = result;
       remember();
-      void loadSummary();
+      // Counting other pages can take longer than the matrix itself. Only do that
+      // when requested. A complete single page already contains both decisions.
+      const total = result.source.total * result.target.total;
+      const cells = result.cells.flat();
+      if (cells.length === total) {
+        summaryKey = JSON.stringify(summaryQuery(appliedPolicy.value));
+        summary.value = { pairCount: total, nonUnknownCount: cells.filter(cell =>
+          cell.forward.status !== "UNKNOWN" || cell.reverse.status !== "UNKNOWN").length };
+      }
     } catch (e) {
       if (current !== sequence || disposed) return;
       if (String(e.message).startsWith("409")) { queueRefresh(); return; }
@@ -204,7 +218,7 @@ function resetPolicy() {
   else remember();
 }
 async function refresh() {
-  if (disposed || !props.binding) return;
+  if (disposed || !active || !props.binding) return;
   descriptorRequest?.abort();
   const request = descriptorRequest = new AbortController();
   describing.value = true;
@@ -236,7 +250,7 @@ async function refresh() {
   }
 }
 function queueRefresh() {
-  if (disposed || document.hidden) return;
+  if (disposed || !active || document.hidden) return;
   describing.value = true;
   clearMatrix();
   descriptorRequest?.abort();
@@ -257,6 +271,20 @@ onMounted(() => {
     channel = new BroadcastChannel("klab-authority-definitions");
     channel.onmessage = event => changed(event.data);
   } catch { /* Reopening or focusing the page also checks for published edits. */ }
+});
+// KeepAlive removes the panel without unmounting it. Do not compare thousands
+// of hidden pairs on every focus event while the user is in Search or Audit.
+onDeactivated(() => {
+  active = false;
+  clearTimeout(refreshTimer);
+  descriptorRequest?.abort();
+  clearMatrix();
+  clearSummary();
+});
+onActivated(() => {
+  if (active) return;
+  active = true;
+  void refresh();
 });
 onBeforeUnmount(() => {
   disposed = true;
@@ -435,7 +463,11 @@ const link = uri => /^https?:\/\//i.test(uri);
         <p v-if="error" role="alert">{{ error }} <button type="button" @click="refresh">Refresh</button></p>
         <template v-if="matrix">
           <p v-if="summaryError" role="status">Could not count comparisons. <button type="button" @click="loadSummary">Retry count</button></p>
-          <p v-else role="status">{{ summary ? `${summary.nonUnknownCount.toLocaleString()} of ${summary.pairCount.toLocaleString()} pairs with a non-UNKNOWN result across all pages.` : 'Counting comparisons across all pages…' }}</p>
+          <p v-else-if="summary" role="status">{{ summary.nonUnknownCount.toLocaleString() }} of {{ summary.pairCount.toLocaleString() }} pairs with a non-UNKNOWN result across all pages.</p>
+          <p v-else-if="counting" role="status">Counting comparisons across all pages…</p>
+          <p v-else>{{ (matrix.source.total * matrix.target.total).toLocaleString() }} pairs across all pages.
+            <button type="button" @click="loadSummary">Count results across all pages</button>
+          </p>
           <div class="legend" aria-label="Match legend"><span v-for="([symbol,label],key) in symbols" :key="key"><b :class="key">{{ symbol }}</b> {{ label }}</span></div>
           <p v-if="!matrix.source.total || !matrix.target.total" role="status">No classes match the selected filters.</p>
           <p v-else-if="!visibleMatrix.rows.length" role="status">All comparisons on this page are unknown in both directions.</p>

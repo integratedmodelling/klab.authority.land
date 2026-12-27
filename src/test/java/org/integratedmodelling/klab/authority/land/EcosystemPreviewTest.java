@@ -3,11 +3,52 @@ package org.integratedmodelling.klab.authority.land;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.*;
 import org.integratedmodelling.klab.api.services.Authority;
 import org.junit.jupiter.api.Test;
 
 class EcosystemPreviewTest extends EcosystemPreviewFixture {
+  @Test void warmupCountsOnlyScheduledWindowsAndPrioritizesGet() throws Exception {
+    // Keep progress out of the shared descriptor used by the other tests.
+    var id = authority.configure(PersistentAuditTest.bridge(authority, binding).request());
+    try {
+      var cursor = new AuditPreview.Warmup(authority, PersistentAuditTest.bridge(authority, id));
+      assertFalse(cursor.test(() -> true));
+      var request = JSON.createObjectNode().put("operation", "describe");
+      var info = JSON.readTree(authority.preview(id, "audit", request.toString(), null, null));
+      var progress = PersistentAuditTest.status(authority, id, info.required("revision").asText());
+      assertEquals(info.required("cache"), progress);
+      assertEquals(GET, progress.required("sourceCatalog").asText());
+      assertEquals(SHARED, progress.required("targetCatalog").asText());
+      assertEquals(833, progress.required("total").intValue());
+      assertFalse(cursor.test(() -> false));
+      var revision = info.required("revision").asText();
+      // Foreground pages in the other layout have their own denominator.
+      var reverse = query("audit", SHARED, INLAND).put("revision", revision);
+      authority.preview(id, "audit", reverse.toString(), null, null);
+      var current = PersistentAuditTest.status(authority, id, revision);
+      assertEquals(1, current.required("completed").intValue());
+      var get = PersistentAuditTest.pair(current, GET, SHARED);
+      assertEquals(1, get.required("completed").intValue());
+      assertEquals(52, get.required("total").intValue());
+      var other = PersistentAuditTest.pair(current, SHARED, INLAND);
+      assertEquals(1, other.required("completed").intValue());
+      assertEquals(13, other.required("total").intValue());
+      assertNull(PersistentAuditTest.pair(current, INLAND, SHARED));
+
+      // The explorer skips a self-comparison window entirely below the diagonal.
+      var self = query("audit", GET, GET).put("revision", revision);
+      authority.preview(id, "audit", self.put("sourceOffset", 48).toString(), null, null);
+      authority.preview(id, "audit", self.put("sourceOffset", 0).toString(), null, null);
+      var triangle = PersistentAuditTest.pair(PersistentAuditTest.status(authority, id, revision), GET, GET);
+      assertEquals(1, triangle.required("completed").intValue());
+      assertEquals(37, triangle.required("total").intValue());
+    } finally {
+      authority.releaseConfiguration(id);
+    }
+  }
+
   @Test void descriptorUsesSelectedRulesAndKeepsEveryParentAndSourceKey() throws Exception {
     assertEquals("ECOSYSTEM", descriptor.required("domain").asText());
     assertEquals("RULES", descriptor.required("mode").asText());
@@ -20,7 +61,11 @@ class EcosystemPreviewTest extends EcosystemPreviewFixture {
     assertThrows(Authority.PreviewInputException.class,
         () -> send(query.deepCopy().put("targetCatalog", "land_dependencies_v1"), null));
     assertThrows(Authority.PreviewInputException.class, () -> page(GET, 146, SHARED, 0));
-    assertEquals(descriptor, send(JSON.createObjectNode().put("operation", "describe"), null));
+    var current = send(JSON.createObjectNode().put("operation", "describe"), null);
+    // Resident pages can change independently of the catalog descriptor.
+    var expected = ((ObjectNode) descriptor).deepCopy();
+    expected.set("cache", PersistentAuditTest.status(authority, binding, descriptor.required("revision").asText()));
+    assertEquals(expected, current);
   }
 
   private void checkCatalogs(JsonNode info) {

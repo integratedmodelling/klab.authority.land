@@ -80,6 +80,12 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
     }
   }
 
+  // Search and codelist browsing resolve the same codes on every keystroke. Keep only
+  // immutable identities from this bridge's finite entry and admitted rule dictionaries.
+  private static final class CatalogIdentities {
+    final Map<String, Identity> resolved = new ConcurrentHashMap<>();
+  }
+
   record Bridge(
       ConfigurationRequest request,
       PatternSemantics semantics,
@@ -87,7 +93,15 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
       Map<String, BoundEntry> entries,
       MediationPolicy mediation, Map<String, RuleValidation> proofs, Map<String,List<BoundEntry>> origins,
       Map<String,PatternCatalog> seeds,
-      QuantitativeComparisonPolicy quantitative, AuditPreview.State audit) {
+      QuantitativeComparisonPolicy quantitative, AuditPreview.State audit, CatalogIdentities identities) {
+    Bridge(ConfigurationRequest request, PatternSemantics semantics, List<PatternCatalog> catalogs,
+        Map<String,BoundEntry> entries, MediationPolicy mediation, Map<String,RuleValidation> proofs,
+        Map<String,List<BoundEntry>> origins, Map<String,PatternCatalog> seeds,
+        QuantitativeComparisonPolicy quantitative, AuditPreview.State audit) {
+      this(request, semantics, catalogs, entries, mediation, proofs, origins, seeds, quantitative, audit,
+          new CatalogIdentities());
+    }
+
     Bridge(ConfigurationRequest request, PatternSemantics semantics, List<PatternCatalog> catalogs,
         Map<String,BoundEntry> entries, MediationPolicy mediation, Map<String,RuleValidation> proofs, Map<String,PatternCatalog> seeds) {
       this(request, semantics, catalogs, entries, mediation, proofs, entries.values().stream()
@@ -222,6 +236,9 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
       if (!e.getValue().aliasValue.equals(checked.entries.get(e.getKey()).aliasValue))
         throw new IllegalArgumentException("Worldview changed the canonical rule for " + e.getValue().entry.sourceCode());
     bridges.put(id, checked);
+    var warmup = new AuditPreview.Warmup(this, checked);
+    if (AuditStore.register(reasoner, checked.request.name(),
+        stop -> bridges.get(id) != checked || warmup.test(stop))) checked.audit.queued();
   }
 
   private Bridge buildBridge(ConfigurationRequest request, PatternSemantics context, Map<String, PatternCatalog> available) {
@@ -260,8 +277,8 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
       throw new IllegalArgumentException("domain must be LULC or ECOSYSTEM");
     var domain = PatternCatalog.Domain.valueOf(domainName);
     // Finish the private candidate's complete joint checks before deriving hierarchy proofs.
-    var batch = domain == PatternCatalog.Domain.ECOSYSTEM
-        && semantics instanceof ReasonerPatternSemantics adapter && adapter.actorOwned() ? adapter : null;
+    var batch = semantics instanceof ReasonerPatternSemantics adapter && adapter.actorOwned()
+        ? adapter : null;
     if (batch != null) batch.beginJointChecks();
     Object selection = request.parameters().getOrDefault("catalogs", List.of());
     if (!(selection instanceof List<?> ids))
@@ -783,10 +800,10 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
           sourceNative ? membership(local, left, right, pair.exact()) : pair.reverse(), pair.exact(), pair.fuzzy());
     }
     // Decoding and normalizing a rule per matrix cell dominates the cost of large inventories.
-    // The preview has already validated and decoded each canonical rule once per window.
+    // The preview has already validated and decoded each canonical rule.
     var exact = completeCoverage(local.request)
-        ? RuleComparison.compareComplete(left.rule(), right.rule(), local.semantics, false)
-        : RuleComparison.compareCanonical(left.rule(), right.rule(), local.semantics, (a, b) -> false, false);
+        ? RuleComparison.compareCanonicalComplete(left.rule(), right.rule(), local.semantics, false)
+        : RuleComparison.compareOpen(left.canonical(), right.canonical(), local.semantics);
     return new CrosswalkPair(
         targetNative ? membership(local, right, left, exact) : evidenceDistance(exact, true, local.mediation),
         sourceNative ? membership(local, left, right, exact) : evidenceDistance(exact, false, local.mediation),
@@ -820,12 +837,14 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
   }
 
   @Override public String preview(String configurationId, String page, String json, Reasoner reasoner, PreviewData published) {
-    if (!"crosswalking".equals(page) && !"audit".equals(page)) throw new UnsupportedOperationException("Unknown LAND preview");
+    boolean status = "audit-status".equals(page);
+    if (!"crosswalking".equals(page) && !"audit".equals(page) && !status)
+      throw new UnsupportedOperationException("Unknown LAND preview");
     var binding = bridge(configurationId);
-    if ("audit".equals(page)) {
+    if ("audit".equals(page) || status) {
       if (binding.semantics instanceof PendingWorldview)
         throw new PreviewInputException("Catalog audit requires the compiled worldview.");
-      return AuditPreview.execute(this, binding, json, published);
+      return status ? AuditPreview.status(binding, json) : AuditPreview.execute(this, binding, json, published);
     }
     String revision = UUID.nameUUIDFromBytes(configurationId.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
     return new CrosswalkPreview(this, binding, revision, reasoner, published).execute(json);
@@ -834,15 +853,15 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
   /** Validate against this binding's worldview and policies without storing or publishing a configuration. */
   Bridge bundledReview(Bridge binding) {
     var seeds = new LinkedHashMap<String, PatternCatalog>();
-    if ("ECOSYSTEM".equals(binding.request.parameters().get("domain"))) {
+    if ("ECOSYSTEM".equals(binding.request.parameters().get("domain")))
       seeds.putAll(new TreeMap<>(getEcosystemRuleCatalogs()));
-      // Reusing an identical, validated selection avoids a second Reasoner admission of
-      // hundreds of joints. The separate state still isolates accepted and review revisions.
-      if (binding.catalogs.size() == seeds.size() && binding.catalogs.stream().allMatch(c -> EntrySnapshotCodec.sameCatalog(c, seeds.get(c.id())))
-          && binding.entries.values().stream().allMatch(entry -> binding.proofs.containsKey(entry.aliasValue)))
-        return new Bridge(binding.request, binding.semantics, List.copyOf(seeds.values()), binding.entries,
-            binding.mediation, binding.proofs, binding.origins, binding.seeds, binding.quantitative, new AuditPreview.State());
-    } else bundledRules.forEach(c -> seeds.put(c.id(), c));
+    else bundledRules.forEach(c -> seeds.put(c.id(), c));
+    // When every effective catalog matches the seed, a restored actor has already checked
+    // the same rules. Keep the review revision and its preview state separate.
+    if (binding.catalogs.size() == seeds.size() && binding.catalogs.stream().allMatch(c -> EntrySnapshotCodec.sameCatalog(c, seeds.get(c.id())))
+        && binding.entries.values().stream().allMatch(entry -> binding.proofs.containsKey(entry.aliasValue)))
+      return new Bridge(binding.request, binding.semantics, List.copyOf(seeds.values()), binding.entries,
+          binding.mediation, binding.proofs, binding.origins, binding.seeds, binding.quantitative, new AuditPreview.State());
     var request = binding.request;
     var parameters = new LinkedHashMap<>(request.parameters());
     parameters.remove("repositoryEntryDefinitions");
@@ -891,6 +910,21 @@ public final class LandAuthority implements SnapshottingAuthority, WorldviewBoun
   @Override
   public Identity resolveIdentity(String configurationId, String identityId) {
     var bridge = bridge(configurationId);
+    if (identityId != null && (bridge.entries.containsKey(identityId) || bridge.proofs.containsKey(identityId))) {
+      var cache = bridge.identities.resolved;
+      var known = cache.get(identityId);
+      if (known != null) return known;
+      var identity = describeIdentity(bridge, identityId);
+      if (identity.getNotifications().isEmpty()) {
+        var existing = cache.putIfAbsent(identityId, identity);
+        if (existing != null) return existing;
+      }
+      return identity;
+    }
+    return describeIdentity(bridge, identityId);
+  }
+
+  private Identity describeIdentity(Bridge bridge, String identityId) {
     try {
       if (CatalogEntryId.isEntryCode(identityId)) {
         var bound = requireEntry(bridge, identityId);

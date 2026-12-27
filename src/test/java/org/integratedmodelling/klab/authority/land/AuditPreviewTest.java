@@ -327,6 +327,43 @@ class AuditPreviewTest {
     }
   }
 
+  @Test @EnabledIfSystemProperty(named = "land.ontology", matches = ".+")
+  void warmupStartsWithWorldCoverThenModisAndCountsEveryLandPage() throws Exception {
+    var vocabulary = LandCoverPrototypeTest.parseVocabulary(Files.readString(Path.of(System.getProperty("land.ontology"))));
+    try (var provider = new LandAuthority()) {
+      provider.bindWorldview(vocabulary);
+      var id = provider.configure(allRules(vocabulary.worldview()));
+      var view = new View(provider, id, null);
+      var revision = view.describe().required("revision").asText();
+      var cursor = new AuditPreview.Warmup(provider, PersistentAuditTest.bridge(provider, id));
+      assertFalse(cursor.test(() -> true));
+      var initial = PersistentAuditTest.status(provider, id, revision);
+      assertEquals(39, initial.required("total").intValue());
+      assertTrue(initial.required("pairs").isEmpty());
+      assertEquals(WC, initial.required("sourceCatalog").asText());
+      assertEquals(LAND, initial.required("targetCatalog").asText());
+      assertFalse(cursor.test(() -> false));
+      var modis = PersistentAuditTest.status(provider, id, revision);
+      assertEquals(IGBP, modis.required("sourceCatalog").asText());
+      assertEquals(1, modis.required("completed").intValue());
+      var worldCover = PersistentAuditTest.pair(modis, WC, LAND);
+      assertEquals(1, worldCover.required("completed").intValue());
+      assertEquals(1, worldCover.required("total").intValue());
+      assertNull(PersistentAuditTest.pair(modis, LAND, WC));
+      assertNull(PersistentAuditTest.pair(modis, IGBP, LAND));
+      for (int i = 2; i <= 39; i++) {
+        assertEquals(i == 39, cursor.test(() -> false));
+        var progress = PersistentAuditTest.status(provider, id, revision);
+        assertEquals(i, progress.required("completed").intValue());
+        var igbp = PersistentAuditTest.pair(progress, IGBP, LAND);
+        assertEquals(Math.min(2, i - 1), igbp.required("completed").intValue());
+        assertEquals(2, igbp.required("total").intValue());
+        if (i == 39) assertEquals(15, progress.required("pairs").size());
+        assertEquals(i == 39 ? "ready" : "warming", progress.required("state").asText());
+      }
+    }
+  }
+
   /** Run with the same full Stage 6 candidate as NlcdTransferAudit. */
   @Test @EnabledIfSystemProperty(named = "land.ontology", matches = ".+")
   void bundledTransferUsesProviderSeedsWithoutPublishingOrChangingAcceptedRules() throws Exception {

@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 import test from "node:test";
 import {
   analyze, ancestors, collect, compare, csv, dependencies, epoch, frozen, match,
-  matrix, outcome, refusal, overview, pairKey, sharedCatalog, commonSupport, support
+  matrix, outcome, refusal, overview, pairAvailability, pairKey, sharedCatalog, commonSupport, support
 } from "../src/main/webui/land-audit.mjs";
 import {terrain} from "../src/main/webui/land-audit-terrain.mjs";
 
@@ -15,6 +15,37 @@ const wc = byId("worldcover_2021_rules_v1"), dep = byId(dependencies), nlcd = by
 const read = (a,b) => frozen(reference,a,b);
 const codes = entries => entries.map(e => e.code);
 const catalog = (id, ...keys) => ({id, entries:keys.map(code => ({code, parents:[]}))});
+
+test("cache readiness requires one complete page layout or both local readings",()=>{
+  const cache=new Map();
+  const status=(pairs,a=igbp,b=dep)=>pairAvailability(a,b,cache,{pairs});
+  const direct={sourceCatalog:igbp.id,targetCatalog:dep.id,completed:1,total:2};
+  const inverse={sourceCatalog:dep.id,targetCatalog:igbp.id,completed:1,total:4};
+  assert.equal(pairAvailability(igbp,dep,cache,null).ready,false);
+  assert.equal(status([]).ready,false);
+  assert.equal(status([direct,inverse]).ready,false);
+  assert.equal(status([direct,inverse]).pages,direct);
+  assert.equal(status([inverse]).pages,inverse);
+  assert.equal(status([inverse]).reversed,true);
+  assert.equal(status([inverse]).ready,false);
+  const full={...inverse,completed:4};
+  assert.equal(status([direct,full]).server,true);
+  assert.equal(status([direct,full]).reversed,true);
+  assert.equal(status([full],dep,igbp).reversed,false);
+  assert.equal(status([full,{...direct,completed:2}]).reversed,false);
+  assert.equal(status([full],wc,dep).ready,false);
+  cache.set(pairKey(igbp,dep),{});
+  assert.equal(status([]).ready,false);
+  cache.set(pairKey(dep,igbp),{});
+  assert.equal(pairAvailability(igbp,dep,cache,null).local,true);
+  assert.equal(status([]).server,false);
+  assert.equal(status([]).ready,true);
+  cache.clear();
+  assert.equal(status([]).ready,false);
+  cache.set(pairKey(dep,dep),{});
+  assert.equal(status([],dep,dep).local,true);
+  assert.equal(status([{...inverse,targetCatalog:dep.id,completed:4}],dep,dep).server,true);
+});
 
 test("shared support counts a source once, separates single-inventory requests and retains common ancestors",()=>{
   assert.equal(sharedCatalog(reference.catalogs),dep);
@@ -92,6 +123,43 @@ test("catalog overview measures once per unordered pair and reports only recorde
   assert.equal(drift.issues,1);
 });
 
+test("overview publishes complete readings together, prioritizes cache hits and reuses support",async()=>{
+  const dep={...catalog("shared","T","U"),kind:"shared"};
+  const a=catalog("A","X"), b=catalog("B","Y");
+  const calls=[],updates=[],sources=[];
+  const measure=async(from,to)=>{
+    calls.push(pairKey(from,to));
+    const forward=matrix(from,to,from.entries.map(()=>to.entries.map(()=> "0")));
+    const reverse=matrix(to,from,to.entries.map(()=>from.entries.map(()=> "D")));
+    if(to===dep && from!==dep) sources.push(forward);
+    return [forward,reverse];
+  };
+  const full=await overview([a,dep,b],measure,()=>null,(done,total,pair,links)=>{
+    assert.equal(total,6);
+    assert.equal(calls.length,done);
+    updates.push({cells:new Map(pair),links});
+  },(x,y)=>({local:x===b && y===dep,server:updates.length===1 && x===a && y===a}));
+  assert.deepEqual(calls.slice(0,3),[pairKey(b,dep),pairKey(a,a),pairKey(a,dep)]);
+  assert.equal(new Set(calls).size,6);
+  assert.deepEqual(updates.map(x=>x.cells.size),[2,1,2,2,1,1]);
+  assert.equal(updates[0].cells.get(pairKey(b,dep)).covered,1);
+  assert.equal(updates[0].cells.get(pairKey(dep,b)).covered,0);
+  assert.deepEqual(updates[0].links.columns.map(c=>c.catalog.id),["B"]);
+  assert.deepEqual(updates[2].links.columns.map(c=>c.catalog.id),["A","B"]);
+  assert.deepEqual(full.coverage,support(dep,sources.reverse()));
+  assert.deepEqual(full.cells,new Map(updates.flatMap(x=>[...x.cells])));
+});
+
+test("overview never publishes a half-pair on a failed reverse reading",async()=>{
+  const updates=[];
+  const a=catalog("A","X"), b=catalog("B","Y");
+  await assert.rejects(overview([a,b],async(x,y)=>[
+    matrix(x,y,[["0"]]),{source:y,target:x,get(){throw Error("broken reverse");}}
+  ],()=>null,(_done,_total,pair)=>updates.push(pair)),/broken reverse/);
+  assert.equal(updates.length,1);
+  assert.equal(updates[0][0][0],pairKey(a,a));
+});
+
 test("the 19 measured blocks retain every directed count and no unmeasured pairs", () => {
   assert.deepEqual([clc,igbp,wc,dep,nlcd].map(c => c.entries.length), [44,17,11,48,20]);
   // Counts exclude the diagonal for admissions, unknowns and contradictions.
@@ -146,6 +214,8 @@ test("flat classifications require zero self-distance and explicitly refused pee
   assert.ok(["D","X","I"].every(refusal));
   assert.ok(!refusal("?") && !match("?"));
   assert.equal(outcome("?"), "Unresolved");
+  assert.equal(outcome("X"), "No match");
+  assert.ok(refusal("X"));
   assert.equal(outcome(undefined), "Unmeasured");
 });
 

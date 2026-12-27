@@ -6,12 +6,28 @@ export const sharedCatalog = catalogs => catalogs.find(c=>c.kind==="shared")
 export const match = token => typeof token === "string" && /^\d+$/.test(token);
 export const refusal = token => ["D", "X", "I"].includes(token);
 export const outcome = token => ({
-  D: "Contradiction", X: "Missing coverage", I: "Incompatible", "?": "Unresolved",
+  D: "Contradiction", X: "No match", I: "Incompatible", "?": "Unresolved",
   "0": "Exact fit"
 })[token] ?? (match(token) ? "Match" : "Unmeasured");
 export const score = token => match(token) ? outcome(token) + " · " + token : outcome(token);
 export const tone = token => match(token) ? "yes" : token === "?" ? "maybe" : "no";
 export const pairKey = (a,b) => JSON.stringify([a.id, b.id]);
+// A complete set of pages contains both readings. Never combine partial sets:
+// the two orientations can have different layouts, even different page counts.
+export function pairAvailability(a,b,cache,population) {
+  const local=cache.has(pairKey(a,b)) && cache.has(pairKey(b,a));
+  const pairs=population?.pairs;
+  const find=(x,y)=>pairs?.find(p=>p.sourceCatalog===x.id && p.targetCatalog===y.id);
+  const direct=find(a,b), inverse=a.id!==b.id ? find(b,a) : null;
+  const complete=p=>p?.total>0 && p.completed===p.total;
+  // Prefer the selected direction unless only the other layout has usable pages
+  // or it can serve the entire comparison without more reasoning.
+  const reversed=!!inverse && (!direct || (!complete(direct) && complete(inverse)));
+  const pages=reversed ? inverse : direct;
+  const server=complete(pages);
+  return {local,server,reversed,ready:local || server,pages};
+}
+
 export const epoch = (binding, basis, info) => JSON.stringify([binding,basis,info.worldview,info.domain,
   info.revision,info.policyFingerprint,info.coverageComparison,info.catalogs]);
 
@@ -192,69 +208,105 @@ export function compare(before, after) {
   return changes;
 }
 
-// An explicit overview visits each unordered pair once. Retain the summaries,
-// never a second full set of matrices. Absent reference blocks stay unmeasured.
-export async function overview(catalogs, measure, historical, progress=()=>{}) {
-  const cells=new Map();
-  let evaluated=0, changed=0, compared=0, done=0;
-  let diagonal=0, issues=0;
-  const total=catalogs.length*(catalogs.length+1)/2;
-  for(let i=0;i<catalogs.length;i++) {
-    for(let j=i;j<catalogs.length;j++) {
-      const both=await measure(catalogs[i],catalogs[j]);
-      for(const value of both.slice(0,i===j?1:2)) {
-        if(!value) continue;
-        const {source:a,target:b}=value;
-        const result=analyze(value);
-        const count=a.entries.length*b.entries.length;
-        evaluated+=count;
-        diagonal+=result.diagonal;
-        issues+=result.failures.length;
-        const prior=historical(a,b);
-        const changes=prior ? compare(prior,value).length : null;
-        if(prior) {
-          changed+=changes;
-          compared++;
-        }
-        cells.set(pairKey(a,b),{
-          ...(value.evidence && a.id!==b.id ? {
-            evidenceMatches:value.evidence.cells.reduce((sum,row)=>sum+row.filter(match).length,0)
-          } : {}),
-          ...(a.kind==="native" && a.id===b.id ? {overlaps:result.overlaps.length,
-            unresolved:result.unresolvedPeers.length,contradictions:result.contradictions} : {}),
-          covered:result.covered, served:result.served.size,
-          matches:result.rows.reduce((n,r)=>n+r.matches.length,0),
-          failures:result.failures.length, missing:result.closure.length, changes
-        });
-      }
-      progress(++done,total);
-    }
+// Prefer shared dependencies within each group. Recheck server readiness between
+// pairs so a newly warmed comparison can move ahead of the remaining cold ones.
+function nextPair(pending,availability) {
+  let ready=-1;
+  for(let i=0;i<pending.length;i++) {
+    const {local,server}=availability(...pending[i]);
+    if(local) return i;
+    if(server && ready<0) ready=i;
   }
-  return {evaluated,changed,compared,diagonal,issues,cells};
+  return ready<0 ? 0 : ready;
 }
 
-// Keep support per request, so one class satisfying a parent and a child is
-// counted once for coverage and twice for admissions. Never treat missing data as zero.
-export function support(shared, matrices) {
+// Visit each unordered pair once. Publish the two independent readings together,
+// only after the entire pair has been validated. Missing historical blocks stay absent.
+export async function overview(catalogs, measure, historical, progress=()=>{}, availability) {
+  const cells=new Map(), columns=new Map();
+  const dep=sharedCatalog(catalogs), inventories=catalogs.filter(c=>c!==dep);
+  const pending=dep ? inventories.map(c=>[c,dep]) : [];
+  for(const [i,a] of catalogs.entries()) {
+    for(const b of catalogs.slice(i)) {
+      if(a!==b && (a===dep || b===dep)) continue;
+      pending.push([a,b]);
+    }
+  }
+  let evaluated=0, changed=0, compared=0, done=0;
+  let diagonal=0, issues=0, links=null;
+  const total=pending.length;
+  while(pending.length) {
+    const index=availability ? nextPair(pending,availability) : 0;
+    const [[from,to]]=pending.splice(index,1);
+    const both=await measure(from,to);
+    const pair=[];
+    for(const value of both.slice(0,from===to?1:2)) {
+      if(!value) continue;
+      const {source:a,target:b}=value;
+      const result=analyze(value);
+      const count=a.entries.length*b.entries.length;
+      evaluated+=count;
+      diagonal+=result.diagonal;
+      issues+=result.failures.length;
+      const prior=historical(a,b);
+      const changes=prior ? compare(prior,value).length : null;
+      if(prior) {
+        changed+=changes;
+        compared++;
+      }
+      if(b.id===dep?.id && a.id!==b.id) {
+        columns.set(a.id,supportColumn(a,result));
+        links=combineSupport(dep,inventories.map(c=>columns.get(c.id)).filter(Boolean));
+      }
+      pair.push([pairKey(a,b),{
+        ...(value.evidence && a.id!==b.id ? {
+          evidenceMatches:value.evidence.cells.reduce((sum,row)=>sum+row.filter(match).length,0)
+        } : {}),
+        ...(a.kind==="native" && a.id===b.id ? {overlaps:result.overlaps.length,
+          unresolved:result.unresolvedPeers.length,contradictions:result.contradictions} : {}),
+        covered:result.covered, served:result.served.size,
+        matches:result.rows.reduce((n,r)=>n+r.matches.length,0),
+        failures:result.failures.length, missing:result.closure.length, changes
+      }]);
+    }
+    for(const [key,summary] of pair) cells.set(key,summary);
+    progress(++done,total,pair,links);
+  }
+  return {evaluated,changed,compared,diagonal,issues,cells,
+    coverage:columns.size===inventories.length ? links : null};
+}
+
+// Reuse the same analysis for the overview and the Dependencies report. Retain
+// only per-request counts, not another copy of the comparison matrices.
+function supportColumn(catalog,report) {
+  const counts=new Map();
+  for(const row of report.rows) for(const entry of row.matches)
+    counts.set(entry.code,(counts.get(entry.code)??0)+1);
+  return {catalog,counts,covered:report.covered,served:counts.size,
+    admissions:[...counts.values()].reduce((a,b)=>a+b,0),missing:report.closure.length};
+}
+
+function combineSupport(shared,parts) {
   const rows=shared.entries.map(entry=>({entry,counts:[],sources:0}));
-  const columns=matrices.map(data=>{
-    if(data.target.id!==shared.id || data.source.id===shared.id) throw Error("Expected source → shared decisions.");
-    const report=analyze(data);
-    const counts=new Map();
-    for(const row of report.rows) for(const entry of row.matches)
-      counts.set(entry.code,(counts.get(entry.code)??0)+1);
+  const columns=parts.map(({counts,...column})=>{
     for(const row of rows) {
       const n=counts.get(row.entry.code)??0;
       row.counts.push(n);
       if(n) row.sources++;
     }
-    return {catalog:data.source,covered:report.covered,served:counts.size,
-      admissions:[...counts.values()].reduce((a,b)=>a+b,0),missing:report.closure.length};
+    return column;
   });
   return {rows,columns,covered:columns.reduce((n,c)=>n+c.covered,0),
     total:columns.reduce((n,c)=>n+c.catalog.entries.length,0),
     admissions:columns.reduce((n,c)=>n+c.admissions,0),served:rows.filter(r=>r.sources).length,
     multiple:rows.filter(r=>r.sources>1).length};
+}
+
+export function support(shared, matrices) {
+  return combineSupport(shared,matrices.map(data=>{
+    if(data.target.id!==shared.id || data.source.id===shared.id) throw Error("Expected source → shared decisions.");
+    return supportColumn(data.source,analyze(data));
+  }));
 }
 
 // Compare the requests two selected classes actually serve. Remove broader

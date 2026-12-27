@@ -1,12 +1,12 @@
 <script setup>
-import { computed, onMounted, onActivated, onDeactivated, onBeforeUnmount, ref, shallowRef, watch } from "vue";
+import { computed, onMounted, onActivated, onDeactivated, onBeforeUnmount, ref, shallowReactive, shallowRef, watch } from "vue";
 import reference from "./land-audit-reference.json";
 import RuleEditor from "./RuleEditor.vue";
 import terrestrialReview from "./eunis-review.json";
 import terrestrialEvidence from "./eunis-evidence.json";
 import { terrain } from "./land-audit-terrain.mjs";
 import { analyze, checkRevision, collect, compare, csv, dependencies, epoch, frozen,
-  commonSupport, ecosystemDependencies, match, outcome, overview, pairKey, score, sharedCatalog, support, tone } from "./land-audit.mjs";
+  commonSupport, ecosystemDependencies, match, outcome, overview, pairAvailability, pairKey, score, sharedCatalog, support, tone } from "./land-audit.mjs";
 
 const props = defineProps(["context","provider","binding"]);
 defineEmits(["search"]);
@@ -40,6 +40,7 @@ const domain=computed(()=>eco.value?"ECOSYSTEM":"LAND");
 const shared=computed(()=>sharedCatalog(catalogs.value));
 const aggregate=computed(()=>tab.value==="all" || tab.value==="support");
 const available=ref(false), busy=ref(""), problem=ref("");
+const progress=shallowRef(null);
 const sourceId=ref(""), targetId=ref(""), otherTarget=ref("");
 const find=(list,id)=>list.find(c=>c.id===id);
 const source=computed(()=>find(catalogs.value,sourceId.value));
@@ -63,19 +64,116 @@ const columnPage=ref(0), evidenceView=ref(false);
 const cell=shallowRef(null), modal=ref(null), detail=shallowRef(null), detailError=ref("");
 const claims=shallowRef(null), checkingClaims=ref(""), claimsError=ref("");
 let request, inspection, channel, timer, stamp;
-const cache=new Map();
+const cache=shallowReactive(new Map());
 const all=shallowRef(null), coverage=shallowRef(null);
 let report=null, supportReport=null;
 const shortNames = {
-  corine_2018_rules_v1:"CORINE", igbp_modis61_rules_v1:"IGBP",
+  corine_2018_rules_v1:"CORINE", igbp_modis61_rules_v1:"MODIS (IGBP)",
   worldcover_2021_rules_v1:"WorldCover", nlcd_us_rules_v1:"NLCD", [dependencies]:"LAND dependencies",
   get21_ecosystem_pilot:"GET 2.1", eunis2021_terrestrial_pilot:"EUNIS terrestrial",
   eunis2012_inland_pilot:"EUNIS inland", eunis2022_marine_pilot:"EUNIS marine",
   [ecosystemDependencies]:"ECOSYSTEM dependencies"
 };
 const title=c=>Object.hasOwn(shortNames,c.id)?shortNames[c.id]:c.title;
-const summary=(a,b)=>all.value.cells.get(pairKey(a,b));
-const grid=computed(()=>catalogs.value.map(a=>({a,items:catalogs.value.map(b=>({b,s:summary(a,b)}))})));
+// The accepted cache belongs to one binding revision. A status check must never
+// cancel the selected comparison, re-request its pages or fetch repository data.
+const population=shallowRef(null), statusUnavailable=ref(false);
+const monitorVisible=ref(!document.hidden);
+const cacheState=computed(()=>statusUnavailable.value?"unavailable":population.value?.state);
+function availability(a,b) {
+  return pairAvailability(a,b,cache,statusUnavailable.value ? null : population.value);
+}
+function cacheStatus(a,b,name="") {
+  const {local,server,pages}=availability(a,b);
+  const cached=name ? name+" cached" : "Cached";
+  if(server) return {ready:true,text:cached+" on server",
+    detail:local?"Available in this tab and on the Reasoner.":"The Reasoner can serve both directions without recomputing them."};
+  if(local) return {ready:true,text:cached+" in this tab",detail:"Available in this tab without another request."};
+  if(statusUnavailable.value || !population.value?.pairs) return null;
+  return {ready:false,pages,text:pages ? pages.completed+" of "+pages.total+" pages cached" :
+    name ? name+" not cached yet" : "Not cached yet",
+    detail:"The Reasoner still needs to prepare some comparison pages."};
+}
+const selectedCache=computed(()=>{
+  if(aggregate.value || basis.value!=="accepted" || !source.value || !target.value) return null;
+  return cacheStatus(source.value,target.value,same.value?"Comparison":"Pair");
+});
+function optionLabel(c,offered) {
+  const selected=offered ? source.value : target.value;
+  if(basis.value!=="accepted" || c===selected) return label(c);
+  const a=offered ? c : source.value, b=tab.value==="peers" ? c : offered ? target.value : c;
+  return label(c)+(a && b && availability(a,b).ready ? " · Cached" : "");
+}
+const cacheLabels={
+  queued:"Audit cache queued", warming:"Preparing audit cache", ready:"Audit cache ready",
+  "on-demand":"Audit cache fills on demand", partial:"Some comparisons will load on demand",
+  failed:"Background caching stopped. Comparisons will load on demand.",
+  unavailable:"Cache status unavailable"
+};
+const cacheDetail=computed(()=>{
+  const item=population.value;
+  if(!item?.total || statusUnavailable.value) return "";
+  const from=find(catalogs.value,item.sourceCatalog), to=find(catalogs.value,item.targetCatalog);
+  const pair=from && to && item.state==="warming" ? " · "+title(from)+" → "+title(to) : "";
+  return item.completed.toLocaleString()+" of "+item.total.toLocaleString()+" audit pages ready"+pair;
+});
+watch([info,binding,basis],([descriptor,id,mode])=>{
+  statusUnavailable.value=false;
+  population.value=id && mode==="accepted" ? descriptor?.cache ?? null : null;
+},{flush:"sync"});
+watch([info,binding,basis,monitorVisible,editing],([descriptor,id,mode,shown,editor],_,cleanup)=>{
+  if(!shown || editor || mode!=="accepted" || !id || !descriptor?.cache) return;
+  const revision=descriptor.revision;
+  const controller=new AbortController();
+  let next, delay=2000;
+  const stopped=()=>controller.signal.aborted || document.hidden || !monitorVisible.value ||
+    editing.value || binding.value!==id || basis.value!==mode || info.value!==descriptor;
+  function schedule() {
+    if(["queued","warming"].includes(population.value?.state)) next=setTimeout(check,delay);
+  }
+  async function check() {
+    if(stopped()) return;
+    try {
+      const current=await props.context.api.request("api/v1/authority/"+encodeURIComponent(id)+"/preview/audit-status",{
+        method:"POST",signal:controller.signal,headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({revision})
+      });
+      if(stopped()) return;
+      if(current.revision!==revision) { queueRefresh(); return; }
+      if(!current.cache) throw Error("Missing cache status");
+      population.value=current.cache;
+      statusUnavailable.value=false;
+      delay=2000;
+    } catch(error) {
+      if(stopped()) return;
+      statusUnavailable.value=true;
+      if(/^409\b/.test(error.message)) { queueRefresh(); return; }
+      if(/^40[0134]\b/.test(error.message)) return;
+      delay=Math.min(delay*2,30000);
+    }
+    schedule();
+  }
+  cleanup(()=>{clearTimeout(next); controller.abort();});
+  schedule();
+});
+function visibilityChanged() {
+  monitorVisible.value=visible && !document.hidden;
+  queueRefresh();
+}
+// Only completed, revision-checked pairs enter the interim grid. Keep the final
+// totals and export separate until every pair has been measured.
+const interim=shallowReactive(new Map()), interimCoverage=shallowRef(null);
+const cacheView=ref(false);
+const building=computed(()=>tab.value==="all" && !!info.value && !archived.value && !all.value);
+const grid=computed(()=>catalogs.value.map(a=>({a,items:catalogs.value.map(b=>{
+  const s=(all.value?.cells ?? interim).get(pairKey(a,b));
+  const pending=cacheView.value || (building.value && !s);
+  const status=pending && basis.value==="accepted" ? cacheStatus(a,b) : null;
+  const appearance=pending ? {pending:true,ready:status?.ready}
+    : !s ? "" : s.failures || s.missing ? "no"
+    : s.covered===a.entries.length ? "yes" : s.covered ? "maybe" : "";
+  return {b,s,pending,status,appearance,sharedRequests:s ? common(a,b) : null};
+})})));
 function openPair(a,b,code) {
   sourceId.value=a.id;
   targetId.value=b.id;
@@ -90,10 +188,13 @@ function openPair(a,b,code) {
 async function measure(a,b,controller,showProgress) {
   if(controller.signal.aborted) throw Error("Cancelled");
   if(archived.value) return [historical(a,b),historical(b,a)];
-  if(cache.has(pairKey(a,b)) && cache.has(pairKey(b,a)))
-    return [cache.get(pairKey(a,b)),cache.get(pairKey(b,a))];
-  const pairs=await collect(info.value,a,b,payload=>post(payload,controller),showProgress);
+  const {local,reversed}=availability(a,b);
+  if(local) return [cache.get(pairKey(a,b)),cache.get(pairKey(b,a))];
+  showProgress(0,a.entries.length*b.entries.length);
+  const [from,to]=reversed ? [b,a] : [a,b];
+  const pairs=await collect(info.value,from,to,payload=>post(payload,controller),showProgress);
   if(controller.signal.aborted) throw Error("Cancelled");
+  if(reversed) pairs.reverse();
   for(const item of pairs) remember(item);
   return pairs;
 }
@@ -104,6 +205,7 @@ function clearCache() {
 }
 
 function post(payload, controller, refresh=false) {
+  controller.signal.throwIfAborted();
   const path="api/v1/authority/"+encodeURIComponent(binding.value)+"/preview/audit";
   return props.context.api.request(path+(refresh?"?refresh=true":""),{
     method:"POST",signal:controller.signal,includeProblemDetail:true,
@@ -123,9 +225,12 @@ function invalidate() {
   request?.abort();
   close();
   data.value=reverse.value=null;
-  all.value=coverage.value=null;
+  all.value=coverage.value=interimCoverage.value=null;
+  interim.clear();
+  cacheView.value=false;
   problem.value="";
   busy.value="";
+  progress.value=null;
 }
 function resetFilter() {
   filter.value="all";
@@ -138,10 +243,11 @@ function defaults(descriptor, reset) {
   const list=descriptor.catalogs;
   if (!list.length) throw Error("No executable catalogs in this selection.");
   const dep=sharedCatalog(list);
-  const a=(!reset && find(list,sourceId.value)) || find(list,"nlcd_us_rules_v1") ||
-    find(list,"get21_ecosystem_pilot") || list.find(c=>c!==dep) || list[0];
-  const b=(!reset && find(list,targetId.value)) || dep
-    || find(list,"worldcover_2021_rules_v1") || list.find(c=>c!==a) || a;
+  const priorities=archived.value ? ["nlcd_us_rules_v1"] :
+    ["worldcover_2021_rules_v1","igbp_modis61_rules_v1","get21_ecosystem_pilot"];
+  const preferred=priorities.map(id=>find(list,id)).filter(Boolean);
+  const a=(!reset && find(list,sourceId.value)) || preferred[0] || list.find(c=>c!==dep) || list[0];
+  const b=(!reset && find(list,targetId.value)) || dep || preferred.find(c=>c!==a) || list.find(c=>c!==a) || a;
   sourceId.value=a.id;
   targetId.value=tab.value==="peers" ? a.id : b.id;
   if (reset) otherTarget.value=b.id;
@@ -166,7 +272,9 @@ function remember(value) {
 }
 function reportProgress(controller,caption) {
   return (done,total)=>{
-    if(!controller.signal.aborted) busy.value=caption+" · "+done.toLocaleString()+" / "+total.toLocaleString();
+    if(controller.signal.aborted) return;
+    busy.value=caption+" · "+done.toLocaleString()+" / "+total.toLocaleString()+" class pairs";
+    progress.value={done,total};
   };
 }
 async function measureSupport(controller) {
@@ -213,20 +321,22 @@ async function load({describe=false, reset=false, retry=true, refresh=false}={})
     }
     if(tab.value==="all") {
       busy.value="Checking all catalogs…";
-      const links=await measureSupport(controller);
       const full=report ?? await overview(catalogs.value,(a,b)=>measure(a,b,controller,
-        reportProgress(controller,title(a)+" ↔ "+title(b))),historical);
+        reportProgress(controller,title(a)+" → "+title(b))),historical,(_done,_total,pair,links)=>{
+          controller.signal.throwIfAborted();
+          for(const [key,summary] of pair) interim.set(key,summary);
+          interimCoverage.value=links;
+        },availability);
       if(!stopped()) {
         report=all.value=full;
-        coverage.value=links;
+        coverage.value=supportReport=full.coverage;
+        interim.clear();
+        interimCoverage.value=null;
       }
       return;
     }
     const a=source.value, b=target.value;
-    busy.value="Comparing "+a.entries.length+" × "+b.entries.length+" classes…";
-    const [f,r]=await measure(a,b,controller,(done,total)=>{
-      if(!stopped()) busy.value="Compared "+done+" of "+total+" pairs…";
-    });
+    const [f,r]=await measure(a,b,controller,reportProgress(controller,title(a)+" → "+title(b)));
     if(stopped()) return;
     reverse.value=r;
     data.value=f;
@@ -272,7 +382,21 @@ function changeTab(next) {
 function queueRefresh() {
   if(!visible || archived.value || document.hidden || busy.value || cell.value || editing.value) return;
   clearTimeout(timer);
-  timer=setTimeout(refresh,100);
+  // A background revision check should not replace a usable view with a wait screen.
+  timer=setTimeout(async()=>{
+    if(!visible || document.hidden || editing.value || cell.value || busy.value) return;
+    if(!info.value || !(data.value || all.value || coverage.value)) return refresh();
+    const controller=request=new AbortController();
+    try {
+      const current=await post({operation:"describe"},controller,basis.value==="published");
+      if(controller.signal.aborted || cell.value || editing.value) return;
+      available.value=current.publishedAvailable;
+      if(epoch(binding.value,basis.value,current)!==stamp) refresh();
+      else if(basis.value==="accepted") info.value=current;
+    } catch {
+      if(!controller.signal.aborted && !cell.value && !editing.value) refresh();
+    }
+  },100);
 }
 function changed(event) {
   if(event?.authority===binding.value && event.service===document.baseURI && !archived.value) {
@@ -298,10 +422,12 @@ let visible=true;
 onActivated(()=>{
   if(visible) return;
   visible=true;
+  monitorVisible.value=!document.hidden;
   if(!editing.value) refresh();
 });
 onDeactivated(()=>{
   visible=false;
+  monitorVisible.value=false;
   clearTimeout(timer);
   invalidate();
 });
@@ -309,7 +435,7 @@ onMounted(()=>{
   load({describe:true,reset:true});
   window.addEventListener("focus",queueRefresh);
   window.addEventListener("pageshow",queueRefresh);
-  document.addEventListener("visibilitychange",queueRefresh);
+  document.addEventListener("visibilitychange",visibilityChanged);
   window.addEventListener("klab-authority-definitions",notification);
   try {
     channel=new BroadcastChannel("klab-authority-definitions");
@@ -323,7 +449,7 @@ onBeforeUnmount(()=>{
   channel?.close();
   window.removeEventListener("focus",queueRefresh);
   window.removeEventListener("pageshow",queueRefresh);
-  document.removeEventListener("visibilitychange",queueRefresh);
+  document.removeEventListener("visibilitychange",visibilityChanged);
   window.removeEventListener("klab-authority-definitions",notification);
 });
 
@@ -335,7 +461,7 @@ const supportRows=computed(()=>coverage.value.rows.filter(r=>contains(r.entry,te
   && (filter.value==="all" || (filter.value==="multiple" && r.sources>1) ||
     (filter.value==="single" && r.sources===1) || (filter.value==="none" && !r.sources))));
 function common(a,b) {
-  const c=coverage.value;
+  const c=coverage.value ?? interimCoverage.value;
   if(!c) return null;
   const i=c.columns.findIndex(x=>x.catalog.id===a.id), j=c.columns.findIndex(x=>x.catalog.id===b.id);
   if(i<0 || j<0 || i===j) return null;
@@ -482,10 +608,10 @@ function download() {
     const rows=[["basis","worldview","revision","policy","coverage","offered_catalog","requested_catalog",
       "offered","requested","covered","served","matches","failed_checks","missing_ancestors","changed_cells",
       "common_dependencies","evidence_containments","unresolved_memberships","contradictions","cross_catalog_evidence_matches"]];
-    for(const {a,items} of grid.value) for(const {b,s} of items) {
+    for(const {a,items} of grid.value) for(const {b,s,sharedRequests} of items) {
       rows.push([basis.value,worldview,revision,policyFingerprint,coverageComparison,a.id,b.id,
         a.entries.length,b.entries.length,s?.covered,s?.served,s?.matches,s?.failures,s?.missing,s?.changes,
-        common(a,b),s?.overlaps,s?.unresolved,s?.contradictions,s?.evidenceMatches]);
+        sharedRequests,s?.overlaps,s?.unresolved,s?.contradictions,s?.evidenceMatches]);
     }
     return save(rows,domain.value+"-overview.csv");
   }
@@ -528,9 +654,21 @@ function save(rows,filename) {
     </header>
     <div class="line caption">
       <p>{{ notice }}</p>
+      <div v-if="population && cacheLabels[cacheState]" class="cache-status" :title="cacheDetail">
+        <svg v-if="cacheState==='ready'" width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M2.5 8.5 6 12 13.5 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span role="status">{{ cacheLabels[cacheState] }}</span>
+        <template v-if="cacheState==='warming' && population.total">
+          <progress aria-label="Background audit cache" :aria-valuetext="cacheDetail"
+            :value="population.completed" :max="population.total"></progress>
+          <strong>{{ Math.floor(100*population.completed/population.total) }}%</strong>
+        </template>
+      </div>
       <details v-if="info">
         <summary>{{ info.worldview }} · {{ info.coverageComparison.toLowerCase() }} · {{ info.revision.slice(0,8) }}</summary>
         <div class="fine">
+          <div v-if="cacheDetail">{{ cacheDetail }}</div>
           <div>Revision <code>{{ info.revision }}</code></div>
           <div>Policy <code>{{ info.policyFingerprint }}</code></div>
           <div v-for="c in catalogs" :key="c.id"><strong>{{ c.id }}</strong> · {{ c.edition }} · {{ c.version }}</div>
@@ -544,22 +682,35 @@ function save(rows,filename) {
           :disabled="id==='support' && (!shared || catalogs.length<2)" @click="changeTab(id)">{{ text }}</button>
       </div>
       <div v-if="!aggregate" class="selectors">
-        <label>{{ tab==='peers'?'Classification':'Offered catalog' }}
-          <select :value="sourceId" @change="changeCatalog('source',$event.target.value)">
-            <option v-for="c in catalogs" :key="c.id" :value="c.id">{{ label(c) }}</option>
+        <label>
+          <span class="line catalog-label">
+            {{ tab==='peers'?'Classification':'Offered catalog' }}
+            <span v-if="selectedCache" class="pair-status" role="status" :title="selectedCache.detail">
+              <svg v-if="selectedCache.ready" width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M2.5 8.5 6 12 13.5 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              {{ selectedCache.text }}
+            </span>
+          </span>
+          <select :aria-label="tab==='peers'?'Classification':'Offered catalog'" :value="sourceId" @change="changeCatalog('source',$event.target.value)">
+            <option v-for="c in catalogs" :key="c.id" :value="c.id">{{ optionLabel(c,true) }}</option>
           </select>
         </label>
         <template v-if="tab!=='peers'">
           <button type="button" @click="swap" class="swap" :disabled="same" aria-label="Reverse direction" title="Reverse direction">⇄</button>
           <label>Requested catalog
             <select :value="targetId" @change="changeCatalog('target',$event.target.value)">
-              <option v-for="c in catalogs" :key="c.id" :value="c.id">{{ label(c) }}</option>
+              <option v-for="c in catalogs" :key="c.id" :value="c.id">{{ optionLabel(c,false) }}</option>
             </select>
           </label>
         </template>
       </div>
     </template>
-    <p v-if="busy" role="status" class="empty">{{ busy }}</p>
+    <div v-if="busy" class="empty">
+      <p role="status">{{ busy }}</p>
+      <progress v-if="progress" aria-label="Class pairs compared" :max="progress.total" :value="progress.done"></progress>
+      <progress v-else :aria-label="busy"></progress>
+    </div>
     <p v-else-if="problem" role="alert" class="empty no">{{ problem }} <button type="button" @click="refresh">Retry</button></p>
     <template v-else-if="tab==='support' && coverage">
       <div class="metrics">
@@ -598,45 +749,70 @@ function save(rows,filename) {
       </div>
       <p class="empty" v-else>No dependencies fit these filters. <button type="button" class="link" @click="resetFilter">Show all</button></p>
     </template>
-    <template v-else-if="all">
-      <div class="metrics">
+    <template v-if="all || building">
+      <div v-if="all" class="metrics">
         <div><b>{{all.cells.size}} / {{catalogs.length ** 2}}</b>Directions measured</div>
         <div><b>{{all.evaluated.toLocaleString()}}</b>Decisions</div>
         <div><b>{{all.diagonal}} / {{catalogs.reduce((n,c)=>n+c.entries.length,0)}}</b>Zero self-distances</div>
         <div :class="all.issues?'no':'yes'"><b>{{all.issues}}</b>{{eco?'Membership failures':'Failed checks'}}</div>
       </div>
-      <p class="explain">Read each row from offered to requested. Each cell counts offered classes with at least one match. The diagonal checks each catalog against itself.</p>
-      <p v-if="eco" class="explain">Shared requests show interoperability even when neither inventory can assign the other’s native codes. Select a diagonal cell to review unresolved directions and evidence overlaps.</p>
-      <div class="scroll">
-        <table class="matrix summary">
-          <thead><tr><th scope="col">Offered ↓ &nbsp; Requested →</th>
+      <div v-if="basis==='accepted' || building" class="line overview-mode">
+        <div v-if="basis==='accepted'" class="line segment" role="group" aria-label="All catalogs display">
+          <button type="button" :aria-pressed="!cacheView" @click="cacheView=false">Results</button>
+          <button type="button" :aria-pressed="cacheView" @click="cacheView=true">Cache readiness</button>
+        </div>
+        <p v-if="building && !cacheView" class="explain">
+          <strong>{{interim.size}} of {{catalogs.length ** 2}} directions measured.</strong>
+          <template v-if="basis==='accepted'"> Other cells show cache readiness.</template>
+          <span v-if="catalogs.length>2" class="scroll-hint"> Scroll sideways for more catalogs.</span>
+        </p>
+        <p v-else-if="cacheView" class="explain">
+          <span v-if="catalogs.length>2" class="scroll-hint">Scroll sideways for more catalogs. </span>
+          Select a cell to open that comparison. The diagonal opens Self-consistency.
+        </p>
+      </div>
+      <p v-if="all && !cacheView" class="explain">Read each row from offered to requested. Each cell counts offered classes with at least one match. The diagonal checks each catalog against itself.</p>
+      <p v-if="all && !cacheView && eco" class="explain">Shared requests show interoperability even when neither inventory can assign the other’s native codes. Select a diagonal cell to review unresolved directions and evidence overlaps.</p>
+      <div class="scroll" :class="{'cache-scroll':cacheView || building}">
+        <table class="matrix summary" :class="{readiness:cacheView,building:building && !cacheView}"
+          :style="{'--columns':catalogs.length+1}"
+          :aria-label="cacheView?'Catalog pair cache readiness':'Catalog comparison results'">
+          <thead><tr><th scope="col">Offered&nbsp;↓ &nbsp; Requested&nbsp;→</th>
             <th scope="col" v-for="c in catalogs" :key="c.id" :title="c.title">{{title(c)}}</th>
           </tr></thead>
           <tbody><tr v-for="{a,items} in grid" :key="a.id">
             <th scope="row" :title="a.title">{{title(a)}}</th>
-            <td v-for="{b,s} in items" :key="b.id">
-              <button type="button" v-if="s" :class="s.failures||s.missing?'no':s.covered===a.entries.length?'yes':s.covered?'maybe':''"
-                :title="a.title+' → '+b.title" @click="openPair(a,b)">
-                <strong v-if="a===b">{{s.failures?s.failures+' failed':s.overlaps?'Review evidence':'Passed'}}</strong>
-                <template v-else><strong>{{s.covered}} / {{a.entries.length}}</strong>
-                  <span v-if="s.evidenceMatches!=null">{{s.evidenceMatches}} evidence matches</span>
-                  <span v-else>{{s.matches}} {{s.matches===1?'match':'matches'}}</span>
+            <td v-for="{b,s,pending,status,appearance,sharedRequests} in items" :key="b.id">
+              <button v-if="pending || s" type="button" @click="openPair(a,b)"
+                :class="appearance"
+                :title="pending ? status?.detail : a.title+' → '+b.title">
+                <span class="sr">{{title(a)}} to {{title(b)}} · </span>
+                <template v-if="pending">
+                  <span class="cache-label">{{status?.text ?? (basis==='accepted'?'Cache unknown':'Waiting for results')}}</span>
+                  <progress v-if="status?.pages" aria-hidden="true" :value="status.pages.completed" :max="status.pages.total"></progress>
                 </template>
-                <span v-if="s.unresolved!=null">{{s.unresolved.toLocaleString()}} unresolved</span>
-                <span v-if="s.overlaps!=null" :class="s.overlaps?'no':''">{{s.overlaps}} containments</span>
-                <span v-if="common(a,b)!=null">{{common(a,b)}} shared requests</span>
-                <span v-if="s.missing">{{s.missing}} missing ancestors</span>
-                <span v-if="s.changes">{{s.changes}} changed</span>
-                <span v-if="!eco && s.changes===null">No baseline</span>
+                <template v-else>
+                  <strong v-if="a===b">{{s.failures?s.failures+' failed':s.overlaps?'Review evidence':'Passed'}}</strong>
+                  <template v-else><strong>{{s.covered}} / {{a.entries.length}}</strong>
+                    <span v-if="s.evidenceMatches!=null">{{s.evidenceMatches}} evidence {{s.evidenceMatches===1?'match':'matches'}}</span>
+                    <span v-else>{{s.matches}} {{s.matches===1?'match':'matches'}}</span>
+                  </template>
+                  <span v-if="s.unresolved!=null">{{s.unresolved.toLocaleString()}} unresolved</span>
+                  <span v-if="s.overlaps!=null" :class="s.overlaps?'no':''">{{s.overlaps}} {{s.overlaps===1?'containment':'containments'}}</span>
+                  <span v-if="sharedRequests!=null">{{sharedRequests}} shared {{sharedRequests===1?'request':'requests'}}</span>
+                  <span v-if="s.missing">{{s.missing}} missing {{s.missing===1?'ancestor':'ancestors'}}</span>
+                  <span v-if="s.changes">{{s.changes}} changed</span>
+                  <span v-if="!eco && s.changes===null">No baseline</span>
+                </template>
               </button>
               <span v-else class="muted">Unmeasured</span>
             </td>
           </tr></tbody>
         </table>
       </div>
-      <p v-if="!archived && !eco" class="explain">{{all.changed}} changed cells across {{all.compared}} directions with a frozen baseline. Select a cell to explore its classes or failed checks.</p>
+      <p v-if="all && !cacheView && !archived && !eco" class="explain">{{all.changed}} changed cells across {{all.compared}} directions with a frozen baseline. Select a cell to explore its classes or failed checks.</p>
     </template>
-    <p v-else-if="info && !data" class="empty">{{archived?'This pair was never measured in the frozen reference.':'No shared comparison is available for this selection.'}}
+    <p v-else-if="info && !data && !busy && !problem && !coverage" class="empty">{{archived?'This pair was never measured in the frozen reference.':'No shared comparison is available for this selection.'}}
       <button type="button" v-if="binding" @click="basis='bundled'">Evaluate bundled rules</button>
     </p>
     <template v-if="data">
@@ -767,7 +943,7 @@ function save(rows,filename) {
       </template>
       <template v-else-if="tab==='matrix'">
         <div class="line legend"><span class="yes">Number · distance</span><span class="maybe">? · unresolved</span>
-          <span>D · contradiction</span><span>X · missing coverage</span><span>I · incompatible</span></div>
+          <span>D · contradiction</span><span>X · No match</span><span>I · incompatible</span></div>
         <div class="line pagination" v-if="matrixRows.length>rowLimit || matrixColumns.length>columnLimit">
           <span>Rows {{matrixRows.length?page*rowLimit+1:0}}–{{Math.min((page+1)*rowLimit,matrixRows.length)}} of {{matrixRows.length}}</span>
           <button type="button" :disabled="!page" @click="page--">Previous rows</button>
@@ -901,6 +1077,11 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
 .link{border:0;padding:2px;background:none;color:var(--klab-action);text-decoration:underline;text-underline-offset:2px}
 .caption,.muted,.explain,small,.baseline p{font-size:13px;color:var(--klab-muted)}
 .caption{margin:10px 0 16px;justify-content:space-between}
+.cache-status{display:flex;align-items:center;gap:7px;min-width:0;color:var(--klab-ink);margin-inline-end:auto;margin-inline-start:10px}
+.cache-status progress{width:96px;min-width:32px;height:7px;accent-color:var(--klab-action)}
+.catalog-label{justify-content:space-between;row-gap:2px}
+.pair-status{display:inline-flex;align-items:center;gap:4px;font-weight:400;color:var(--klab-muted);font-variant-numeric:tabular-nums}
+.pair-status svg,.cache-status svg{color:var(--klab-success,var(--klab-ink))}
 .caption details{max-width:100%}
 .caption details[open]{width:100%}
 .fine{display:grid;gap:4px;padding-block:10px}
@@ -916,6 +1097,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
 .metrics b{font-variant-numeric:tabular-nums;font-size:23px;font-weight:600;letter-spacing:-.03em;color:var(--klab-ink)}
 .metrics .no b,.metrics .yes b{color:inherit}
 .empty,.baseline{padding:18px;background:var(--klab-surface-alt);border-radius:var(--klab-radius);margin:14px 0}
+.empty progress{display:block;width:100%;height:8px;margin-top:8px;accent-color:var(--klab-action)}
 .baseline strong{margin-right:auto}
 .baseline p,.baseline div+p{margin-top:6px}
 .tools{margin:16px 0}
@@ -972,9 +1154,24 @@ thead th{position:sticky;top:0;z-index:2}
 .summary{margin:12px 0;min-width:540px}
 .summary th:not(:first-child){font:600 13px var(--klab-font);min-width:100px}
 .summary td{text-align:center}
-.summary button{font:13px var(--klab-font);min-height:74px;padding:8px}
+.summary button{position:relative;font:13px var(--klab-font);min-height:74px;padding:8px}
 .summary strong,.summary span{display:block}
 .summary strong{font-size:16px}
+.overview-mode{margin-bottom:8px;gap:6px 14px}
+/* Stable columns keep results aligned and scrolled cells clear of the sticky heading. */
+.cache-scroll{--cell-width:154px;scroll-padding-inline-start:var(--cell-width);scroll-snap-type:x proximity}
+.cache-scroll .summary{table-layout:fixed;min-width:calc(var(--columns) * var(--cell-width))}
+.cache-scroll th:not(:first-child){scroll-snap-align:none start}
+@container(max-width:480px){.cache-scroll{--cell-width:50cqi}}
+.cache-scroll th:first-child{min-width:0}
+.scroll-hint{display:none}
+@container(max-width:615px){.scroll-hint{display:inline}}
+.readiness button{min-height:56px}
+.cache-scroll button{font-variant-numeric:tabular-nums}
+.building button{min-height:78px}
+.cache-scroll button.ready{background:var(--klab-selection);color:var(--klab-action);font-weight:600}
+.cache-scroll button.pending:hover{text-decoration:underline;text-underline-offset:2px}
+.cache-scroll progress{display:block;width:90%;height:6px;margin:4px auto 0;accent-color:var(--klab-action)}
 .support th:first-child{min-width:180px;max-width:275px}
 .support th button{background:transparent;color:var(--klab-action);font-weight:600}
 .support button{min-height:44px}
@@ -1003,6 +1200,8 @@ ul{padding-left:18px;margin:4px 0}
   aside{position:static;max-height:none}
   .tiles{max-height:46vh;overflow:auto;padding:2px;grid-template-columns:repeat(auto-fill,minmax(min(100%,134px),1fr))}
   .heading h2{flex-basis:100%}
+  .cache-status{order:1;width:100%;margin-inline:0}
+  .cache-status progress{flex:1}
   .tabs button{padding:9px 7px}
   .metrics div{padding:10px}
   .metrics b{font-size:20px}

@@ -8,6 +8,8 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import java.math.BigDecimal;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 import org.integratedmodelling.klab.api.services.Authority;
 import org.integratedmodelling.klab.api.services.Reasoner;
 
@@ -34,9 +36,9 @@ final class CrosswalkPreview {
   }
   record Cell(Verdict forward, Verdict reverse) {}
   record Evidence(String identity, PatternRule rule, String issue, HarmonizedComparison.Projection projection,
-                  LandAuthority.BoundEntry origin) {
+                  LandAuthority.BoundEntry origin, RuleComparison.Prepared canonical) {
     Evidence(String identity, PatternRule rule, String issue, HarmonizedComparison.Projection projection) {
-      this(identity, rule, issue, projection, null);
+      this(identity, rule, issue, projection, null, null);
     }
     Evidence(String identity, PatternRule rule, String issue) { this(identity, rule, issue, null); }
   }
@@ -49,6 +51,7 @@ final class CrosswalkPreview {
   private final Authority.PreviewData published;
   private final Map<String,PatternCatalog.Entry> definitions = new HashMap<>();
   private final Map<String,Evidence> prepared = new HashMap<>();
+  private PublishedProofs publishedProofs;
   private LandAuthority.Bridge local;
   private boolean interpretations;
   private boolean harmonized;
@@ -103,7 +106,7 @@ final class CrosswalkPreview {
       }
       interpretations = harmonized || "interpretations".equals(request.basis());
       assumeCommonEvidence = Boolean.TRUE.equals(request.assumeCommonEvidence());
-      var semantics = binding.semantics();
+      var semantics = binding.audit().comparisons(binding);
       if ("ENTRY_ONLY".equals(binding.request().parameters().get("mode")) && reasoner != null)
         semantics = new ReasonerPatternSemantics(reasoner, binding.request().worldview());
       var policy = harmonized ? binding.mediation() : localPolicy(request.policy(), semantics);
@@ -129,6 +132,35 @@ final class CrosswalkPreview {
   void prepare(PatternSemantics semantics, MediationPolicy policy) {
     local = new LandAuthority.Bridge(binding.request(), semantics, binding.catalogs(), binding.entries(),
         policy, new HashMap<>(binding.proofs()), binding.origins(), binding.seeds(), binding.quantitative(), binding.audit());
+    if (published != null && semantics instanceof ReasonerPatternSemantics adapter && adapter.isComparisonView())
+      publishedProofs = binding.audit().publishedProofs(published.revision());
+  }
+
+  /** One slot per published entry on a sealed actor. Never store user drafts or failed checks. */
+  static final class PublishedProofs {
+    private record Checked(PatternRule input, RuleValidation result) {}
+    private final Map<String,Checked> entries = new ConcurrentHashMap<>();
+    final String revision;
+
+    PublishedProofs(String revision) { this.revision = revision; }
+
+    RuleValidation proof(String key, PatternRule rule, Supplier<RuleValidation> validate) {
+      var checked = entries.compute(key, (id, current) -> {
+        if (current != null && current.input().equals(rule)) return current;
+        return new Checked(rule, validate.get());
+      });
+      if (!checked.result().ready()) entries.remove(key, checked);
+      return checked.result();
+    }
+  }
+
+  private RuleValidation proof(String key, PatternCatalog.Entry admitted, PatternRule rule) {
+    if (rule.equals(admitted.rule())) {
+      var proof = binding.proofs().get(binding.entries().get(key).aliasValue());
+      if (proof != null) return proof;
+    }
+    return publishedProofs == null ? authority.validateRule(rule, local.semantics())
+        : publishedProofs.proof(key, rule, () -> authority.validateRule(rule, local.semantics()));
   }
 
   static String render(Object response) {
@@ -245,7 +277,7 @@ final class CrosswalkPreview {
         if (projection.pin() == null || projection.issue() != null)
           return new Evidence(null, null, null, projection);
         try {
-          var proof = authority.validateRule(definition.rule(), local.semantics());
+          var proof = proof(key, admitted, definition.rule());
           if (proof.ready()) return new Evidence(null, proof.rule(), null, projection);
           return new Evidence(null, null, null, new HarmonizedComparison.Projection(projection.pin(),
               "The native rule is unvalidated: " + String.join("; ", proof.obligations())));
@@ -260,8 +292,7 @@ final class CrosswalkPreview {
         var entry = definition(catalog, admitted);
         if (entry.rule() != null) {
           boolean changed = !Objects.equals(admitted.rule(), entry.rule());
-          var proof = changed ? null : local.proofs().get(id);
-          if (proof == null) proof = authority.validateRule(entry.rule(), local.semantics());
+          var proof = proof(key, admitted, entry.rule());
           if (!proof.ready()) return new Evidence(null, null, String.join("; ", proof.obligations()));
           if (changed || CatalogEntryId.isEntryCode(id)) id = PatternRuleYaml.canonical(proof.rule());
           return validated(catalog, key, id, proof);
@@ -278,8 +309,10 @@ final class CrosswalkPreview {
   private Evidence validated(PatternCatalog catalog, String key, String id, RuleValidation proof) {
     local.proofs().put(id, proof);
     if (!interpretations && catalog.domain() == PatternCatalog.Domain.ECOSYSTEM
-        && "RULES".equals(binding.request().parameters().get("mode")))
-      return new Evidence(id, PatternRuleYaml.decode(id), null, null, binding.entries().get(key));
+        && "RULES".equals(binding.request().parameters().get("mode"))) {
+      var canonical = binding.audit().canonicalRule(binding, id);
+      return new Evidence(id, canonical.rule(), null, null, binding.entries().get(key), canonical);
+    }
     return new Evidence(id, proof.rule(), null);
   }
 
